@@ -45,6 +45,67 @@ noncomputable def orbitCount (P : InvariantPolygon G basis)
 noncomputable def quotientCost [Finite G] (P : InvariantPolygon G basis) : ℝ≥0∞ :=
   P.polygon.halfPerimeter / (Nat.card G : ℝ≥0∞)
 
+/-- The convex hull of the compatible points preserves the orbit count and
+can only decrease perimeter when the lattice action extends linearly. -/
+theorem exists_compatible_generator_polygon (P : InvariantPolygon G basis)
+    (F : FrequencyPhase G (lattice basis) B) (hzero : F.Compatible 0)
+    (hphase : ∀ (g : G) (z : lattice basis), F.phase g (-z) = -F.phase g z)
+    (hlinear : ∀ g : G, ∃ φ : Plane →ₗ[ℝ] Plane,
+      ∀ z : lattice basis, φ (z : Plane) = ((g • z : lattice basis) : Plane)) :
+    ∃ Q : InvariantPolygon G basis,
+      (∀ z, z ∈ Q.polygon.generators ↔ z ∈ P.polygon.latticePoints ∧ F.Compatible z) ∧
+      Q.polygon.carrier ⊆ P.polygon.carrier ∧ Q.orbitCount F = P.orbitCount F ∧
+      Q.polygon.halfPerimeter ≤ P.polygon.halfPerimeter := by
+  classical
+  let compatible : Set (lattice basis) := {z ∈ P.polygon.latticePoints | F.Compatible z}
+  have hfinite : compatible.Finite :=
+    P.polygon.finite_latticePoints.subset fun _ h => h.1
+  have hmem (z : lattice basis) :
+      z ∈ hfinite.toFinset ↔ z ∈ P.polygon.latticePoints ∧ F.Compatible z :=
+    hfinite.mem_toFinset
+  have hneg (g : G) (z : lattice basis) : g • (-z) = -(g • z) := by
+    obtain ⟨φ, hφ⟩ := hlinear g
+    apply Subtype.ext
+    change ((g • (-z) : lattice basis) : Plane) = -((g • z : lattice basis) : Plane)
+    rw [← hφ (-z), ← hφ z, Submodule.coe_neg, map_neg]
+  let hull : LatticePolygon basis :=
+    { generators := hfinite.toFinset
+      nonempty_generators := ⟨0, (hmem 0).mpr ⟨P.polygon.zero_mem_carrier, hzero⟩⟩
+      neg_mem_generators := fun {z} hz => by
+        obtain ⟨hzP, hzc⟩ := (hmem z).mp hz
+        exact (hmem (-z)).mpr
+          ⟨P.polygon.neg_mem_carrier hzP, (F.compatible_neg_iff hneg hphase z).mpr hzc⟩ }
+  let points : Set Plane := Subtype.val '' (hfinite.toFinset : Set (lattice basis))
+  have hsub : hull.carrier ⊆ P.polygon.carrier := by
+    change convexHull ℝ points ⊆ P.polygon.carrier
+    apply convexHull_min ?_ P.polygon.convex_carrier
+    rintro _ ⟨z, hz, rfl⟩
+    exact ((hmem z).mp hz).1
+  let Q : InvariantPolygon G basis :=
+    { polygon := hull
+      smul_mem := fun g {z} hz => by
+        obtain ⟨φ, hφ⟩ := hlinear g
+        have hpoints : φ '' points ⊆ points := by
+          rintro _ ⟨_, ⟨w, hw, rfl⟩, rfl⟩
+          obtain ⟨hwP, hwc⟩ := (hmem w).mp hw
+          exact ⟨g • w, (hmem (g • w)).mpr ⟨P.smul_mem g hwP, F.compatible_smul hwc g⟩,
+            (hφ w).symm⟩
+        change ((g • z : lattice basis) : Plane) ∈ convexHull ℝ points
+        rw [← hφ z]
+        apply convexHull_mono hpoints
+        rw [← φ.image_convexHull]
+        exact ⟨z, hz, rfl⟩ }
+  have hsame : F.compatibleFrequencies Q.frequencies = F.compatibleFrequencies P.frequencies := by
+    ext z
+    change ((z : Plane) ∈ hull.carrier ∧ F.Compatible z) ↔
+      (z ∈ P.polygon.latticePoints ∧ F.Compatible z)
+    exact ⟨fun h => ⟨hsub h.1, h.2⟩,
+      fun h => ⟨hull.mem_carrier_of_mem_generators ((hmem z).mpr h), h.2⟩⟩
+  refine ⟨Q, hmem, hsub, ?_, hull.halfPerimeter_mono hsub⟩
+  exact congrArg
+    (fun t : SubMulAction G (lattice basis) => Nat.card (MulAction.orbitRel.Quotient G t))
+    hsame
+
 end InvariantPolygon
 
 /-- The polygon infimum in the quotient formula, with orbit threshold `p + 1`. -/

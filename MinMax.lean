@@ -6,3 +6,7 @@ import MinMax.FlatTorus.TrigonometricZeros
 import MinMax.FlatTorus.DirectionalWidth
 import MinMax.FlatTorus.ProjectionIntegral
 import MinMax.FlatTorus.ProjectionControl
+import MinMax.FlatTorus.InvariantFourier
+import MinMax.FlatTorus.AffineFourier
+import MinMax.FlatTorus.QuotientFourier
+import MinMax.FlatTorus.HomologyStrata

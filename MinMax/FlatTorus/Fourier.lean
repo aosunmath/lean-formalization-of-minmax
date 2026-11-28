@@ -2,7 +2,7 @@ import MinMax.FlatTorus.LatticePolygon
 import MinMax.FlatTorus.TrigonometricZeros
 import Mathlib.Algebra.Group.AddChar
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
-import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import MinMax.FlatTorus.RealForm
 
 /-!
 # Fourier characters on the flat torus
@@ -314,34 +314,12 @@ theorem mem_realFourierSpace_iff (P : LatticePolygon basis) (f : P.fourierSpace)
   rw [Subtype.ext_iff, funext_iff]
   exact forall_congr' fun _ => Complex.conj_eq_iff_im
 
-private noncomputable def skewAdjointEquivReal (P : LatticePolygon basis) :
-    skewAdjoint P.fourierSpace ≃ₗ[ℝ] selfAdjoint P.fourierSpace := by
-  apply LinearEquiv.ofBijective skewAdjoint.negISMul
-  constructor
-  · intro f g h
-    apply Subtype.ext
-    simpa only [skewAdjoint.I_smul_neg_I] using
-      congrArg (fun h : selfAdjoint P.fourierSpace => Complex.I • h.val) h
-  · intro f
-    refine ⟨⟨Complex.I • f.val, Complex.I_smul_mem_skewAdjoint_iff_isSelfAdjoint.mpr f.property⟩, ?_⟩
-    apply Subtype.ext
-    change (-Complex.I) • (Complex.I • f.val) = f.val
-    simp [smul_smul]
-
 /-- Every lattice point in a centrally symmetric polygon contributes one
 real dimension to its trigonometric polynomial space. -/
 theorem finrank_realFourierSpace (P : LatticePolygon basis) :
     Module.finrank ℝ P.realFourierSpace = P.latticePointCount := by
   let : Module.Finite ℂ P.fourierSpace := Module.Finite.span_of_finite _ (Set.finite_range _)
-  let : Module.Finite ℝ (selfAdjoint P.fourierSpace) :=
-    inferInstanceAs (Module.Finite ℝ (selfAdjoint.submodule ℝ P.fourierSpace))
-  let : Module.Finite ℝ (skewAdjoint P.fourierSpace) :=
-    inferInstanceAs (Module.Finite ℝ (skewAdjoint.submodule ℝ P.fourierSpace))
-  have h := (StarModule.decomposeProdAdjoint ℝ P.fourierSpace).finrank_eq
-  rw [Module.finrank_prod, (P.skewAdjointEquivReal).finrank_eq, finrank_real_of_complex,
-    P.finrank_fourierSpace] at h
-  change Module.finrank ℝ (selfAdjoint P.fourierSpace) = P.latticePointCount
-  omega
+  exact (MinMax.finrank_selfAdjoint_eq_complex P.fourierSpace).trans P.finrank_fourierSpace
 
 end LatticePolygon
 end MinMax.FlatTorus

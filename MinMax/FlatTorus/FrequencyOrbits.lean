@@ -22,6 +22,11 @@ namespace FrequencyPhase
 variable {G A B : Type*} [Group G] [MulAction G A] [AddGroup B]
 variable (F : FrequencyPhase G A B)
 
+@[simp] theorem phase_one (a : A) : F.phase 1 a = 0 := by
+  have h := F.phase_mul 1 1 a
+  simp only [one_mul, one_smul] at h
+  exact add_left_cancel (h.symm.trans (add_zero (F.phase 1 a)).symm)
+
 /-- A frequency is compatible when its stabilizer acts with zero phase. -/
 def Compatible (a : A) : Prop :=
   ∀ g : G, g • a = a → F.phase g a = 0
@@ -37,6 +42,16 @@ theorem compatible_smul {a : A} (ha : F.Compatible a) (h : G) :
   have heq := F.phase_mul g h a
   rw [← hmul, F.phase_mul h k a, hk, ha k hk, add_zero] at heq
   exact add_right_cancel (heq.symm.trans (zero_add (F.phase h a)).symm)
+
+theorem compatible_neg_iff [InvolutiveNeg A]
+    (smul_neg : ∀ (g : G) (a : A), g • (-a) = -(g • a))
+    (phase_neg : ∀ (g : G) (a : A), F.phase g (-a) = -F.phase g a) (a : A) :
+    F.Compatible (-a) ↔ F.Compatible a := by
+  have preserve (x : A) (hx : F.Compatible x) : F.Compatible (-x) := by
+    intro g hg
+    rw [smul_neg, neg_inj] at hg
+    rw [phase_neg, hx g hg, neg_zero]
+  exact ⟨fun h => by simpa only [neg_neg] using preserve (-a) h, preserve a⟩
 
 /-- The compatible frequencies in an invariant finite set form a subaction. -/
 def compatibleFrequencies (s : SubMulAction G A) : SubMulAction G A where
