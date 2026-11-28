@@ -13,3 +13,5 @@ import MinMax.FlatTorus.HomologyStrata
 import MinMax.FlatTorus.TorusObstruction
 import MinMax.FlatTorus.QuotientObstruction
 import MinMax.VolumeSpectrum.ProjectiveObstruction
+import MinMax.VolumeSpectrum.FillingSection
+import MinMax.FlatTorus.AreaPhase
