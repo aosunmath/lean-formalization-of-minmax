@@ -41,6 +41,92 @@ noncomputable def orbitCount (P : InvariantPolygon G basis)
     (F : FrequencyPhase G (lattice basis) B) : ℕ :=
   F.orbitCount P.frequencies
 
+/-- The dimension of the coordinate block allotted to a polygon in the quotient obstruction. -/
+noncomputable def obstructionBlockSize (P : InvariantPolygon G basis) : ℕ := by
+  classical
+  exact if P.polygon.carrier = {0} ∨
+    ∃ z : lattice basis, z ≠ 0 ∧ (z : Plane) ∈ P.polygon.carrier.extremePoints ℝ ∧
+      ∃ g : G, g • z = -z then 1 else 2
+
+/-- A proper subpolygon loses at least one compatible orbit, and it loses an
+antipodal pair of orbits if the larger polygon has no nonzero vertex in an
+orbit with its negative. -/
+theorem orbitCount_add_block_le_of_ssubset (F : FrequencyPhase G (lattice basis) B)
+    {P Q : InvariantPolygon G basis} (hsub : Q.polygon.carrier ⊂ P.polygon.carrier)
+    (hcompat : ∀ z : lattice basis, (z : Plane) ∈ P.polygon.carrier.extremePoints ℝ → F.Compatible z)
+    (hsmul : ∀ (g : G) (z : lattice basis), g • (-z) = -(g • z))
+    (hphase : ∀ (g : G) (z : lattice basis), F.phase g (-z) = -F.phase g z) :
+    Q.orbitCount F + P.obstructionBlockSize ≤ P.orbitCount F := by
+  classical
+  obtain ⟨z, hz, hzQ⟩ := P.polygon.exists_vertex_outside Q.polygon hsub
+  have hzP : z ∈ P.frequencies := by
+    change (z : Plane) ∈ P.polygon.carrier
+    exact extremePoints_subset hz
+  have hz₀ : z ≠ 0 := fun h => hzQ (h.symm ▸ Q.polygon.zero_mem_carrier)
+  have hfreq : Q.frequencies ≤ P.frequencies := fun _ hx => hsub.le hx
+  have hc := hcompat z hz
+  change F.orbitCount Q.frequencies + P.obstructionBlockSize ≤ F.orbitCount P.frequencies
+  unfold obstructionBlockSize
+  split_ifs with hone
+  · exact F.orbitCount_add_le_of_new_orbits Q.frequencies P.frequencies hfreq
+      (fun _ : Fin 1 => z) (fun _ => hzP) (fun _ => hzQ) (fun _ => hc)
+      (fun _ _ _ => Subsingleton.elim _ _)
+  · have hnegP : -z ∈ P.frequencies := P.polygon.neg_mem_carrier hzP
+    have hnegQ : -z ∉ Q.frequencies := fun hn => hzQ (by simpa using Q.polygon.neg_mem_carrier hn)
+    have hnegc := (F.compatible_neg_iff hsmul hphase z).mpr hc
+    have horbit : (Quotient.mk'' z : MulAction.orbitRel.Quotient G (lattice basis)) ≠
+        Quotient.mk'' (-z) := fun heq => hone (Or.inr ⟨z, hz₀, hz, Quotient.exact heq.symm⟩)
+    let a : Fin 2 → lattice basis := ![z, -z]
+    refine F.orbitCount_add_le_of_new_orbits Q.frequencies P.frequencies hfreq a ?_ ?_ ?_ ?_
+    · intro i
+      fin_cases i
+      exacts [hzP, hnegP]
+    · intro i
+      fin_cases i
+      exacts [hzQ, hnegQ]
+    · intro i
+      fin_cases i
+      exacts [hc, hnegc]
+    · intro i j hij
+      fin_cases i <;> fin_cases j
+      · rfl
+      · exact (horbit hij).elim
+      · exact (horbit hij.symm).elim
+      · rfl
+
+/-- Every polygon with compatible vertices has enough compatible orbits for
+its block, provided that the zero frequency is compatible. -/
+theorem obstructionBlockSize_le_orbitCount (P : InvariantPolygon G basis)
+    (F : FrequencyPhase G (lattice basis) B) (hzero : F.Compatible 0)
+    (hfix : ∀ g : G, g • (0 : lattice basis) = 0)
+    (hcompat : ∀ z : lattice basis, (z : Plane) ∈ P.polygon.carrier.extremePoints ℝ → F.Compatible z)
+    (hsmul : ∀ (g : G) (z : lattice basis), g • (-z) = -(g • z))
+    (hphase : ∀ (g : G) (z : lattice basis), F.phase g (-z) = -F.phase g z) :
+    P.obstructionBlockSize ≤ P.orbitCount F := by
+  classical
+  by_cases hP : P.polygon.carrier = {0}
+  · have hsize : P.obstructionBlockSize = 1 := by simp [obstructionBlockSize, hP]
+    rw [hsize, orbitCount, F.orbitCount_eq_ncard]
+    exact (Set.ncard_pos (F.finite_compatibleOrbitClasses P.frequencies)).mpr
+      ⟨Quotient.mk'' 0, (F.mk_mem_compatibleOrbitClasses_iff P.frequencies 0).mpr
+        ⟨P.polygon.zero_mem_carrier, hzero⟩⟩
+  · let point := LatticePolygon.ofSegment (0 : lattice basis)
+    have hcarrier : point.carrier = {(0 : Plane)} := by
+      simp [point, LatticePolygon.carrier, LatticePolygon.ofSegment, convexHull_singleton]
+    let Q : InvariantPolygon G basis :=
+      { polygon := point
+        smul_mem := fun g {z} hz => by
+          change (z : Plane) ∈ point.carrier at hz
+          rw [hcarrier, Set.mem_singleton_iff] at hz
+          have hz₀ : z = 0 := Subtype.ext hz
+          rw [hz₀, hfix]
+          exact point.zero_mem_carrier }
+    have hsub : Q.polygon.carrier ⊂ P.polygon.carrier := by
+      change point.carrier ⊂ P.polygon.carrier
+      rw [hcarrier]
+      exact (Set.singleton_subset_iff.mpr P.polygon.zero_mem_carrier).ssubset_of_ne (Ne.symm hP)
+    exact (Nat.le_add_left _ _).trans (orbitCount_add_block_le_of_ssubset F hsub hcompat hsmul hphase)
+
 /-- Half the perimeter upstairs divided by the degree of the given quotient. -/
 noncomputable def quotientCost [Finite G] (P : InvariantPolygon G basis) : ℝ≥0∞ :=
   P.polygon.halfPerimeter / (Nat.card G : ℝ≥0∞)

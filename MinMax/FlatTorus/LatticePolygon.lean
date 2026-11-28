@@ -1,4 +1,5 @@
 import Mathlib.Algebra.Module.ZLattice.Basic
+import Mathlib.Analysis.Convex.KreinMilman
 import Mathlib.Analysis.Convex.Topology
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.GroupTheory.Perm.Cycle.Type
@@ -67,6 +68,30 @@ theorem convex_carrier : Convex ℝ P.carrier :=
 theorem isCompact_carrier : IsCompact P.carrier :=
   ((Finset.finite_toSet P.generators).image Subtype.val).isCompact_convexHull ℝ
 
+/-- Each vertex is a lattice generator, even when the generating set is redundant. -/
+theorem exists_generator_of_mem_extremePoints {x : Plane} (hx : x ∈ P.carrier.extremePoints ℝ) :
+    ∃ z ∈ P.generators, (z : Plane) = x := by
+  change x ∈ Subtype.val '' (P.generators : Set (lattice basis))
+  exact extremePoints_convexHull_subset hx
+
+theorem convexHull_extremePoints_carrier : convexHull ℝ (P.carrier.extremePoints ℝ) = P.carrier := by
+  have hfinite : (P.carrier.extremePoints ℝ).Finite :=
+    ((Finset.finite_toSet P.generators).image Subtype.val).subset extremePoints_convexHull_subset
+  simpa only [(hfinite.isCompact_convexHull ℝ).isClosed.closure_eq] using
+    closure_convexHull_extremePoints P.isCompact_carrier P.convex_carrier
+
+/-- Strict containment of centered lattice polygons omits a vertex of the larger polygon. -/
+theorem exists_vertex_outside (Q : LatticePolygon basis) (h : Q.carrier ⊂ P.carrier) :
+    ∃ z : lattice basis, (z : Plane) ∈ P.carrier.extremePoints ℝ ∧ (z : Plane) ∉ Q.carrier := by
+  classical
+  by_contra! hno
+  apply h.not_ge
+  rw [← P.convexHull_extremePoints_carrier]
+  apply convexHull_min ?_ Q.convex_carrier
+  intro x hx
+  obtain ⟨z, _, rfl⟩ := P.exists_generator_of_mem_extremePoints hx
+  exact hno z hx
+
 theorem mem_carrier_of_mem_generators {z : lattice basis} (hz : z ∈ P.generators) :
     (z : Plane) ∈ P.carrier :=
   subset_convexHull ℝ _ ⟨z, hz, rfl⟩
@@ -104,6 +129,41 @@ noncomputable instance : Fintype P.latticePoints :=
 noncomputable def latticePointCount : ℕ :=
   Fintype.card P.latticePoints
 
+/-- The distinct nonzero realized classes and the origin all contribute to the polygon count. -/
+theorem card_add_one_le_latticePointCount (S : Finset (lattice basis)) (hzero : 0 ∉ S)
+    (hmem : ∀ z ∈ S, z ∈ P.latticePoints) : S.card + 1 ≤ P.latticePointCount := by
+  classical
+  let includePoint (z : (insert 0 S : Finset (lattice basis))) : P.latticePoints :=
+    ⟨z.val, (Finset.mem_insert.mp z.property).elim
+      (fun hz => hz.symm ▸ P.zero_mem_carrier) (hmem z.val)⟩
+  have h := Fintype.card_le_of_injective includePoint (fun a b he =>
+    Subtype.ext (congrArg (fun z : P.latticePoints => z.val) he))
+  simpa only [Fintype.card_coe, Finset.card_insert_of_notMem hzero, latticePointCount] using h
+
+private theorem lattice_eq_zero_of_neg_eq_self {z : lattice basis} (h : -z = z) : z = 0 := by
+  have he : -(z : Plane) = (z : Plane) := congrArg (fun w : lattice basis => (w : Plane)) h
+  have htwo : (2 : ℝ) • (z : Plane) = 0 := by
+    rw [two_smul]
+    exact neg_eq_iff_add_eq_zero.mp he
+  exact Subtype.ext ((smul_eq_zero.mp htwo).resolve_left two_ne_zero)
+
+/-- A finite set of nonzero lattice classes stable under negation has even cardinality. -/
+theorem card_eq_two_mul_of_neg_mem (S : Finset (lattice basis)) (hzero : 0 ∉ S)
+    (hneg : ∀ z ∈ S, -z ∈ S) : ∃ k : ℕ, S.card = 2 * k := by
+  let flip : Function.End S := fun z => ⟨-z.val, hneg z.val z.property⟩
+  have hinv : flip ^ (2 ^ 1 : ℕ) = 1 := by
+    funext z
+    exact Subtype.ext (neg_neg z.val)
+  let : IsEmpty flip.fixedPoints := ⟨fun ⟨z, hz⟩ => by
+    have hval : z.val = 0 := lattice_eq_zero_of_neg_eq_self (congrArg (fun y : S => y.val) hz)
+    exact hzero (hval ▸ z.property)⟩
+  let : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
+  have hcard := Equiv.Perm.card_fixedPoints_modEq hinv
+  have hfixed : Fintype.card flip.fixedPoints = 0 := Fintype.card_eq_zero
+  rw [hfixed, Fintype.card_coe] at hcard
+  change S.card % 2 = 0 % 2 at hcard
+  exact ⟨S.card / 2, by omega⟩
+
 /-- The antipodal involution on the lattice points only fixes the origin. -/
 theorem latticePointCount_odd : Odd P.latticePointCount := by
   classical
@@ -120,15 +180,7 @@ theorem latticePointCount_odd : Odd P.latticePointCount := by
     change antipode z = z ↔ z = origin
     constructor
     · intro hz
-      have h : -(z.val : Plane) = (z.val : Plane) :=
-        congrArg (fun y : P.latticePoints => (y.val : Plane)) hz
-      apply Subtype.ext
-      apply Subtype.ext
-      change (z.val : Plane) = 0
-      have hd : (2 : ℝ) • (z.val : Plane) = 0 := by
-        rw [two_smul]
-        exact neg_eq_iff_add_eq_zero.mp h
-      exact (smul_eq_zero.mp hd).resolve_left (by norm_num)
+      exact Subtype.ext (lattice_eq_zero_of_neg_eq_self (congrArg (fun y : P.latticePoints => y.val) hz))
     · rintro rfl
       apply Subtype.ext
       exact neg_zero

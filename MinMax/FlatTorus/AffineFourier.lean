@@ -271,6 +271,13 @@ theorem frequency_smul_neg (g : G) (z : lattice basis) :
     -(LinearMap.det (A.linear g).toLinearEquiv.toLinearMap • A.linear g (z : Plane))
   rw [map_neg, smul_neg]
 
+theorem frequency_smul_zero (g : G) :
+    letI := A.frequencyMulAction
+    g • (0 : lattice basis) = 0 := by
+  apply Subtype.ext
+  change LinearMap.det (A.linear g).toLinearEquiv.toLinearMap • A.linear g (0 : Plane) = 0
+  rw [map_zero, smul_zero]
+
 /-- Character covariance for the affine action and its associated phase cocycle. -/
 theorem torusCharacter_smul_inv (g : G) (z : lattice basis) (x : Torus basis) :
     letI := A.torusMulAction

@@ -10,3 +10,6 @@ import MinMax.FlatTorus.InvariantFourier
 import MinMax.FlatTorus.AffineFourier
 import MinMax.FlatTorus.QuotientFourier
 import MinMax.FlatTorus.HomologyStrata
+import MinMax.FlatTorus.TorusObstruction
+import MinMax.FlatTorus.QuotientObstruction
+import MinMax.VolumeSpectrum.ProjectiveObstruction

@@ -1,3 +1,5 @@
+import Mathlib.Data.Set.Card
+import Mathlib.Data.Set.Finite.Range
 import Mathlib.GroupTheory.GroupAction.SubMulAction
 import Mathlib.SetTheory.Cardinal.Finite
 
@@ -61,6 +63,69 @@ def compatibleFrequencies (s : SubMulAction G A) : SubMulAction G A where
 /-- The number of orbits of compatible frequencies in a finite invariant set. -/
 noncomputable def orbitCount (s : SubMulAction G A) [Finite s] : ℕ :=
   Nat.card (MulAction.orbitRel.Quotient G (F.compatibleFrequencies s))
+
+/-- The ambient orbit classes that are represented by compatible points of a subaction. -/
+def compatibleOrbitClasses (s : SubMulAction G A) : Set (MulAction.orbitRel.Quotient G A) :=
+  Set.range fun a : F.compatibleFrequencies s => Quotient.mk'' (a : A)
+
+theorem finite_compatibleOrbitClasses (s : SubMulAction G A) [Finite s] :
+    (F.compatibleOrbitClasses s).Finite := by
+  let : Finite (F.compatibleFrequencies s) := Finite.of_injective
+    (fun a => (⟨a.val, a.property.1⟩ : s)) (fun _ _ h =>
+      Subtype.ext (congrArg (fun z : s => z.val) h))
+  exact Set.finite_range _
+
+theorem orbitCount_eq_ncard (s : SubMulAction G A) [Finite s] :
+    F.orbitCount s = (F.compatibleOrbitClasses s).ncard := by
+  let lift : MulAction.orbitRel.Quotient G (F.compatibleFrequencies s) →
+      MulAction.orbitRel.Quotient G A :=
+    Quotient.map' Subtype.val fun _ _ ⟨g, hg⟩ => ⟨g, congrArg Subtype.val hg⟩
+  have hinj : Function.Injective lift := by
+    intro x y
+    refine Quotient.inductionOn₂' x y fun a b h => ?_
+    change (Quotient.mk'' (a : A) : MulAction.orbitRel.Quotient G A) = Quotient.mk'' (b : A) at h
+    obtain ⟨g, hg⟩ := Quotient.exact h
+    exact Quotient.sound ⟨g, Subtype.ext hg⟩
+  have hrange : Set.range lift = F.compatibleOrbitClasses s :=
+    (Quotient.mk''_surjective.range_comp lift).symm
+  rw [← hrange, Set.ncard_range_of_injective hinj]
+  rfl
+
+/-- An orbit class belongs to the orbit set precisely when the point itself is
+compatible and belongs to the subaction. -/
+theorem mk_mem_compatibleOrbitClasses_iff (s : SubMulAction G A) (a : A) :
+    (Quotient.mk'' a : MulAction.orbitRel.Quotient G A) ∈ F.compatibleOrbitClasses s ↔
+      a ∈ s ∧ F.Compatible a := by
+  constructor
+  · rintro ⟨b, hb⟩
+    obtain ⟨g, hg⟩ := Quotient.exact hb.symm
+    rw [← hg]
+    exact ⟨s.smul_mem g b.property.1, F.compatible_smul b.property.2 g⟩
+  · intro ha
+    exact ⟨⟨a, ha⟩, rfl⟩
+
+/-- Each distinct compatible orbit represented outside the smaller subaction
+contributes one to the orbit-count increase. -/
+theorem orbitCount_add_le_of_new_orbits (s t : SubMulAction G A) [Finite s] [Finite t]
+    (hst : s ≤ t) {n : ℕ} (a : Fin n → A) (hat : ∀ i, a i ∈ t)
+    (has : ∀ i, a i ∉ s) (hc : ∀ i, F.Compatible (a i))
+    (hdistinct : Function.Injective (fun i =>
+      (Quotient.mk'' (a i) : MulAction.orbitRel.Quotient G A))) :
+    F.orbitCount s + n ≤ F.orbitCount t := by
+  let new := Set.range (fun i => (Quotient.mk'' (a i) : MulAction.orbitRel.Quotient G A))
+  have hdisjoint : Disjoint (F.compatibleOrbitClasses s) new := by
+    rw [Set.disjoint_left]
+    rintro _ hx ⟨i, rfl⟩
+    exact has i ((F.mk_mem_compatibleOrbitClasses_iff s (a i)).mp hx).1
+  have hsub : F.compatibleOrbitClasses s ∪ new ⊆ F.compatibleOrbitClasses t := by
+    rintro _ (⟨b, rfl⟩ | ⟨i, rfl⟩)
+    · exact (F.mk_mem_compatibleOrbitClasses_iff t b.val).mpr ⟨hst b.property.1, b.property.2⟩
+    · exact (F.mk_mem_compatibleOrbitClasses_iff t (a i)).mpr ⟨hat i, hc i⟩
+  have hcard := Set.ncard_le_ncard hsub (F.finite_compatibleOrbitClasses t)
+  rw [Set.ncard_union_eq hdisjoint (F.finite_compatibleOrbitClasses s) (Set.finite_range _),
+    Set.ncard_range_of_injective hdistinct, Nat.card_fin, ← F.orbitCount_eq_ncard s,
+    ← F.orbitCount_eq_ncard t] at hcard
+  exact hcard
 
 end FrequencyPhase
 end MinMax.FlatTorus

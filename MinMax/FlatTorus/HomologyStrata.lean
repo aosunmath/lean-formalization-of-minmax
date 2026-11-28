@@ -57,6 +57,21 @@ theorem isClosed_realizes_all (S : Finset Label) : IsClosed {x | S ⊆ classes x
   exact isClosed_biInter fun a _ => hclosed a
 
 include hclosed in
+/-- Every monotone condition on the realized classes has a closed locus when
+the classes belong to a common finite set. -/
+theorem isClosed_of_monotone (all : Finset Label) (hbound : ∀ x, classes x ⊆ all)
+    (test : Finset Label → Prop) (hmono : Monotone test) : IsClosed {x | test (classes x)} := by
+  classical
+  have heq : {x | test (classes x)} =
+      ⋃ S ∈ all.powerset.filter test, {x | S ⊆ classes x} := by
+    ext x
+    simp only [Set.mem_ofPred_eq, Set.mem_iUnion, Finset.mem_filter, Finset.mem_powerset]
+    exact ⟨fun hx => ⟨classes x, ⟨hbound x, hx⟩, Finset.Subset.rfl⟩,
+      fun ⟨_, ⟨_, hS⟩, hsub⟩ => hmono hsub hS⟩
+  rw [heq]
+  exact isClosed_biUnion_finset fun S _ => isClosed_realizes_all classes hclosed S
+
+include hclosed in
 /-- Realizing at least a given number of distinct classes is a closed condition. -/
 theorem isClosed_card_ge (all : Finset Label) (hbound : ∀ x, classes x ⊆ all) (n : ℕ) :
     IsClosed {x | n ≤ (classes x).card} := by
