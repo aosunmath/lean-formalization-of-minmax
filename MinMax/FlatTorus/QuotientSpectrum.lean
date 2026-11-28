@@ -52,6 +52,27 @@ noncomputable def quotientPolygonWidth [Finite G]
     (F : FrequencyPhase G (lattice basis) B) (p : ℕ) : ℝ≥0∞ :=
   ⨅ P : {P : InvariantPolygon G basis // p + 1 ≤ P.orbitCount F}, P.val.quotientCost
 
+/-- If the orbit threshold has a competitor, the quotient polygon value is attained. -/
+theorem exists_quotientPolygonWidth_minimizer [Finite G]
+    (F : FrequencyPhase G (lattice basis) B) (p : ℕ)
+    (hexists : ∃ P : InvariantPolygon G basis, p + 1 ≤ P.orbitCount F) :
+    ∃ P : InvariantPolygon G basis, p + 1 ≤ P.orbitCount F ∧
+      quotientPolygonWidth F p = P.quotientCost := by
+  let admissible (Q : LatticePolygon basis) :=
+    ∃ P : InvariantPolygon G basis, P.polygon = Q ∧ p + 1 ≤ P.orbitCount F
+  obtain ⟨P₀, hP₀⟩ := hexists
+  have hnonempty : ∃ Q, admissible Q := ⟨P₀.polygon, P₀, rfl, hP₀⟩
+  obtain ⟨Q, ⟨P, hPQ, hP⟩, hmin⟩ := LatticePolygon.exists_min_halfPerimeter hnonempty
+  refine ⟨P, hP, le_antisymm ?_ ?_⟩
+  · exact iInf_le
+      (fun R : {R : InvariantPolygon G basis // p + 1 ≤ R.orbitCount F} => R.val.quotientCost)
+      ⟨P, hP⟩
+  · apply le_iInf
+    intro R
+    have h := hmin R.val.polygon ⟨R.val, rfl, R.property⟩
+    rw [← hPQ] at h
+    exact ENNReal.div_le_div_right h _
+
 /-- The conditional quotient comparison. Slice detection and the perimeter
 bound are supplied for the invariant families lifted from the quotient. -/
 theorem width_eq_quotientPolygonWidth [Finite G] {Cycle : Type*}

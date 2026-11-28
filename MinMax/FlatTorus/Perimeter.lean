@@ -1,7 +1,9 @@
 import MinMax.FlatTorus.LatticePolygon
 import Mathlib.Analysis.InnerProductSpace.Continuous
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import Mathlib.Analysis.SpecialFunctions.Complex.Arg
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
+import Mathlib.Data.Set.Finite.Powerset
 
 /-!
 # Cauchy perimeter of a lattice polygon
@@ -42,6 +44,12 @@ theorem inner_le_support {x : Plane} (hx : x ∈ P.carrier) (u : Plane) :
         add_le_add (mul_le_mul_of_nonneg_left hx ha) (mul_le_mul_of_nonneg_left hy hb)
       _ = P.support u := by rw [← add_mul, hab, one_mul]
 
+theorem abs_inner_le_support {x : Plane} (hx : x ∈ P.carrier) (u : Plane) :
+    |⟪u, x⟫_ℝ| ≤ P.support u := by
+  have hneg := P.inner_le_support (P.neg_mem_carrier hx) u
+  rw [inner_neg_right] at hneg
+  exact abs_le.mpr ⟨by linarith only [hneg], P.inner_le_support hx u⟩
+
 theorem support_nonneg (u : Plane) : 0 ≤ P.support u := by
   simpa using P.inner_le_support P.zero_mem_carrier u
 
@@ -75,5 +83,112 @@ theorem halfPerimeter_mono {Q : LatticePolygon basis} (h : P.carrier ⊆ Q.carri
     ((P.continuous_support.comp continuous_direction).intervalIntegrable 0 Real.pi)
     ((Q.continuous_support.comp continuous_direction).intervalIntegrable 0 Real.pi)
     (fun θ _ => P.support_le_of_subset h (direction θ))
+
+private theorem integral_abs_cos_sub (a : ℝ) :
+    (∫ θ in (0 : ℝ)..Real.pi, |Real.cos (θ - a)|) = 2 := by
+  let f : ℝ → ℝ := fun θ => |Real.cos θ|
+  have hperiod : Function.Periodic f Real.pi := fun θ => by
+    simp [f, Real.cos_add_pi]
+  have hshift : (∫ θ in (0 : ℝ)..Real.pi, |Real.cos (θ - a)|) =
+      ∫ θ in (0 : ℝ)..Real.pi, |Real.cos (θ - Real.pi / 2)| := by
+    change (∫ θ in (0 : ℝ)..Real.pi, f (θ - a)) =
+      ∫ θ in (0 : ℝ)..Real.pi, f (θ - Real.pi / 2)
+    simp only [intervalIntegral.integral_comp_sub_right]
+    simpa only [sub_eq_neg_add, add_zero] using
+      hperiod.intervalIntegral_add_eq (-a) (-(Real.pi / 2))
+  rw [hshift]
+  calc
+    (∫ θ in (0 : ℝ)..Real.pi, |Real.cos (θ - Real.pi / 2)|) =
+        ∫ θ in (0 : ℝ)..Real.pi, Real.sin θ := by
+      apply intervalIntegral.integral_congr
+      intro θ hθ
+      rw [Set.uIcc_of_le Real.pi_pos.le] at hθ
+      simp [Real.cos_sub, abs_of_nonneg (Real.sin_nonneg_of_mem_Icc hθ)]
+    _ = 2 := by simp; norm_num
+
+/-- Each vector has total absolute projection over unoriented directions equal to twice its norm. -/
+theorem integral_abs_inner_direction (x : Plane) :
+    (∫ θ in (0 : ℝ)..Real.pi, |⟪direction θ, x⟫_ℝ|) = 2 * ‖x‖ := by
+  let z : ℂ := ⟨x 0, x 1⟩
+  have hnorm : ‖z‖ = ‖x‖ := by
+    rw [Complex.norm_def, EuclideanSpace.norm_eq]
+    congr 1
+    simp [z, Complex.normSq_apply, Fin.sum_univ_two, pow_two]
+  have hinner (θ : ℝ) : ⟪direction θ, x⟫_ℝ = ‖z‖ * Real.cos (θ - z.arg) := by
+    rw [PiLp.inner_apply, Fin.sum_univ_two, Real.inner_apply, Real.inner_apply, Real.cos_sub]
+    change Real.cos θ * x 0 + Real.sin θ * x 1 = _
+    rw [← show z.re = x 0 from rfl, ← show z.im = x 1 from rfl,
+      ← Complex.norm_mul_cos_arg z, ← Complex.norm_mul_sin_arg z]
+    ring
+  simp only [hinner, abs_mul, abs_of_nonneg (norm_nonneg z)]
+  rw [intervalIntegral.integral_const_mul, integral_abs_cos_sub, hnorm, mul_comm]
+
+/-- A point of a centered lattice polygon contributes at least twice its norm to
+the half-perimeter. -/
+theorem ofReal_two_mul_norm_le_halfPerimeter {x : Plane} (hx : x ∈ P.carrier) :
+    ENNReal.ofReal (2 * ‖x‖) ≤ P.halfPerimeter := by
+  rw [halfPerimeter, ← integral_abs_inner_direction x]
+  apply ENNReal.ofReal_le_ofReal
+  exact intervalIntegral.integral_mono_on Real.pi_pos.le
+    ((continuous_direction.inner continuous_const).abs.intervalIntegrable 0 Real.pi)
+    ((P.continuous_support.comp continuous_direction).intervalIntegrable 0 Real.pi)
+    (fun θ _ => P.abs_inner_le_support hx (direction θ))
+
+/-- For the centered segment with endpoints `z` and `-z`, the half-perimeter
+is twice the norm of `z`. -/
+theorem halfPerimeter_ofSegment (z : lattice basis) :
+    (ofSegment z).halfPerimeter = ENNReal.ofReal (2 * ‖(z : Plane)‖) := by
+  classical
+  unfold halfPerimeter
+  have hsupport (u : Plane) : (ofSegment z).support u = |⟪u, (z : Plane)⟫_ℝ| := by
+    apply le_antisymm
+    · apply Finset.sup'_le
+      intro w hw
+      change w ∈ ({z, -z} : Finset (lattice basis)) at hw
+      simp only [Finset.mem_insert, Finset.mem_singleton] at hw
+      rcases hw with rfl | rfl
+      · exact le_abs_self _
+      · simpa only [Submodule.coe_neg, inner_neg_right] using neg_le_abs ⟪u, (z : Plane)⟫_ℝ
+    · exact (ofSegment z).abs_inner_le_support
+        ((ofSegment z).mem_carrier_of_mem_generators (by simp [ofSegment])) u
+  simp only [hsupport, integral_abs_inner_direction]
+
+/-- Every finite half-perimeter bound leaves only finitely many lattice polygons. -/
+theorem finite_halfPerimeter_sublevel (basis : LatticeBasis) {bound : ℝ≥0∞}
+    (hbound : bound ≠ ⊤) : {Q : LatticePolygon basis | Q.halfPerimeter ≤ bound}.Finite := by
+  let points : Set (lattice basis) :=
+    {z | (z : Plane) ∈ Metric.closedBall 0 (bound.toReal / 2)}
+  have hpoints : points.Finite := finite_lattice_inter basis Metric.isBounded_closedBall
+  let generators : LatticePolygon basis → Set (lattice basis) := fun Q => Q.generators
+  have hinj : Function.Injective generators := by
+    intro Q R h
+    have hgen : Q.generators = R.generators := Finset.coe_injective h
+    cases Q
+    cases R
+    cases hgen
+    rfl
+  apply (hpoints.powerset.preimage hinj.injOn).subset
+  intro Q hQ z hz
+  have hnorm := Q.ofReal_two_mul_norm_le_halfPerimeter (Q.mem_carrier_of_mem_generators hz)
+  have hreal := (ENNReal.ofReal_le_iff_le_toReal hbound).mp (hnorm.trans hQ)
+  change (z : Plane) ∈ Metric.closedBall 0 (bound.toReal / 2)
+  rw [Metric.mem_closedBall, dist_zero_right]
+  linarith
+
+/-- Any nonempty class of lattice polygons contains one of least half-perimeter. -/
+theorem exists_min_halfPerimeter {admissible : LatticePolygon basis → Prop}
+    (hexists : ∃ Q, admissible Q) :
+    ∃ Q, admissible Q ∧ ∀ R, admissible R → Q.halfPerimeter ≤ R.halfPerimeter := by
+  obtain ⟨Q₀, hQ₀⟩ := hexists
+  let s : Set (LatticePolygon basis) :=
+    {Q | admissible Q ∧ Q.halfPerimeter ≤ Q₀.halfPerimeter}
+  have hs : s.Finite :=
+    (finite_halfPerimeter_sublevel basis Q₀.halfPerimeter_ne_top).subset (fun _ h => h.2)
+  have hs₀ : s.Nonempty := ⟨Q₀, hQ₀, le_rfl⟩
+  obtain ⟨Q, hQ, hmin⟩ := s.exists_min_image halfPerimeter hs hs₀
+  refine ⟨Q, hQ.1, fun R hR => ?_⟩
+  by_cases hle : R.halfPerimeter ≤ Q₀.halfPerimeter
+  · exact hmin R ⟨hR, hle⟩
+  · exact hQ.2.trans (le_of_not_ge hle)
 
 end MinMax.FlatTorus.LatticePolygon

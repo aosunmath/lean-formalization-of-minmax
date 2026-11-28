@@ -18,13 +18,23 @@ open scoped ENNReal
 noncomputable def polygonWidth (basis : LatticeBasis) (p : ℕ) : ℝ≥0∞ :=
   ⨅ P : {P : LatticePolygon basis // p + 1 ≤ P.latticePointCount}, P.val.halfPerimeter
 
+/-- The polygon value is attained at every index. -/
+theorem exists_polygonWidth_minimizer (basis : LatticeBasis) (p : ℕ) :
+    ∃ P : LatticePolygon basis, p + 1 ≤ P.latticePointCount ∧
+      polygonWidth basis p = P.halfPerimeter := by
+  obtain ⟨P, hP, hmin⟩ :=
+    LatticePolygon.exists_min_halfPerimeter (LatticePolygon.exists_count_ge basis p)
+  refine ⟨P, hP, le_antisymm ?_ ?_⟩
+  · exact iInf_le
+      (fun Q : {Q : LatticePolygon basis // p + 1 ≤ Q.latticePointCount} => Q.val.halfPerimeter)
+      ⟨P, hP⟩
+  · exact le_iInf fun Q => hmin Q.val Q.property
+
 theorem polygonWidth_ne_top (basis : LatticeBasis) (p : ℕ) :
     polygonWidth basis p ≠ ⊤ := by
-  obtain ⟨P, hP⟩ := LatticePolygon.exists_count_ge basis p
-  have h := iInf_le
-    (fun Q : {Q : LatticePolygon basis // p + 1 ≤ Q.latticePointCount} => Q.val.halfPerimeter)
-    ⟨P, hP⟩
-  exact ne_top_of_le_ne_top P.halfPerimeter_ne_top h
+  obtain ⟨P, _, hP⟩ := exists_polygonWidth_minimizer basis p
+  rw [hP]
+  exact P.halfPerimeter_ne_top
 
 /-- The polygon values occur in pairs at positive indices, beginning with 1 and 2. -/
 theorem polygonWidth_pairs (basis : LatticeBasis) (k : ℕ) :

@@ -12,10 +12,12 @@ quotient map.
 
 - [Width.lean](MinMax/VolumeSpectrum/Width.lean) defines the infimum of the maximal mass of admissible sweepouts and proves general comparison lemmas.
 - [LatticePolygon.lean](MinMax/FlatTorus/LatticePolygon.lean) defines planar lattice polygons, proves that their lattice-point sets are finite with odd cardinality, and constructs polygons meeting every count threshold.
-- [Perimeter.lean](MinMax/FlatTorus/Perimeter.lean) defines half the Cauchy perimeter and proves monotonicity under inclusion.
-- [Spectrum.lean](MinMax/FlatTorus/Spectrum.lean) defines the polygon variational value, proves its paired-index equality, and derives the torus comparison from explicit upper-bound, obstruction, and perimeter hypotheses.
+- [Perimeter.lean](MinMax/FlatTorus/Perimeter.lean) defines half the Cauchy perimeter, computes it on centered segments, and proves that each finite sublevel contains finitely many lattice polygons.
+- [Spectrum.lean](MinMax/FlatTorus/Spectrum.lean) proves that the polygon variational value is attained and agrees in pairs, and derives the torus comparison from explicit geometric hypotheses.
+- [Systole.lean](MinMax/FlatTorus/Systole.lean) proves that the first two polygon values equal twice the lattice systole.
+- [Fourier.lean](MinMax/FlatTorus/Fourier.lean) constructs the torus characters and proves that the real trigonometric polynomial space has dimension equal to the polygon’s lattice-point count, and bounds the zeros of a nonzero restriction to a lattice line.
 - [FrequencyOrbits.lean](MinMax/FlatTorus/FrequencyOrbits.lean) defines stabilizer compatibility, proves that it is preserved by the action, and defines the compatible orbit count.
-- [QuotientSpectrum.lean](MinMax/FlatTorus/QuotientSpectrum.lean) defines the degree-normalized polygon value and proves the conditional quotient comparison.
+- [QuotientSpectrum.lean](MinMax/FlatTorus/QuotientSpectrum.lean) defines the degree-normalized polygon value, proves attainment when a competitor exists, and proves the conditional quotient comparison.
 
 The Almgren–Pitts realization of the sweepout system and the geometric
 hypotheses of the comparison theorem are open formalization tasks. See the

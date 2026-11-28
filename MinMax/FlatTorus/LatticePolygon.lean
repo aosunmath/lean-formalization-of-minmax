@@ -26,6 +26,13 @@ abbrev LatticeBasis := Module.Basis (Fin 2) ℝ Plane
 def lattice (basis : LatticeBasis) : Submodule ℤ Plane :=
   Submodule.span ℤ (Set.range basis)
 
+/-- A bounded subset of the plane contains only finitely many lattice points. -/
+theorem finite_lattice_inter (basis : LatticeBasis) {s : Set Plane}
+    (hs : Bornology.IsBounded s) : {z : lattice basis | (z : Plane) ∈ s}.Finite := by
+  have h := ZSpan.setFinite_inter basis hs
+  exact (h.preimage Subtype.val_injective.injOn).subset
+    (fun z hz => ⟨hz, z.property⟩)
+
 /-- A nonempty, centrally symmetric convex lattice polygon centered at zero.
 The chosen generators may include redundant points. -/
 structure LatticePolygon (basis : LatticeBasis) where
@@ -87,10 +94,8 @@ theorem zero_mem_carrier : (0 : Plane) ∈ P.carrier := by
 def latticePoints : Set (lattice basis) :=
   {z | (z : Plane) ∈ P.carrier}
 
-theorem finite_latticePoints : P.latticePoints.Finite := by
-  have h := ZSpan.setFinite_inter basis P.isCompact_carrier.isBounded
-  exact (h.preimage Subtype.val_injective.injOn).subset
-    (fun z hz => ⟨hz, z.property⟩)
+theorem finite_latticePoints : P.latticePoints.Finite :=
+  finite_lattice_inter basis P.isCompact_carrier.isBounded
 
 noncomputable instance : Fintype P.latticePoints :=
   P.finite_latticePoints.fintype
