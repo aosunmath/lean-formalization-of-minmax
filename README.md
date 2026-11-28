@@ -22,6 +22,9 @@ Build the manuscript by running `latexmk -pdf flat-torus-widths.tex` in `paper/`
 - [Spectrum.lean](MinMax/FlatTorus/Spectrum.lean) proves that the polygon variational value is attained and agrees in pairs, and derives the torus comparison from explicit geometric hypotheses.
 - [Systole.lean](MinMax/FlatTorus/Systole.lean) proves that the first two polygon values equal twice the lattice systole.
 - [Fourier.lean](MinMax/FlatTorus/Fourier.lean) constructs the torus characters and proves that the real trigonometric polynomial space has dimension equal to the polygon’s lattice-point count, and bounds the zeros of a nonzero restriction to a lattice line.
+- [DirectionalWidth.lean](MinMax/FlatTorus/DirectionalWidth.lean) identifies the full lattice frequency range with the directional width divided by the absolute lattice determinant.
+- [ProjectionIntegral.lean](MinMax/FlatTorus/ProjectionIntegral.lean) proves the integration step that turns directional inequalities into mass and perimeter bounds.
+- [ProjectionControl.lean](MinMax/FlatTorus/ProjectionControl.lean) gives a uniform mass bound from absolute projections onto two independent directions.
 - [FrequencyOrbits.lean](MinMax/FlatTorus/FrequencyOrbits.lean) defines stabilizer compatibility, proves that it is preserved by the action, and defines the compatible orbit count.
 - [QuotientSpectrum.lean](MinMax/FlatTorus/QuotientSpectrum.lean) defines the degree-normalized polygon value, proves attainment when a competitor exists, and proves the conditional quotient comparison.
 

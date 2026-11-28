@@ -19,6 +19,23 @@ namespace MinMax.FlatTorus
 abbrev Torus (basis : LatticeBasis) :=
   Plane ⧸ (lattice basis).toAddSubgroup
 
+/-- A compact closure of the lattice fundamental domain surjects onto the torus. -/
+instance (basis : LatticeBasis) : CompactSpace (Torus basis) := by
+  let domain : Set Plane := closure (ZSpan.fundamentalDomain basis)
+  have hcompact : IsCompact domain := (ZSpan.fundamentalDomain_isBounded basis).isCompact_closure
+  let quotient : Plane → Torus basis := QuotientAddGroup.mk
+  have himage : quotient '' domain = Set.univ := by
+    apply Set.eq_univ_of_forall
+    intro q
+    induction q using QuotientAddGroup.induction_on with
+    | H x =>
+      refine ⟨ZSpan.fract basis x, subset_closure (ZSpan.fract_mem_fundamentalDomain basis x), ?_⟩
+      change ((ZSpan.fract basis x : Plane) : Torus basis) = (x : Torus basis)
+      have hzero : ((ZSpan.floor basis x : Plane) : Torus basis) = 0 :=
+        (QuotientAddGroup.eq_zero_iff _).mpr (ZSpan.floor basis x).property
+      rw [ZSpan.fract_apply, QuotientAddGroup.mk_sub, hzero, sub_zero]
+  exact ⟨himage ▸ hcompact.image QuotientAddGroup.continuous_mk⟩
+
 /-- The determinant in lattice coordinates, as a linear functional of its second argument. -/
 noncomputable def detInBasis (basis : LatticeBasis) (z : Plane) : Plane →ₗ[ℝ] ℝ :=
   basis.repr z 0 • basis.coord 1 - basis.repr z 1 • basis.coord 0
@@ -106,6 +123,41 @@ noncomputable def latticeLine (basis : LatticeBasis) (w : lattice basis) :
 @[simp] theorem latticeLine_coe (basis : LatticeBasis) (w : lattice basis) (t : ℝ) :
     latticeLine basis w (t : AddCircle (1 : ℝ)) = ((t • (w : Plane) : Plane) : Torus basis) :=
   rfl
+
+theorem continuous_latticeLine (basis : LatticeBasis) (w : lattice basis) :
+    Continuous (latticeLine basis w) := by
+  apply (QuotientAddGroup.isQuotientMap_mk _).continuous_iff.mpr
+  change Continuous (fun t : ℝ => ((t • (w : Plane) : Plane) : Torus basis))
+  exact QuotientAddGroup.continuous_mk.comp (continuous_id.smul continuous_const)
+
+/-- A primitive lattice direction gives a one-to-one circle parameterization. -/
+theorem latticeLine_injective_of_isCoprime (basis : LatticeBasis) (w : lattice basis)
+    (hw : IsCoprime ((basis.restrictScalars ℤ).repr w 0) ((basis.restrictScalars ℤ).repr w 1)) :
+    Function.Injective (latticeLine basis w) := by
+  apply (injective_iff_map_eq_zero (latticeLine basis w)).mpr
+  intro t ht
+  induction t using QuotientAddGroup.induction_on with
+  | H s =>
+    rw [latticeLine_coe] at ht
+    let v : lattice basis := ⟨s • (w : Plane), (QuotientAddGroup.eq_zero_iff _).mp ht⟩
+    let coords := (basis.restrictScalars ℤ).repr
+    obtain ⟨a, b, hab⟩ := hw
+    change a * coords w 0 + b * coords w 1 = 1 at hab
+    have hcoords (i : Fin 2) : (coords v i : ℝ) = s * (coords w i : ℝ) := by
+      have heq (z : lattice basis) : (coords z i : ℝ) = basis.repr (z : Plane) i :=
+        basis.restrictScalars_repr_apply ℤ z i
+      rw [heq, heq]
+      change basis.repr (s • (w : Plane)) i = _
+      simp only [map_smul, Finsupp.smul_apply, smul_eq_mul]
+    have hab' : ((a : ℝ) * (coords w 0 : ℝ) + (b : ℝ) * (coords w 1 : ℝ)) = 1 := by
+      exact_mod_cast hab
+    apply (AddCircle.coe_eq_zero_iff _).mpr
+    use a * coords v 0 + b * coords v 1
+    rw [zsmul_one, Int.cast_add, Int.cast_mul, Int.cast_mul, hcoords, hcoords]
+    calc
+      (a : ℝ) * (s * (coords w 0 : ℝ)) + (b : ℝ) * (s * (coords w 1 : ℝ)) =
+          s * ((a : ℝ) * (coords w 0 : ℝ) + (b : ℝ) * (coords w 1 : ℝ)) := by ring
+      _ = s := by rw [hab', mul_one]
 
 /-- A torus character restricted to a translated lattice line is a unit-circle
 character with integer frequency given by the lattice determinant. -/

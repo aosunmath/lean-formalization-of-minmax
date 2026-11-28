@@ -53,6 +53,68 @@ theorem abs_inner_le_support {x : Plane} (hx : x ∈ P.carrier) (u : Plane) :
 theorem support_nonneg (u : Plane) : 0 ≤ P.support u := by
   simpa using P.inner_le_support P.zero_mem_carrier u
 
+theorem support_le_iff (u : Plane) {bound : ℝ} :
+    P.support u ≤ bound ↔ ∀ x ∈ P.carrier, ⟪u, x⟫_ℝ ≤ bound := by
+  constructor
+  · intro h x hx
+    exact (P.inner_le_support hx u).trans h
+  · intro h
+    exact Finset.sup'_le _ _ fun _ hz => h _ (P.mem_carrier_of_mem_generators hz)
+
+/-- The support maximum is attained at a lattice generator. -/
+theorem exists_generator_eq_support (u : Plane) :
+    ∃ z ∈ P.generators, P.support u = ⟪u, (z : Plane)⟫_ℝ :=
+  Finset.exists_mem_eq_sup' P.nonempty_generators _
+
+theorem support_neg (u : Plane) : P.support (-u) = P.support u := by
+  apply le_antisymm
+  · apply (P.support_le_iff _).mpr
+    intro x hx
+    simpa only [inner_neg_left, inner_neg_right] using
+      P.inner_le_support (P.neg_mem_carrier hx) u
+  · apply (P.support_le_iff _).mpr
+    intro x hx
+    simpa only [inner_neg_left, inner_neg_right, neg_neg] using
+      P.inner_le_support (P.neg_mem_carrier hx) (-u)
+
+theorem support_smul (u : Plane) (a : ℝ) : P.support (a • u) = |a| * P.support u := by
+  have hpos (c : ℝ) (hc : 0 ≤ c) (v : Plane) : P.support (c • v) = c * P.support v := by
+    apply le_antisymm
+    · apply (P.support_le_iff _).mpr
+      intro x hx
+      rw [real_inner_smul_left]
+      exact mul_le_mul_of_nonneg_left (P.inner_le_support hx v) hc
+    · obtain ⟨z, hz, hmax⟩ := P.exists_generator_eq_support v
+      rw [hmax, ← real_inner_smul_left]
+      exact P.inner_le_support (P.mem_carrier_of_mem_generators hz) (c • v)
+  rcases le_or_gt 0 a with ha | ha
+  · rw [abs_of_nonneg ha, hpos a ha u]
+  · rw [show a • u = (-a) • (-u) by simp, hpos (-a) (by linarith) (-u),
+      P.support_neg, abs_of_neg ha]
+
+/-- The width of the projection onto a direction. For a centered polygon it is
+twice the support function. -/
+noncomputable def directionalWidth (u : Plane) : ℝ :=
+  2 * P.support u
+
+theorem sub_inner_le_directionalWidth {x y : Plane} (hx : x ∈ P.carrier) (hy : y ∈ P.carrier)
+    (u : Plane) : ⟪u, x⟫_ℝ - ⟪u, y⟫_ℝ ≤ P.directionalWidth u := by
+  have hx' := P.inner_le_support hx u
+  have hy' := P.inner_le_support (P.neg_mem_carrier hy) u
+  rw [inner_neg_right] at hy'
+  unfold directionalWidth
+  linarith only [hx', hy']
+
+/-- The two antipodal support points realize the entire directional width. -/
+theorem exists_directionalWidth_extrema (u : Plane) :
+    ∃ z : Plane, z ∈ P.carrier ∧ -z ∈ P.carrier ∧
+      P.directionalWidth u = ⟪u, z⟫_ℝ - ⟪u, -z⟫_ℝ := by
+  obtain ⟨z, hz, heq⟩ := P.exists_generator_eq_support u
+  have hzP := P.mem_carrier_of_mem_generators hz
+  refine ⟨z, hzP, P.neg_mem_carrier hzP, ?_⟩
+  rw [directionalWidth, heq, inner_neg_right]
+  ring
+
 theorem support_le_of_subset {Q : LatticePolygon basis} (h : P.carrier ⊆ Q.carrier)
     (u : Plane) : P.support u ≤ Q.support u :=
   Finset.sup'_le _ _ fun _ hz => Q.inner_le_support (h (P.mem_carrier_of_mem_generators hz)) u
