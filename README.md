@@ -8,6 +8,12 @@ centrally symmetric lattice polygons. For a finite isometric quotient, the
 formula counts compatible frequency orbits and divides by the degree of the
 quotient map.
 
+## Manuscript
+
+The supplied manuscript is available as a [PDF](paper/flat-torus-widths.pdf),
+with its [LaTeX source](paper/flat-torus-widths.tex) and [BibTeX bibliography](paper/GMT.bib).
+Build the manuscript by running `latexmk -pdf flat-torus-widths.tex` in `paper/`.
+
 ## Current Lean results
 
 - [Width.lean](MinMax/VolumeSpectrum/Width.lean) defines the infimum of the maximal mass of admissible sweepouts and proves general comparison lemmas.
