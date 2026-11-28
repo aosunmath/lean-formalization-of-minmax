@@ -1,46 +1,36 @@
 # Widths of two-dimensional tori and their finite quotients
 
-This roadmap follows Ao Sun’s [supplied manuscript](../paper/flat-torus-widths.tex) by LaTeX label. The first
-geometric target is `main_thm_omega_p`, followed by the quotient formula
-`thm:affine`.
+This roadmap tracks the results of Ao Sun’s manuscript by LaTeX label. [Manuscript](../paper/flat-torus-widths.tex)
 
-## Conventions
+## Verification checkpoint
 
-- The torus is the closed flat surface ℝ²/Λ for a full-rank Euclidean lattice Λ. The ambient dimension is two and the cycles have dimension one.
-- The torus cycle space is the component of zero in the space of flat mod-2 cycles. Its points are the boundaries of finite-perimeter sets. A cycle has two complementary fillings, whose double cover has characteristic class λ.
-- A p-sweepout has a finite cubical or simplicial parameter complex, is flat-continuous, has no concentration of mass, and pulls back λ to a class with nonzero p-th cup power. The lower obstruction is stated for bounded-mass families continuous in the stronger 𝐅 topology. Its use for the width requires interpolation that preserves detection and controls maximal mass.
-- For Q = (ℝ²/Λ)/G, cycles are relative to the mirror boundary, and cone points are interior. The factor in the exact quotient formula uses the order of the group in the given presentation.
+On November 28, 2026, `lake build --wfail` passed with Lean 4.34.0. An audit of the main verification checkpoints using `#print axioms` found only Lean’s standard axioms. [Lean source revision `1b8f45e`](https://github.com/aosunmath/lean-formalization-of-minmax/commit/1b8f45ed46af83fe353198869a99179ba4901631), [GitHub Actions run](https://github.com/aosunmath/lean-formalization-of-minmax/actions/runs/46196831297)
 
-## Exact formulas
+The full paper remains open in Lean. The polygon variational problems and several ingredients of the geometric argument are verified. The two exact Almgren–Pitts formulas still require a geometric instance of `SweepoutSystem` and proofs of the comparison hypotheses. [Abstract sweepout system](../MinMax/VolumeSpectrum/Width.lean)
 
-| Manuscript result | Lean work and remaining dependencies |
+## Verified ingredients
+
+- **Lattice polygons and perimeter.** Lean constructs centered polygons from finite generating sets, counts all lattice points in the convex hull, and proves the count is odd. Every point-count threshold has a competitor. The Cauchy integral gives the exact half-perimeter of a centered segment and bounds the norm of each point in a polygon. Only finitely many polygons meet any finite half-perimeter bound. This gives a minimizer at every torus index. See `exists_count_ge`, `halfPerimeter_ofSegment`, `finite_halfPerimeter_sublevel`, and `exists_polygonWidth_minimizer`. [Polygons](../MinMax/FlatTorus/LatticePolygon.lean), [perimeter](../MinMax/FlatTorus/Perimeter.lean), [spectrum](../MinMax/FlatTorus/Spectrum.lean)
+- **Fourier modes and zeros.** The lattice quotient is compact, the torus characters are continuous and linearly independent, and `finrank_realFourierSpace` identifies the real dimension with the lattice-point count. Lean proves injectivity of the primitive line parameterization and identifies the full integer frequency range with the perpendicular directional width divided by the absolute lattice determinant. For a restriction with a nonzero value, `primitiveLatticeLine_zero_bound` bounds the number of distinct zeros on the line by that range. [Characters and dimension](../MinMax/FlatTorus/Fourier.lean), [trigonometric zero count](../MinMax/FlatTorus/TrigonometricZeros.lean), [directional bound](../MinMax/FlatTorus/DirectionalWidth.lean)
+- **Integrated projections.** For a finite measure with a measurable unit field, `integral_projectionMass` integrates the absolute directional projections to twice the total measure. The upper mass estimate follows from a supplied directional slicing inequality. The lower perimeter estimate follows from supplied signed generator pairings on a common unit tangent field. A uniform bound by two independent projections applies after restricting the measure to a test region. See `measure_le_halfPerimeter_of_projection_le_width`, `halfPerimeter_le_measure_of_generator_representations`, and `exists_measureReal_le_add_projectionMass`. [Projection integration](../MinMax/FlatTorus/ProjectionIntegral.lean), [two-direction estimate](../MinMax/FlatTorus/ProjectionControl.lean)
+- **Quotient polygon problem.** For an abstract action with a phase cocycle, `FrequencyPhase.compatible_smul` proves that stabilizer compatibility is invariant, and `FrequencyPhase.orbitCount` counts the compatible orbits. The quotient polygon cost is half the perimeter divided by `Nat.card G`. Lean proves attainment whenever the orbit threshold has a competitor. [Frequency orbits](../MinMax/FlatTorus/FrequencyOrbits.lean), [quotient spectrum](../MinMax/FlatTorus/QuotientSpectrum.lean)
+
+## Manuscript theorem status
+
+| Manuscript label | Lean status and remaining work |
 | --- | --- |
-| `main_thm_omega_p` | `polygonWidth` is the infimum of half the Cauchy perimeter over centrally symmetric lattice polygons with at least p + 1 lattice points. `width_eq_polygonWidth` proves the comparison given the geometric upper bound, slice obstruction, and associated-polygon perimeter bound. `exists_polygonWidth_minimizer` proves attainment at every index. Instantiate the comparison hypotheses for the cycle space. |
-| `cor:torus-pairs` | The lattice-point count and the paired equality for polygon values are proved. Transferring the result to the volume spectrum requires the torus comparison for geometric sweepouts. |
-| `thm:torus-upper` | `torusCharacter` constructs the modes from lattice determinants. `finrank_realFourierSpace` identifies the real dimension with the lattice-point count, and `latticeLine_zero_bound` bounds the zeros of a nonzero restriction by the difference of its integer frequency bounds. `primitiveLatticeLine_zero_bound` gives the sharp directional-width bound on the zero count along a primitive closed lattice line. The integrated mass comparison and the estimate controlling mass by two projections are proved for a finite measure with a measurable unit field. Establish the BV slicing inequalities and their uniform local versions for the actual nodal sets. Construct the projective nodal family and verify continuity and cup-power detection via the filling double cover. |
-| `def:asso polygon`, `lem_per_bound_by_mass` | Build integral current representatives with the same mass as the mod-2 cycle. Identify integral homology with Λ and use the convex hull of their half-homology classes. Pair representatives with constant one-forms. Once the generator pairings are supplied as integrals over a common unit tangent field, `halfPerimeter_le_measure_of_generator_representations` gives the perimeter bound. |
-| `lem:closedgraph`, `prop_equiv_maps`, `thm_low_lattice_no_sweepout` | Prove compactness and stability of the representative classes in the stated topologies. Construct the local equivariant maps to S⁰ or S¹ using the manuscript’s filling-area cocycles. Extend the local maps and assemble a map of double covers to the antipodal sphere Sᵖ⁻¹. Prove the resulting p-th cup-power vanishing and the interpolation step. |
-| `lem:fourier-count`, `thm:affine` | `FrequencyPhase.Compatible` and `FrequencyPhase.orbitCount` give the abstract compatible orbit count. `quotientPolygonWidth` uses that count and the degree-normalized perimeter. The infimum is attained whenever the orbit threshold has a competitor, and `width_eq_quotientPolygonWidth` proves the conditional comparison. Construct the geometric twisted lattice action and the affine phase on the dual lattice. Identify the invariant real Fourier dimension with the number of compatible frequency orbits. Lift relative finite-perimeter fillings and verify mass scaling, no concentration, and detection. Prove the equivariant area and obstruction lemmas, including the case where an orbit contains a frequency and its negative. |
+| `main_thm_omega_p` | **Conditional comparison.** `width_eq_polygonWidth` takes an abstract sweepout system, an associated-polygon map, an upper-bound family for every admissible polygon, a lower-bound slice obstruction, and the slice perimeter estimate. These hypotheses must be verified for the torus cycle space. [Comparison](../MinMax/FlatTorus/Spectrum.lean) |
+| `cor:torus-pairs`, `lem:1stw_sys` | **Proved for polygon values.** `polygonWidth_pairs` proves equality at indices 1 and 2, 3 and 4, and so on. The first two polygon values equal twice the length of a shortest nonzero lattice vector. Their geometric versions depend on the torus width comparison. [Paired values](../MinMax/FlatTorus/Spectrum.lean), [systole](../MinMax/FlatTorus/Systole.lean) |
+| `thm:torus-upper` | **Geometric proof open.** Establish finite perimeter for the Fourier nodal sets, derive the global and uniform local BV slicing inequalities, and construct the projective sweepout with flat continuity, no concentration of mass, and cup-power detection. |
+| `def:asso polygon`, `lem_per_bound_by_mass` | **Projection implication proved.** Construct the integral current representatives with the mass of the mod-2 cycle, identify their integral homology with the lattice, and prove that the half-homology classes supply the signed pairings required by the perimeter estimate. |
+| `thm:relax`, `lem:iness`, `lem:coherent`, `prop:A`, `prop:Acont`, `lem:closedgraph`, `lem:Theta`, `lem.cocycle` | **Open.** Formalize the integral-current and filling constructions, representative compactness, and the area and continuity identities used for the local equivariant maps. |
+| `prop_equiv_maps`, `lem:layers`, `thm_low_lattice_no_sweepout` | **Open.** Construct the local equivariant maps to S⁰ or S¹, assemble the map to the antipodal sphere Sᵖ⁻¹, prove cup-power vanishing, and verify the interpolation from the admissible flat-continuous families to the stronger topology used by the obstruction. |
+| `lem:fourier-count` | **Abstract orbit-count framework checked.** Construct the geometric twisted lattice action and affine phase, prove compatibility under negation, identify the invariant real Fourier dimension with the compatible orbit count, verify the trace formula, and justify reduction to compatible vertices. |
+| `lem:G-area_invariant`, `lem:local`, `thm:obstruction` | **Open.** Prove the equivariant area identities and the quotient obstruction, including the local map when an orbit contains a frequency and its negative. |
+| `thm:affine` | **Conditional comparison.** `width_eq_quotientPolygonWidth` takes the corresponding upper-bound families, associated-polygon slice obstruction, and normalized perimeter bound. Construct the relative quotient cycle space and prove lifting, mass scaling, preservation of detection and no concentration, and the geometric comparison hypotheses. [Quotient comparison](../MinMax/FlatTorus/QuotientSpectrum.lean) |
+| `prop_C_p_bound_by_perimeter`, `thm:flat_rigidity`, and the quotient classification appendix | **Open.** Formalize the zonotope encoding and lattice-point formula, including degenerate cases, the recovery of torus shape from the spectrum, and the explicit quotient examples. |
+| `thm:main_weyl`, `thm:quotient-transfer`, `thm:quotient` | **Proof source needed.** The supplied manuscript contains the statements, and their proofs are still needed for formalization. The transfer estimate uses the degree of the canonical translation cover. |
 
-## Reusable foundations
+## Geometric conventions for the open work
 
-- **Topology.** Parameter complexes, mod-2 cup products and pullback, double covers and their characteristic classes, and the projective-space detection and vanishing calculations.
-- **Geometric measure theory.** Finite-perimeter sets and local perimeter, integral and mod-2 currents, flat and 𝐅 convergence, compactness, slicing, and interpolation with mass control.
-- **Flat geometry.** Quotient metrics, dual lattices and covolume, Fourier modes, orbit counting, and integral geometry for lattice polygons.
-
-The current polygon model uses a finite generating set and its convex hull.
-The count includes the origin and every lattice point in the hull, including
-boundary points. The cost is the integral of the support function over
-unoriented directions, so the full perimeter of a segment is twice its length.
-Extended nonnegative reals give an infimum even when the competitor type is
-empty. For the torus formula `exists_count_ge` supplies competitors at every index
-and `polygonWidth_ne_top` proves finiteness. The exact centered-segment
-formula and the projection bound on any point of the polygon give finite
-perimeter sublevels and hence minimizers.
-
-## Further targets in the manuscript
-
-- `prop_C_p_bound_by_perimeter`. Formalize the zonotope encoding and the determinant and Pick formulas, including degenerate cases.
-- `lem:1stw_sys`. The first two polygon values are proved to equal twice the length of a shortest nonzero lattice vector. The corresponding statements about Almgren–Pitts widths follow once the geometric torus comparison is established.
-- `thm:flat_rigidity` and the quotient classification appendix. Recover the torus shape from its spectrum and formalize examples of the quotient formula.
-- `thm:main_weyl`, `thm:quotient-transfer`, and `thm:quotient`. Record these as later targets. The supplied version states these results in its introduction and omits their proofs. The asymptotic arguments require a companion proof source. The quotient transfer uses the degree of the canonical translation cover.
+The ambient space is a closed flat surface ℝ²/Λ. The torus cycle space is the component of zero in the space of one-dimensional mod-2 flat cycles. Each cycle in that component has two complementary finite-perimeter fillings, and λ is the characteristic class of the filling cover. A p-sweepout has a finite cubical or simplicial parameter complex, is flat-continuous with no concentration of mass, and has nonzero pullback of λᵖ. The lower obstruction uses bounded-mass families in the stronger 𝐅 topology. For Q = (ℝ²/Λ)/G, cycles are relative to the mirror boundary and cone points are interior.
