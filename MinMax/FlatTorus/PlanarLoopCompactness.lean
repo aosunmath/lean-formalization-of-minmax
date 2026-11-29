@@ -17,11 +17,12 @@ namespace MinMax.FlatTorus
 open Filter Function MeasureTheory Metric Set Topology unitInterval
 open scoped BoundedContinuousFunction ENNReal NNReal
 
-/-- Closed plane paths with a common Lipschitz bound and compact carrier
-form a compact subset of the uniform path space. -/
-theorem isCompact_planarClosedLipschitzPaths {s : Set Plane} (hs : IsCompact s) (K : ℝ≥0) :
-    IsCompact {F : C(I, Plane) | LipschitzWith K F ∧ F 0 = F 1 ∧ range F ⊆ s} := by
-  let A := {F : I →ᵇ Plane | LipschitzWith K F ∧ F 0 = F 1 ∧ range F ⊆ s}
+/-- Paths with a common Lipschitz bound and compact carrier form a compact
+subset of the uniform path space when their endpoint displacements lie in a closed set. -/
+theorem isCompact_planarLipschitzPaths_of_displacement {s D : Set Plane}
+    (hs : IsCompact s) (hD : IsClosed D) (K : ℝ≥0) :
+    IsCompact {F : C(I, Plane) | LipschitzWith K F ∧ F 1 - F 0 ∈ D ∧ range F ⊆ s} := by
+  let A := {F : I →ᵇ Plane | LipschitzWith K F ∧ F 1 - F 0 ∈ D ∧ range F ⊆ s}
   have hEval (t : I) : Continuous fun F : I →ᵇ Plane => F t :=
     (BoundedContinuousFunction.lipschitz_eval_const t).continuous
   have hL : IsClosed {F : I →ᵇ Plane | LipschitzWith K F} := by
@@ -38,14 +39,14 @@ theorem isCompact_planarClosedLipschitzPaths {s : Set Plane} (hs : IsCompact s) 
       exact isClosed_iInter fun t => hs.isClosed.preimage (hEval t)
     ext F
     simp only [mem_ofPred_eq, mem_iInter, range_subset_iff]
-  have hA : IsClosed A := hL.inter ((isClosed_eq (hEval 0) (hEval 1)).inter hS)
+  have hA : IsClosed A := hL.inter ((hD.preimage ((hEval 1).sub (hEval 0))).inter hS)
   have hEq : UniformEquicontinuous (fun F : A => (F.val : I → Plane)) :=
     LipschitzWith.uniformEquicontinuous _ K fun F => F.property.1
   have hComp : IsCompact A := BoundedContinuousFunction.arzela_ascoli₂ s hs A hA
     (fun F t hF => hF.2.2 (mem_range_self t)) hEq.equicontinuous
   let e := ContinuousMap.equivBoundedOfCompact I Plane
   apply (ContinuousMap.isUniformEmbedding_equivBoundedOfCompact I Plane).isEmbedding.isCompact_iff.mpr
-  have he : e '' {F : C(I, Plane) | LipschitzWith K F ∧ F 0 = F 1 ∧ range F ⊆ s} = A := by
+  have he : e '' {F : C(I, Plane) | LipschitzWith K F ∧ F 1 - F 0 ∈ D ∧ range F ⊆ s} = A := by
     ext F
     constructor
     · rintro ⟨G, hG, rfl⟩
@@ -54,6 +55,15 @@ theorem isCompact_planarClosedLipschitzPaths {s : Set Plane} (hs : IsCompact s) 
       exact ⟨e.symm F, hF, e.apply_symm_apply F⟩
   change IsCompact (e '' _)
   rwa [he]
+
+/-- Closed plane paths with a common Lipschitz bound and compact carrier
+form a compact subset of the uniform path space. -/
+theorem isCompact_planarClosedLipschitzPaths {s : Set Plane} (hs : IsCompact s) (K : ℝ≥0) :
+    IsCompact {F : C(I, Plane) | LipschitzWith K F ∧ F 0 = F 1 ∧ range F ⊆ s} := by
+  have he (x y : Plane) : y - x ∈ ({0} : Set Plane) ↔ x = y := by
+    rw [mem_singleton_iff, sub_eq_zero, eq_comm]
+  simpa only [he] using
+    isCompact_planarLipschitzPaths_of_displacement hs (isClosed_singleton (x := (0 : Plane))) K
 
 private theorem continuous_planeSegmentEval (ω : Plane → Plane →L[ℝ] ℝ) (hω : Continuous ω) :
     Continuous fun p : Plane × Plane => planeSegmentEval p.1 p.2 ω := by
@@ -133,10 +143,11 @@ private theorem norm_closedPlanePathOneFormEval_le {F : C(I, Plane)} {K L : ℝ�
   rw [planePathOneFormEval, ← intervalIntegral.integral_of_le zero_le_one]
   simpa only [pathExtension, h0, h1, hc, sub_self, map_zero, sub_zero, one_pow, mul_one] using h
 
-/-- Termwise uniform convergence of length-ranked closed loops preserves
+/-- Termwise uniform convergence of length-ranked loops whose short terms are closed preserves
 the series of evaluations on any smooth compactly supported one-form. -/
-theorem tendsto_tsum_planePathOneFormEval_of_ranked {F : ℕ → ℕ → C(I, Plane)} {G : ℕ → C(I, Plane)}
-    {R : ℝ≥0} (hF : ∀ n j : ℕ, LipschitzWith (R / (j + 1 : ℝ≥0)) (F n j) ∧ F n j 0 = F n j 1)
+theorem tendsto_tsum_planePathOneFormEval_of_ranked_eventually_closed {F : ℕ → ℕ → C(I, Plane)} {G : ℕ → C(I, Plane)}
+    {R : ℝ≥0} (hF : ∀ n j : ℕ, LipschitzWith (R / (j + 1 : ℝ≥0)) (F n j))
+    {N : ℕ} (hClosed : ∀ n j : ℕ, N ≤ j → F n j 0 = F n j 1)
     (hG : ∀ j : ℕ, LipschitzWith (R / (j + 1 : ℝ≥0)) (G j))
     (hCoord : ∀ j, Tendsto (fun n => F n j) atTop (𝓝 (G j)))
     {ω : Plane → Plane →L[ℝ] ℝ} (hω : ContDiff ℝ 1 ω) (hωS : HasCompactSupport ω) :
@@ -149,30 +160,57 @@ theorem tendsto_tsum_planePathOneFormEval_of_ranked {F : ℕ → ℕ → C(I, Pl
     have hs := Real.summable_one_div_nat_pow.mpr (by decide : 1 < 2)
     have hs' := hs.comp_injective (i := Nat.succ) Nat.succ_injective
     simpa only [M, Function.comp_apply, Nat.cast_succ] using hs'.mul_left ((L : ℝ) * (R : ℝ)^2)
-  apply tendsto_tsum_of_dominated_convergence hM
-    (fun j => tendsto_planePathOneFormEval_of_uniform (hCoord j) (fun n => (hF n j).1) (hG j) hω hωS)
+  let P (j : ℕ) : ℝ := if N ≤ j then M j else A * (R : ℝ)
+  have hP : Summable P := (summable_congr_atTop (eventually_atTop.mpr
+    ⟨N, fun j hj => ite_eq_left hj⟩)).mpr hM
+  apply tendsto_tsum_of_dominated_convergence hP
+    (fun j => tendsto_planePathOneFormEval_of_uniform (hCoord j) (fun n => hF n j) (hG j) hω hωS)
   refine Eventually.of_forall fun n j => ?_
-  have he := norm_closedPlanePathOneFormEval_le (hF n j).1 (hF n j).2 hL hA
-  simpa only [M, NNReal.coe_div, NNReal.coe_add, NNReal.coe_natCast, NNReal.coe_one, div_pow,
-    mul_one_div, mul_div_assoc] using he
+  by_cases hj : N ≤ j
+  · have he := norm_closedPlanePathOneFormEval_le (hF n j) (hClosed n j hj) hL hA
+    simpa only [P, ite_eq_left hj, M, NNReal.coe_div, NNReal.coe_add, NNReal.coe_natCast,
+      NNReal.coe_one, div_pow, mul_one_div, mul_div_assoc] using he
+  · have hFR : LipschitzWith R (F n j) :=
+      (hF n j).weaken (div_le_self zero_le (le_add_of_nonneg_left zero_le))
+    have hLength : (eVariationOn (F n j) univ).toReal ≤ (R : ℝ) := by
+      have he := eVariationOn_Icc_le_of_lipschitz (lipschitzWith_pathExtension hFR) 0 1
+      rw [eVariationOn_pathExtension, sub_zero, ENNReal.ofReal_one, mul_one] at he
+      exact ENNReal.toReal_mono ENNReal.coe_ne_top he
+    have hA₀ : 0 ≤ A := (norm_nonneg (ω 0)).trans (hA 0)
+    change ‖planePathOneFormEval (F n j) ω‖ ≤ if N ≤ j then M j else A * (R : ℝ)
+    rw [ite_eq_right hj, Real.norm_eq_abs]
+    exact (abs_planePathOneFormEval_le_length hFR hA).trans (mul_le_mul_of_nonneg_left hLength hA₀)
+
+/-- Termwise uniform convergence of length-ranked closed loops preserves
+the series of evaluations on any smooth compactly supported one-form. -/
+theorem tendsto_tsum_planePathOneFormEval_of_ranked {F : ℕ → ℕ → C(I, Plane)} {G : ℕ → C(I, Plane)}
+    {R : ℝ≥0} (hF : ∀ n j : ℕ, LipschitzWith (R / (j + 1 : ℝ≥0)) (F n j) ∧ F n j 0 = F n j 1)
+    (hG : ∀ j : ℕ, LipschitzWith (R / (j + 1 : ℝ≥0)) (G j))
+    (hCoord : ∀ j, Tendsto (fun n => F n j) atTop (𝓝 (G j)))
+    {ω : Plane → Plane →L[ℝ] ℝ} (hω : ContDiff ℝ 1 ω) (hωS : HasCompactSupport ω) :
+    Tendsto (fun n => ∑' j, planePathOneFormEval (F n j) ω) atTop
+      (𝓝 (∑' j, planePathOneFormEval (G j) ω)) :=
+  tendsto_tsum_planePathOneFormEval_of_ranked_eventually_closed (fun n j => (hF n j).1)
+    (N := 0) (fun n j _ => (hF n j).2) hG hCoord hω hωS
 
 set_option maxHeartbeats 650000 in
-/-- A length-ranked sequence of bounded planar loop families has a
-subsequence with a countable loop limit. The limit preserves the upper
-total length bound and the sum of the weak boundary actions. -/
-theorem exists_subseq_planarClosedLoopFamilies {s : Set Plane} (hs : IsCompact s)
+/-- Ranked path families with closed endpoint-displacement conditions and
+closed short paths have a coordinatewise limit along a subsequence, with a
+bound on total length and convergence of the summed boundary actions. -/
+theorem exists_subseq_planarLoopFamilies_of_displacement {s D : Set Plane} (hs : IsCompact s) (hD : IsClosed D)
     (F : ℕ → ℕ → C(I, Plane)) {R : ℝ≥0}
-    (hF : ∀ n j : ℕ, LipschitzWith (R / (j + 1 : ℝ≥0)) (F n j) ∧ F n j 0 = F n j 1 ∧ range (F n j) ⊆ s)
+    (hF : ∀ n j : ℕ, LipschitzWith (R / (j + 1 : ℝ≥0)) (F n j) ∧ F n j 1 - F n j 0 ∈ D ∧ range (F n j) ⊆ s)
+    {N : ℕ} (hClosed : ∀ n j : ℕ, N ≤ j → F n j 0 = F n j 1)
     {B : ℕ → ℝ≥0∞} {b : ℝ≥0∞} (hB : Tendsto B atTop (𝓝 b))
     (hLength : ∀ n, ∑' j, eVariationOn (F n j) univ ≤ B n) :
     ∃ (G : ℕ → C(I, Plane)) (k : ℕ → ℕ), StrictMono k ∧
-      (∀ j : ℕ, LipschitzWith (R / (j + 1 : ℝ≥0)) (G j) ∧ G j 0 = G j 1 ∧ range (G j) ⊆ s) ∧
+      (∀ j : ℕ, LipschitzWith (R / (j + 1 : ℝ≥0)) (G j) ∧ G j 1 - G j 0 ∈ D ∧ range (G j) ⊆ s) ∧
       (∀ j, Tendsto (fun n => F (k n) j) atTop (𝓝 (G j))) ∧ (∑' j, eVariationOn (G j) univ) ≤ b ∧
       ∀ ω : Plane → Plane →L[ℝ] ℝ, ContDiff ℝ 1 ω → HasCompactSupport ω →
         Tendsto (fun n => ∑' j, planePathOneFormEval (F (k n) j) ω) atTop
           (𝓝 (∑' j, planePathOneFormEval (G j) ω)) := by
-  let A (j : ℕ) := {H : C(I, Plane) | LipschitzWith (R / (j + 1 : ℝ≥0)) H ∧ H 0 = H 1 ∧ range H ⊆ s}
-  have hA : IsCompact (Set.pi univ A) := isCompact_univ_pi fun j => isCompact_planarClosedLipschitzPaths hs _
+  let A (j : ℕ) := {H : C(I, Plane) | LipschitzWith (R / (j + 1 : ℝ≥0)) H ∧ H 1 - H 0 ∈ D ∧ range H ⊆ s}
+  have hA : IsCompact (Set.pi univ A) := isCompact_univ_pi fun j => isCompact_planarLipschitzPaths_of_displacement hs hD _
   obtain ⟨G, hG, k, hk, hT⟩ := hA.tendsto_subseq (x := F) (fun n j _ => hF n j)
   have hG' (j : ℕ) := hG j (mem_univ j)
   have hCoord (j : ℕ) : Tendsto (fun n => F (k n) j) atTop (𝓝 (G j)) := tendsto_pi_nhds.mp hT j
@@ -196,7 +234,28 @@ theorem exists_subseq_planarClosedLoopFamilies {s : Set Plane} (hs : IsCompact s
     change lengthSum G ≤ b
     exact hS.mem_of_tendsto (x := (G, b)) hPair (Eventually.of_forall hMem)
   · intro ω hω hωS
-    exact tendsto_tsum_planePathOneFormEval_of_ranked (F := fun n => F (k n))
-      (fun n j => ⟨(hF (k n) j).1, (hF (k n) j).2.1⟩) (fun j => (hG' j).1) hCoord hω hωS
+    exact tendsto_tsum_planePathOneFormEval_of_ranked_eventually_closed (F := fun n => F (k n))
+      (fun n j => (hF (k n) j).1) (fun n j hj => hClosed (k n) j hj) (fun j => (hG' j).1) hCoord hω hωS
+
+/-- A length-ranked sequence of bounded planar loop families has a
+subsequence with a countable loop limit. The limit preserves the upper
+total length bound and the sum of the weak boundary actions. -/
+theorem exists_subseq_planarClosedLoopFamilies {s : Set Plane} (hs : IsCompact s)
+    (F : ℕ → ℕ → C(I, Plane)) {R : ℝ≥0}
+    (hF : ∀ n j : ℕ, LipschitzWith (R / (j + 1 : ℝ≥0)) (F n j) ∧ F n j 0 = F n j 1 ∧ range (F n j) ⊆ s)
+    {B : ℕ → ℝ≥0∞} {b : ℝ≥0∞} (hB : Tendsto B atTop (𝓝 b))
+    (hLength : ∀ n, ∑' j, eVariationOn (F n j) univ ≤ B n) :
+    ∃ (G : ℕ → C(I, Plane)) (k : ℕ → ℕ), StrictMono k ∧
+      (∀ j : ℕ, LipschitzWith (R / (j + 1 : ℝ≥0)) (G j) ∧ G j 0 = G j 1 ∧ range (G j) ⊆ s) ∧
+      (∀ j, Tendsto (fun n => F (k n) j) atTop (𝓝 (G j))) ∧ (∑' j, eVariationOn (G j) univ) ≤ b ∧
+      ∀ ω : Plane → Plane →L[ℝ] ℝ, ContDiff ℝ 1 ω → HasCompactSupport ω →
+        Tendsto (fun n => ∑' j, planePathOneFormEval (F (k n) j) ω) atTop
+          (𝓝 (∑' j, planePathOneFormEval (G j) ω)) := by
+  have he (x y : Plane) : y - x ∈ ({0} : Set Plane) ↔ x = y := by
+    rw [mem_singleton_iff, sub_eq_zero, eq_comm]
+  obtain ⟨G, k, hk, hG, hC, hL, hEval⟩ := exists_subseq_planarLoopFamilies_of_displacement
+    hs (isClosed_singleton (x := (0 : Plane))) F (fun n j => by simpa only [he] using hF n j)
+    (N := 0) (fun n j _ => (hF n j).2.1) hB hLength
+  exact ⟨G, k, hk, fun j => by simpa only [he] using hG j, hC, hL, hEval⟩
 
 end MinMax.FlatTorus

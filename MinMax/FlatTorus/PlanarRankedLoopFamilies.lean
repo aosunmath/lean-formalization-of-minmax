@@ -94,16 +94,17 @@ theorem exists_planarPath_arcLength {F : C(I, Plane)} {K : ℝ≥0} (hF : Lipsch
   rfl
 
 set_option maxHeartbeats 650000 in
-/-- A positive-length countable loop family can be put in length-ranked
-form without changing its total boundary action or increasing its length. -/
-theorem exists_lengthRanked_planarLoopFamily {J : Type} [Countable J] {s : Set Plane} (hs : s.Nonempty)
+/-- A positive-length countable path family with allowed endpoint
+displacements can be ranked without changing its boundary action or increasing its length. -/
+theorem exists_lengthRanked_planarPathFamily_of_displacement {J : Type} [Countable J]
+    {s D : Set Plane} (hs : s.Nonempty) (hD : 0 ∈ D)
     (F : J → C(I, Plane)) {K : J → ℝ≥0} (hF : ∀ j, LipschitzWith (K j) (F j))
-    (hClosed : ∀ j, F j 0 = F j 1) (hSupport : ∀ j, range (F j) ⊆ s)
+    (hDisp : ∀ j, F j 1 - F j 0 ∈ D) (hSupport : ∀ j, range (F j) ⊆ s)
     (hPos : ∀ j, 0 < (eVariationOn (F j) univ).toReal)
     (hSum : Summable fun j => (eVariationOn (F j) univ).toReal) {R : ℝ≥0}
     (hR : ∑' j, (eVariationOn (F j) univ).toReal ≤ (R : ℝ)) :
     ∃ G : ℕ → C(I, Plane),
-      (∀ j : ℕ, LipschitzWith (R / (j + 1 : ℝ≥0)) (G j) ∧ G j 0 = G j 1 ∧ range (G j) ⊆ s) ∧
+      (∀ j : ℕ, LipschitzWith (R / (j + 1 : ℝ≥0)) (G j) ∧ G j 1 - G j 0 ∈ D ∧ range (G j) ⊆ s) ∧
       (∑' j, eVariationOn (G j) univ) ≤ (∑' j, eVariationOn (F j) univ) ∧
       (∑' j, (eVariationOn (G j) univ)^2) ≤ (∑' j, (eVariationOn (F j) univ)^2) ∧
       ∀ ω : Plane → Plane →L[ℝ] ℝ, Continuous ω →
@@ -136,13 +137,16 @@ theorem exists_lengthRanked_planarLoopFamily {J : Type} [Countable J] {s : Set P
     · obtain ⟨j, rfl⟩ := hn
       dsimp only [G]
       rw [hr.extend_apply]
-      exact ⟨(hLip j).weaken (hRank' j), (h0 j).trans ((hClosed j).trans (h1 j).symm),
-        (hImage j).symm ▸ hSupport j⟩
+      refine ⟨(hLip j).weaken (hRank' j), ?_, (hImage j).symm ▸ hSupport j⟩
+      rw [h0 j, h1 j]
+      exact hDisp j
     · dsimp only [G]
       rw [Function.extend_apply' _ _ _ hn]
-      refine ⟨LipschitzWith.const' p, rfl, ?_⟩
-      rintro _ ⟨t, rfl⟩
-      exact hp
+      refine ⟨LipschitzWith.const' p, ?_, ?_⟩
+      · change p - p ∈ D
+        rwa [sub_self]
+      · rintro _ ⟨t, rfl⟩
+        exact hp
   · have he (j : ℕ) : (Function.extend r L 0 j)^2 = Function.extend r (fun i => (L i)^2) 0 j := by
       by_cases hj : j ∈ range r
       · obtain ⟨i, rfl⟩ := hj
@@ -163,6 +167,26 @@ theorem exists_lengthRanked_planarLoopFamily {J : Type} [Countable J] {s : Set P
           planePathOneFormEval_eq_zero_of_eVariationOn_eq_zero hC, Pi.zero_apply]
     rw [he]
     exact tsum_extend_zero hr _
+
+/-- A positive-length countable loop family can be put in length-ranked
+form without changing its total boundary action or increasing its length. -/
+theorem exists_lengthRanked_planarLoopFamily {J : Type} [Countable J] {s : Set Plane} (hs : s.Nonempty)
+    (F : J → C(I, Plane)) {K : J → ℝ≥0} (hF : ∀ j, LipschitzWith (K j) (F j))
+    (hClosed : ∀ j, F j 0 = F j 1) (hSupport : ∀ j, range (F j) ⊆ s)
+    (hPos : ∀ j, 0 < (eVariationOn (F j) univ).toReal)
+    (hSum : Summable fun j => (eVariationOn (F j) univ).toReal) {R : ℝ≥0}
+    (hR : ∑' j, (eVariationOn (F j) univ).toReal ≤ (R : ℝ)) :
+    ∃ G : ℕ → C(I, Plane),
+      (∀ j : ℕ, LipschitzWith (R / (j + 1 : ℝ≥0)) (G j) ∧ G j 0 = G j 1 ∧ range (G j) ⊆ s) ∧
+      (∑' j, eVariationOn (G j) univ) ≤ (∑' j, eVariationOn (F j) univ) ∧
+      (∑' j, (eVariationOn (G j) univ)^2) ≤ (∑' j, (eVariationOn (F j) univ)^2) ∧
+      ∀ ω : Plane → Plane →L[ℝ] ℝ, Continuous ω →
+        (∑' j, planePathOneFormEval (G j) ω) = (∑' j, planePathOneFormEval (F j) ω) := by
+  have he (x y : Plane) : y - x ∈ ({0} : Set Plane) ↔ x = y := by
+    rw [mem_singleton_iff, sub_eq_zero, eq_comm]
+  obtain ⟨G, hG, hL, hSq, hEval⟩ := exists_lengthRanked_planarPathFamily_of_displacement hs (mem_singleton (0 : Plane))
+    F hF (fun j => (he _ _).mpr (hClosed j)) hSupport hPos hSum hR
+  exact ⟨G, fun j => by simpa only [he] using hG j, hL, hSq, hEval⟩
 
 /-- A summable family of Lipschitz paths determines its vector measure
 through the sum of its evaluations on smooth compactly supported one-forms. -/
