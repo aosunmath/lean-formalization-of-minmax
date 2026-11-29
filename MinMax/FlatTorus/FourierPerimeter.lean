@@ -1,4 +1,4 @@
-import MinMax.FlatTorus.FourierDerivative
+import MinMax.FlatTorus.FourierCurrent
 import Mathlib.Analysis.Normed.Module.Normalize
 import MinMax.FlatTorus.ProjectionControl
 import MinMax.VolumeSpectrum.SignedRiesz
@@ -199,6 +199,114 @@ private theorem projectionMass_fourierUnitNormal_restrict
       rw [← P.withDensity_inner_fourierDerivativeDensity f v, Measure.variation_withDensityᵥ hi,
         measureReal_def, withDensity_apply _ hs,
         integral_norm_eq_lintegral_enorm hi.integrableOn.aestronglyMeasurable]
+
+private theorem integral_signedDensity {X : Type*} [TopologicalSpace X] [CompactSpace X]
+    [MeasurableSpace X] [BorelSpace X] {μ : Measure X} {g : X → ℝ}
+    (hg : Integrable g μ) (hmeas : Measurable g) (ψ : C(X, ℝ)) :
+    ∫ᵛ x, ψ x ∂<•(μ.withDensityᵥ g) = ∫ x, ψ x * g x ∂μ := by
+  let p : X → ℝ≥0∞ := fun x => ENNReal.ofReal (g x)
+  let n : X → ℝ≥0∞ := fun x => ENNReal.ofReal (-g x)
+  have hpm : Measurable p := hmeas.ennreal_ofReal
+  have hnm : Measurable n := hmeas.neg.ennreal_ofReal
+  have hp : (∫⁻ x, p x ∂μ) ≠ ∞ :=
+    ne_top_of_le_ne_top hg.2.ne (lintegral_ofReal_le_lintegral_enorm _)
+  have hn : (∫⁻ x, n x ∂μ) ≠ ∞ :=
+    ne_top_of_le_ne_top hg.neg.2.ne (lintegral_ofReal_le_lintegral_enorm _)
+  let μp := μ.withDensity p
+  let μn := μ.withDensity n
+  let : IsFiniteMeasure μp := isFiniteMeasure_withDensity hp
+  let : IsFiniteMeasure μn := isFiniteMeasure_withDensity hn
+  have hin (m : Measure X) [IsFiniteMeasure m] : VectorMeasure.Integrable m.toSignedMeasure ψ := by
+    change Integrable ψ m.toSignedMeasure.variation
+    rw [Measure.variation_toSignedMeasure]
+    exact ψ.continuous.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+  have hpoint (x : X) : (p x).toReal - (n x).toReal = g x := by
+    rcases le_total (g x) 0 with hx | hx
+    · simp [p, n, ENNReal.ofReal_of_nonpos hx, ENNReal.toReal_ofReal (neg_nonneg.mpr hx)]
+    · simp [p, n, ENNReal.ofReal_of_nonpos (neg_nonpos.mpr hx), ENNReal.toReal_ofReal hx]
+  have hgp := integrable_toReal_of_lintegral_ne_top hpm.aemeasurable hp
+  have hgn := integrable_toReal_of_lintegral_ne_top hnm.aemeasurable hn
+  have hsplit : μ.withDensityᵥ g = μp.toSignedMeasure - μn.toSignedMeasure := by
+    conv_lhs => rw [← funext hpoint]
+    rw [withDensityᵥ_sub' hgp hgn, withDensityᵥ_toReal hpm.aemeasurable hp,
+      withDensityᵥ_toReal hnm.aemeasurable hn]
+  rw [hsplit, VectorMeasure.integral_sub_vectorMeasure (hin μp) (hin μn)]
+  simp only [VectorMeasure.integral_toSignedMeasure]
+  change (∫ x, ψ x ∂μ.withDensity p) - (∫ x, ψ x ∂μ.withDensity n) = _
+  rw [integral_withDensity_eq_integral_toReal_smul hpm
+    (Filter.Eventually.of_forall fun _ => ENNReal.ofReal_lt_top),
+    integral_withDensity_eq_integral_toReal_smul hnm
+      (Filter.Eventually.of_forall fun _ => ENNReal.ofReal_lt_top)]
+  simp only [smul_eq_mul]
+  have hψ := ψ.continuous.aestronglyMeasurable (μ := μ)
+  have hbnd := Filter.Eventually.of_forall (f := ae μ) fun x => ψ.norm_coe_le_norm x
+  rw [← integral_sub (hgp.mul_bdd hψ hbnd) (hgn.mul_bdd hψ hbnd)]
+  apply integral_congr_ae
+  filter_upwards with x
+  rw [← hpoint x, mul_sub]
+  ring
+
+private theorem norm_clockwiseQuarterTurn (v : Plane) :
+    ‖clockwiseQuarterTurn v‖ = ‖v‖ := by
+  rw [EuclideanSpace.norm_eq, EuclideanSpace.norm_eq, Fin.sum_univ_two, Fin.sum_univ_two]
+  change √(‖v 1‖ ^ 2 + ‖-v 0‖ ^ 2) = √(‖v 0‖ ^ 2 + ‖v 1‖ ^ 2)
+  rw [norm_neg, add_comm]
+
+private theorem form_negQuarterTurn (φ : Plane →L[ℝ] ℝ) (v : Plane) :
+    φ (-clockwiseQuarterTurn v) =
+      φ (coordinateDirection 1) * v 0 - φ (coordinateDirection 0) * v 1 := by
+  have h : -clockwiseQuarterTurn v =
+      v 0 • coordinateDirection 1 - v 1 • coordinateDirection 0 := by
+    ext i
+    fin_cases i <;> simp [coordinateDirection, clockwiseQuarterTurn, PiLp.smul_apply]
+  rw [h, map_sub, map_smul, map_smul, smul_eq_mul, smul_eq_mul, mul_comm (v 0), mul_comm (v 1)]
+
+/-- The real boundary functional is bounded by the total variation of
+the distributional gradient. -/
+theorem norm_fourierBoundaryCurrent_apply_le_perimeter (f : P.continuousRealFourierSpace)
+    (ω : ContinuousOneForm basis) :
+    ‖P.fourierBoundaryCurrent f ω‖ ≤ (P.fourierPerimeterMeasure f).real univ * ‖ω‖ := by
+  let g := P.fourierDerivativeDensity f
+  let μ := P.derivativeDominatingMeasure f
+  have hint := P.integrable_fourierDerivativeDensity f
+  have hmeas := P.measurable_fourierDerivativeDensity f
+  have hcoord (i : Fin 2) : μ.withDensityᵥ (fun x => g x i) =
+      P.fourierSignedDerivative f (coordinateDirection i) := by
+    have h := P.withDensity_inner_fourierDerivativeDensity f (coordinateDirection i)
+    simpa only [coordinateDirection, EuclideanSpace.inner_single_left, map_one, one_mul] using h
+  have happly (i j : Fin 2) (ω : ContinuousOneForm basis) :
+      P.fourierDerivative f (coordinateDirection i) (formComponent j ω) =
+        ∫ x, ω x (coordinateDirection j) * g x i ∂μ := by
+    let φ := formComponent j ω
+    change P.fourierDerivative f (coordinateDirection i) φ = _
+    rw [← integral_signedRiesz, show signedRiesz (P.fourierDerivative f (coordinateDirection i)) =
+      P.fourierSignedDerivative f (coordinateDirection i) from rfl, ← hcoord i]
+    exact integral_signedDensity (hint.eval_piLp i)
+      ((PiLp.continuous_apply 2 (fun _ : Fin 2 => ℝ) i).measurable.comp hmeas) φ
+  change ‖P.fourierDerivative f (coordinateDirection 0) (formComponent 1 ω) -
+    P.fourierDerivative f (coordinateDirection 1) (formComponent 0 ω)‖ ≤ _
+  rw [happly 0 1, happly 1 0]
+  have hgω (i j : Fin 2) :
+      Integrable (fun x => ω x (coordinateDirection j) * g x i) μ := by
+    let φ := formComponent j ω
+    exact (hint.eval_piLp i).bdd_mul φ.continuous.aestronglyMeasurable
+      (Filter.Eventually.of_forall fun x => φ.norm_coe_le_norm x)
+  rw [← integral_sub (hgω 0 1) (hgω 1 0)]
+  have heq : (fun x => ω x (coordinateDirection 1) * g x 0 - ω x (coordinateDirection 0) * g x 1)
+      = fun x => ω x (-clockwiseQuarterTurn (g x)) := funext fun x => (form_negQuarterTurn _ _).symm
+  rw [heq]
+  have hbound : ‖∫ x, ω x (-clockwiseQuarterTurn (g x)) ∂μ‖ ≤
+      ∫ x, ‖g x‖ * ‖ω‖ ∂μ := by
+    apply norm_integral_le_of_norm_le (hint.norm.mul_const _)
+    filter_upwards with x
+    calc
+      _ ≤ ‖ω x‖ * ‖-clockwiseQuarterTurn (g x)‖ := (ω x).le_opNorm _
+      _ ≤ ‖ω‖ * ‖g x‖ := by rw [norm_neg, norm_clockwiseQuarterTurn]; gcongr; exact ω.norm_coe_le_norm x
+      _ = _ := mul_comm _ _
+  refine hbound.trans_eq ?_
+  rw [integral_mul_const, P.fourierPerimeterMeasure_eq_withDensity f, measureReal_def,
+    withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
+    integral_norm_eq_lintegral_enorm hint.aestronglyMeasurable]
 
 /-- The variation of the Fourier indicator gradient is at most half the
 perimeter of its frequency polygon. -/
