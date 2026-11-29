@@ -10,11 +10,29 @@ fundamental parallelogram.
 
 namespace MinMax.FlatTorus
 
+open scoped InnerProductSpace
+
 variable {basis : LatticeBasis}
 
 /-- The transverse linear height in the winding direction `z`. -/
 noncomputable def latticeHeight (z : lattice basis) : Plane →ₗ[ℝ] ℝ :=
   latticeOrientation basis • detInBasis basis (z : Plane)
+
+/-- The affine lattice height uses the Euclidean determinant divided by
+the unsigned area of a lattice cell. -/
+theorem absArea_mul_latticeHeight (z : lattice basis) (w : Plane) :
+    |signedLatticeArea basis| * latticeHeight z w = (z : Plane) 0 * w 1 - (z : Plane) 1 * w 0 := by
+  rw [euclideanDet_eq_basisDet_mul basis]
+  change |signedLatticeArea basis| * (signedLatticeArea basis / |signedLatticeArea basis| *
+    detInBasis basis (z : Plane) w) = signedLatticeArea basis * detInBasis basis (z : Plane) w
+  field_simp [abs_ne_zero.mpr (signedLatticeArea_ne_zero basis)]
+
+theorem absArea_mul_latticeHeight_clockwiseQuarterTurn (z : lattice basis) (a : Plane) :
+    |signedLatticeArea basis| * latticeHeight z (clockwiseQuarterTurn a) = -⟪a, (z : Plane)⟫_ℝ := by
+  rw [absArea_mul_latticeHeight, PiLp.inner_apply, Fin.sum_univ_two]
+  change (z : Plane) 0 * (-a 0) - (z : Plane) 1 * a 1 =
+    -((z : Plane) 0 * a 0 + (z : Plane) 1 * a 1)
+  ring
 
 theorem latticeSawtoothFunction_eq_neg_latticeHeight (z : lattice basis) (q : Torus basis) :
     latticeSawtoothFunction basis (z : Plane) q = -latticeHeight z (torusFractionalLift basis q) := by

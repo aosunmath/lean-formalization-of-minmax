@@ -42,6 +42,39 @@ private theorem exteriorDerivative_scalarCovectorForm (ψ : C(Torus basis, ℝ))
   rw [exteriorDerivativeCoefficient, hDeriv, hDeriv, ha, ha, ha', map_sub, map_smul, map_smul, smul_eq_mul, smul_eq_mul]
   ring
 
+/-- With a prescribed constant tangent term, the directional derivative
+pairing includes the corresponding constant scalar term. -/
+theorem affineDensityDirectional_eq_polar (u : Lp ℝ 1 (latticeProbability basis)) (z : Plane)
+    {U : VectorMeasure (Torus basis) Plane}
+    (hU : ∀ ω : SmoothTorusOneForm basis, densityBoundaryTrace basis u ω +
+      (∫ q, ω.val q z ∂latticeProbability basis) = vectorMeasureOneFormEval U ω.val)
+    {ν : Measure (Torus basis)} {g : Torus basis → Plane} (hg : Measurable g) (hgI : Integrable g ν)
+    (hDensity : ν.withDensityᵥ g = U) (a : Plane) (ψ : C(Torus basis, ℝ))
+    (hψ : ψ ∈ differentiableTestAlgebra basis) :
+    (∫ x, u x * testDerivative ψ x (clockwiseQuarterTurn a) ∂latticeProbability basis) +
+        ⟪a, z⟫_ℝ * (∫ x, ψ x ∂latticeProbability basis) =
+      ∫ x, ⟪a, g x⟫_ℝ * ψ x ∂ν := by
+  let ω := scalarCovectorForm ψ a
+  have hψ' : ContDiff ℝ 1 (fun p : Plane => ψ (p : Torus basis)) := hψ
+  have hω : ContDiff ℝ 1 (fun p : Plane => ω (p : Torus basis)) := hψ'.smul contDiff_const
+  have hConst : (∫ x, ω x z ∂latticeProbability basis) = ⟪a, z⟫_ℝ * ∫ x, ψ x ∂latticeProbability basis := by
+    rw [← integral_const_mul]
+    apply integral_congr_ae
+    filter_upwards with x
+    change ψ x * ⟪a, z⟫_ℝ = ⟪a, z⟫_ℝ * ψ x
+    exact mul_comm _ _
+  calc
+    _ = densityBoundaryTrace basis u ⟨ω, hω⟩ + (∫ x, ω x z ∂latticeProbability basis) := by
+      rw [hConst]
+      congr 1
+      change _ = ∫ x, u x * exteriorDerivativeCoefficient ω x ∂latticeProbability basis
+      simp only [ω, exteriorDerivative_scalarCovectorForm ψ hψ a]
+    _ = vectorMeasureOneFormEval U ω := hU ⟨ω, hω⟩
+    _ = ∫ x, ω x (g x) ∂ν :=
+      vectorMeasureOneFormEval_eq_integral_of_density hg hgI hDensity ω.continuous.measurable ω.norm_coe_le_norm
+    _ = _ := by
+      exact integral_congr_ae (Eventually.of_forall fun q => mul_comm (ψ q) ⟪a, g q⟫_ℝ)
+
 /-- A directional derivative pairing is the corresponding scalar pairing with the boundary polar vector. -/
 theorem densityDirectional_eq_polar (u : Lp ℝ 1 (latticeProbability basis))
     {U : VectorMeasure (Torus basis) Plane}
@@ -51,18 +84,9 @@ theorem densityDirectional_eq_polar (u : Lp ℝ 1 (latticeProbability basis))
     (hψ : ψ ∈ differentiableTestAlgebra basis) :
     (∫ x, u x * testDerivative ψ x (clockwiseQuarterTurn a) ∂latticeProbability basis) =
       ∫ x, ⟪a, g x⟫_ℝ * ψ x ∂ν := by
-  let ω := scalarCovectorForm ψ a
-  have hψ' : ContDiff ℝ 1 (fun p : Plane => ψ (p : Torus basis)) := hψ
-  have hω : ContDiff ℝ 1 (fun p : Plane => ω (p : Torus basis)) := hψ'.smul contDiff_const
-  calc
-    _ = densityBoundaryTrace basis u ⟨ω, hω⟩ := by
-      change _ = ∫ x, u x * exteriorDerivativeCoefficient ω x ∂latticeProbability basis
-      simp only [ω, exteriorDerivative_scalarCovectorForm ψ hψ a]
-    _ = vectorMeasureOneFormEval U ω := hU ⟨ω, hω⟩
-    _ = ∫ x, ω x (g x) ∂ν :=
-      vectorMeasureOneFormEval_eq_integral_of_density hg hgI hDensity ω.continuous.measurable ω.norm_coe_le_norm
-    _ = _ := by
-      exact integral_congr_ae (Eventually.of_forall fun q => mul_comm (ψ q) ⟪a, g q⟫_ℝ)
+  have hZero (ω : SmoothTorusOneForm basis) : densityBoundaryTrace basis u ω +
+      (∫ q, ω.val q 0 ∂latticeProbability basis) = vectorMeasureOneFormEval U ω.val := by simpa using hU ω
+  simpa using affineDensityDirectional_eq_polar u 0 hZero hg hgI hDensity a ψ hψ
 
 theorem exists_torusVectorMeasure_unitDensity (U : VectorMeasure (Torus basis) Plane) [IsFiniteMeasure U.variation] :
     ∃ g : Torus basis → Plane, Measurable g ∧ Integrable g U.variation ∧

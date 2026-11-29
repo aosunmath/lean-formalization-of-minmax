@@ -100,6 +100,7 @@ import MinMax.FlatTorus.TorusAffineThreshold
 import MinMax.FlatTorus.AffineCriticalValues
 import MinMax.FlatTorus.RegularAffineLevels
 import MinMax.FlatTorus.AffineTangentFlow
+import MinMax.FlatTorus.RegularAffineLoops
 import MinMax.FlatTorus.TorusWindingFourierApproximation
 import MinMax.FlatTorus.TorusLoopFlatCompactness
 import MinMax.FlatTorus.TorusRankedLoopClosure

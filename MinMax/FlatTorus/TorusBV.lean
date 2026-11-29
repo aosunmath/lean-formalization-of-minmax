@@ -78,6 +78,62 @@ theorem integral_norm_le_of_torusSmoothTests {μ : Measure (Torus basis)} [IsFin
   have hAll : univ ⊆ T := (dense_differentiableTestAlgebra basis).closure_eq ▸ closure_minimal hsub hT
   exact integral_norm_le_of_continuous_tests hw hB (fun ψ => hAll (mem_univ ψ))
 
+/-- A bound on the directional test pairing with a constant term controls
+the linear-corrected `L¹` increments of the lifted density. -/
+theorem integral_norm_affine_sub_translate_le {u : Torus basis → ℝ}
+    (hu : Integrable u (latticeProbability basis)) {v : Plane} {c B : ℝ} (hB : 0 ≤ B)
+    (hvar : ∀ ψ : C(Torus basis, ℝ), ψ ∈ differentiableTestAlgebra basis →
+      ‖(∫ x, u x * testDerivative ψ x v ∂latticeProbability basis) +
+        c * (∫ x, ψ x ∂latticeProbability basis)‖ ≤ B * ‖ψ‖) (t : ℝ) :
+    (∫ x, ‖u (x - ((t • v : Plane) : Torus basis)) - u x + t * c‖ ∂latticeProbability basis) ≤ B * ‖t‖ := by
+  let μ := latticeProbability basis
+  let w := t • v
+  let y := (w : Torus basis)
+  have hw : Integrable (fun x => u (x - y) - u x + t * c) μ :=
+    ((hu.comp_sub_right y).sub hu).add (integrable_const _)
+  apply integral_norm_le_of_torusSmoothTests hw (mul_nonneg hB (norm_nonneg t))
+  intro ψ hψ
+  let C := t * c * (∫ x, ψ x ∂μ)
+  let F (s : ℝ) := (∫ x, u x * ψ (x + ((s • w : Plane) : Torus basis)) ∂μ) + s * C
+  let D (s : ℝ) := (∫ x, u x * testDerivative (translateTest ψ (s • w)) x w ∂μ) + C
+  have hD (s : ℝ) : HasDerivAt F (D s) s := by
+    have hLinear : HasDerivAt (fun y : ℝ => y * C) C s := by
+      simpa only [id_eq, one_mul] using ((hasDerivAt_id s).mul_const C)
+    simp only [D, testDerivative_translateTest]
+    exact (hasDerivAt_integral_mul_translate hu ψ hψ w s).add hLinear
+  have hDerivBound (s : ℝ) : ‖D s‖ ≤ (B * ‖t‖) * ‖ψ‖ := by
+    let φ := translateTest ψ (s • w)
+    have hI : (∫ x, φ x ∂μ) = ∫ x, ψ x ∂μ := by
+      exact integral_add_right_eq_self (μ := μ) (fun x => ψ x) ((s • w : Plane) : Torus basis)
+    have he : D s = t * ((∫ x, u x * testDerivative φ x v ∂μ) + c * (∫ x, φ x ∂μ)) := by
+      change (∫ x, u x * testDerivative φ x w ∂μ) + C = _
+      have hPoint (x : Torus basis) : u x * testDerivative φ x w = t * (u x * testDerivative φ x v) := by
+        simp only [w, map_smul, smul_eq_mul]
+        ring
+      simp_rw [hPoint]
+      rw [integral_const_mul, hI]
+      dsimp only [C]
+      ring
+    rw [he, norm_mul]
+    calc
+      _ ≤ ‖t‖ * (B * ‖φ‖) := mul_le_mul_of_nonneg_left (hvar φ (translateTest_mem hψ _)) (norm_nonneg _)
+      _ ≤ ‖t‖ * (B * ‖ψ‖) := mul_le_mul_of_nonneg_left
+        (mul_le_mul_of_nonneg_left (norm_translateTest_le ψ _) hB) (norm_nonneg _)
+      _ = _ := by ring
+  have hSeg := norm_image_sub_le_of_norm_deriv_le_segment_01'
+    (fun s _ => (hD s).hasDerivWithinAt) (fun s _ => hDerivBound s)
+  have hPair : (∫ x, (u (x - y) - u x + t * c) * ψ x ∂μ) = F 1 - F 0 := by
+    have hSub : Integrable (fun x => u (x - y) - u x) μ := (hu.comp_sub_right y).sub hu
+    have hψI : Integrable (fun x => ψ x) μ := ψ.continuous.integrable_of_hasCompactSupport
+      (HasCompactSupport.of_compactSpace _)
+    simp_rw [add_mul]
+    rw [integral_add (integral_mul_continuousMap_integrable hSub ψ) (hψI.const_mul _),
+      integral_sub_translate_mul hu, integral_const_mul]
+    simp only [F, y, C, one_smul, zero_smul, QuotientAddGroup.mk_zero, add_zero, one_mul, zero_mul]
+    ring
+  rw [hPair]
+  exact hSeg
+
 private theorem integral_norm_sub_translate_le_of_directionalVariation {u : Torus basis → ℝ}
     (hu : Integrable u (latticeProbability basis)) {v : Plane} {B : ℝ}
     (hB : 0 ≤ B) (hvar : TorusDirectionalVariationBound u v B) :
