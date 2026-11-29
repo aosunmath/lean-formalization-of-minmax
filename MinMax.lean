@@ -24,6 +24,7 @@ import MinMax.FlatTorus.FourierCurrent
 import MinMax.FlatTorus.TorusBoundaryKernel
 import MinMax.FlatTorus.PlanarBoundaryKernel
 import MinMax.FlatTorus.PlanarTriangleFilling
+import MinMax.FlatTorus.PlanarPolygonApproximation
 import MinMax.FlatTorus.FourierPerimeter
 import MinMax.FlatTorus.FourierNoConcentration
 import MinMax.FlatTorus.FourierPerimeterSupport

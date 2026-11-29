@@ -132,7 +132,8 @@ private theorem absolutelyContinuousOnInterval_vector_integral {v : ℝ → E} {
 
 set_option maxHeartbeats 500000 in
 variable [CompleteSpace E] in
-private theorem integral_eq_endpoint_difference (hf : LipschitzWith K f) {a b : ℝ} {v : ℝ → E}
+/-- Integrating an almost-everywhere velocity gives the endpoint displacement. -/
+theorem integral_velocity_eq_endpoint_sub (hf : LipschitzWith K f) {a b : ℝ} {v : ℝ → E}
     (hv : ∀ᵐ x ∂(volume : Measure ℝ), HasDerivAt f (v x) x) (hvi : IntervalIntegrable v volume a b) :
     (∫ x in a..b, v x) = f b - f a := by
   let g (x : ℝ) := f x - ∫ t in a..x, v t
@@ -173,7 +174,7 @@ theorem ofReal_integral_speed_eq_variation [CompleteSpace E] (hf : LipschitzWith
       _ ≤ ∑ j ∈ Finset.range n, ENNReal.ofReal (∫ x in (t j)..(t (j + 1)), ‖v x‖) := by
         apply Finset.sum_le_sum
         intro j _
-        rw [edist_dist, dist_eq_norm, ← integral_eq_endpoint_difference hf hv (hint j)]
+        rw [edist_dist, dist_eq_norm, ← integral_velocity_eq_endpoint_sub hf hv (hint j)]
         apply ENNReal.ofReal_mono
         exact intervalIntegral.norm_integral_le_integral_norm (hmono (Nat.le_succ _))
       _ = ENNReal.ofReal (∫ x in (t 0)..(t n), ‖v x‖) := by

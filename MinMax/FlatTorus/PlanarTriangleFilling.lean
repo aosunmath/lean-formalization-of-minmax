@@ -159,6 +159,35 @@ private theorem planeTriangleSweepEval_eq_setIntegral (a t z : Plane) {φ : Plan
       simpa only [smul_eq_mul, mul_zero, mul_one, f] using
         intervalIntegral.smul_integral_comp_mul_left (a := (0 : ℝ)) (b := 1) f r
 
+/-- The triangle density is carried by every convex set containing its
+three ordered vertices. -/
+theorem exists_supported_integral_planar_triangle_filling (a t z : Plane) :
+    ∃ f : Plane → ℝ, Measurable f ∧ Integrable f volume ∧ HasCompactSupport f ∧
+      (∀ x, ∃ n : ℤ, f x = n) ∧ (∫ x, ‖f x‖) = |parallelogramDet t z| / 2 ∧
+      (∀ {S : Set Plane}, Convex ℝ S → a ∈ S → a + t ∈ S → a + t + z ∈ S → Function.support f ⊆ S) ∧
+      ∀ ω : Plane → Plane →L[ℝ] ℝ, ContDiff ℝ 1 ω →
+        (∫ x, f x * planarExteriorDerivativeCoefficient ω x) =
+          planeSegmentEval a (a + t) ω + planeSegmentEval (a + t) (a + t + z) ω -
+            planeSegmentEval a (a + t + z) ω := by
+  obtain ⟨f, hf, hfi, hfs, hz, _, hmass, hs, hEval⟩ :=
+    exists_supported_planarDensity_of_affine_image a t z triangleParameters measurableSet_triangleParameters
+      ((isCompact_Icc.prod isCompact_Icc).isBounded.subset triangleParameters_subset)
+  refine ⟨f, hf, hfi, hfs, hz, ?_, ?_, ?_⟩
+  · rw [hmass, volume_triangleParameters, mul_one_div]
+  · intro S hConv ha hb hc x hx
+    obtain ⟨p, hp, rfl⟩ := hs hx
+    let u := p.2 / p.1
+    have hu : u ∈ Icc (0 : ℝ) 1 :=
+      ⟨div_nonneg hp.2.1.le hp.1.1.le, (div_le_one hp.1.1).mpr hp.2.2⟩
+    have hm := hConv.add_smul_mem hb hc hu
+    have hm' : a + (t + u • z) ∈ S := by simpa only [add_assoc] using hm
+    have hx' := hConv.add_smul_mem ha hm' (Ioc_subset_Icc_self hp.1)
+    have he : p.1 * u = p.2 := by dsimp [u]; field_simp [hp.1.1.ne']
+    simpa only [smul_add, smul_smul, he] using hx'
+  · intro ω hω
+    rw [hEval, ← planeTriangleSweepEval_eq_setIntegral a t z (continuous_planarExteriorDerivativeCoefficient hω)]
+    exact planeTriangleSweepEval_exteriorDerivative a t z ω hω
+
 /-- The ordered triangle has a compactly supported integer density with
 the three oriented edges as boundary and mass equal to its Euclidean area. -/
 theorem exists_integral_planar_triangle_filling (a t z : Plane) :
@@ -168,14 +197,8 @@ theorem exists_integral_planar_triangle_filling (a t z : Plane) :
         (∫ x, f x * planarExteriorDerivativeCoefficient ω x) =
           planeSegmentEval a (a + t) ω + planeSegmentEval (a + t) (a + t + z) ω -
             planeSegmentEval a (a + t + z) ω := by
-  obtain ⟨f, hf, hfi, hfs, hz, _, hmass, hEval⟩ :=
-    exists_planarDensity_of_affine_image a t z triangleParameters measurableSet_triangleParameters
-      ((isCompact_Icc.prod isCompact_Icc).isBounded.subset triangleParameters_subset)
-  refine ⟨f, hf, hfi, hfs, hz, ?_, ?_⟩
-  · rw [hmass, volume_triangleParameters, mul_one_div]
-  intro ω hω
-  rw [hEval, ← planeTriangleSweepEval_eq_setIntegral a t z (continuous_planarExteriorDerivativeCoefficient hω)]
-  exact planeTriangleSweepEval_exteriorDerivative a t z ω hω
+  obtain ⟨f, hf, hfi, hfs, hz, hm, _, hbd⟩ := exists_supported_integral_planar_triangle_filling a t z
+  exact ⟨f, hf, hfi, hfs, hz, hm, hbd⟩
 
 /-- A closed planar polygon admits a compactly supported integer density.
 The sum of the absolute areas of the fan triangles bounds its mass. -/

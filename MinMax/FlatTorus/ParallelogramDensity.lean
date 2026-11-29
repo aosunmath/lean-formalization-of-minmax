@@ -41,18 +41,20 @@ private theorem rectangularCoordinates_volume_preserving : MeasurePreserving rec
   exact (PiLp.volume_preserving_toLp (ι := Fin 2)).comp (volume_preserving_piFinTwo (fun _ => ℝ)).symm
 
 /-- A bounded measurable region swept by a plane affine map defines an
-integer density. Its mass is the absolute Jacobian times the parameter area. -/
-theorem exists_planarDensity_of_affine_image (a t z : Plane) (K : Set (ℝ × ℝ))
+integer density carried by the image. Its mass is the absolute Jacobian
+times the parameter area. -/
+theorem exists_supported_planarDensity_of_affine_image (a t z : Plane) (K : Set (ℝ × ℝ))
     (hK : MeasurableSet K) (hKb : Bornology.IsBounded K) :
     ∃ f : Plane → ℝ, Measurable f ∧ Integrable f volume ∧ HasCompactSupport f ∧
       (∀ x, ∃ n : ℤ, f x = n) ∧ (∀ x, ‖f x‖ ≤ 1) ∧
       (∫ x, ‖f x‖) = |parallelogramDet t z| * (volume K).toReal ∧
+      Function.support f ⊆ (fun p : ℝ × ℝ => a + (p.1 • t + p.2 • z)) '' K ∧
       ∀ ψ : Plane → ℝ, (∫ x, f x * ψ x) =
         ∫ p in K, parallelogramDet t z * ψ (a + (p.1 • t + p.2 • z)) := by
   let δ := parallelogramDet t z
   by_cases hδ : δ = 0
   · refine ⟨0, measurable_const, integrable_zero _ _ _, HasCompactSupport.zero, fun _ => ⟨0, by simp⟩,
-      fun _ => by simp, ?_, fun ψ => ?_⟩ <;> simp [show parallelogramDet t z = 0 from hδ]
+      fun _ => by simp, ?_, ?_, fun ψ => ?_⟩ <;> simp [show parallelogramDet t z = 0 from hδ]
   let L := parallelogramLinearMap t z
   have hL : LinearMap.det L ≠ 0 := by rw [det_parallelogramLinearMap]; exact hδ
   let e := (L.equivOfDetNeZero hL).toContinuousLinearEquiv.toHomeomorph
@@ -93,11 +95,12 @@ theorem exists_planarDensity_of_affine_image (a t z : Plane) (K : Set (ℝ × �
       simp [ε, hpos]
   let F : Plane → ℝ := S.indicator fun _ => (ε : ℝ)
   have hF : Measurable F := measurable_const.indicator hS
-  have hFc : HasCompactSupport F := by
-    have hC : IsCompact (T '' closure K) := hKb.isCompact_closure.image hTc
-    refine HasCompactSupport.of_support_subset_isCompact hC fun x hx => image_mono subset_closure ?_
+  have hFs : Function.support F ⊆ S := fun x hx => by
     by_contra! hout
     exact hx (indicator_of_notMem hout _)
+  have hFc : HasCompactSupport F := by
+    have hC : IsCompact (T '' closure K) := hKb.isCompact_closure.image hTc
+    exact HasCompactSupport.of_support_subset_isCompact hC (hFs.trans (image_mono subset_closure))
   have hεnorm : ‖(ε : ℝ)‖ = 1 := by
     by_cases h : 0 < δ <;> simp [ε, h]
   have hFbound (x : Plane) : ‖F x‖ ≤ 1 := by
@@ -115,7 +118,7 @@ theorem exists_planarDensity_of_affine_image (a t z : Plane) (K : Set (ℝ × �
         rw [integral_smul_measure, integral_const_mul, smul_eq_mul, ← mul_assoc]
         simp only [k, ENNReal.toReal_ofReal (abs_nonneg _), ← hε]
       _ = _ := (hpres.integral_comp T.measurableEmbedding (fun x => δ * ψ x)).symm
-  refine ⟨F, hF, hFint, hFc, fun x => ?_, hFbound, ?_, fun ψ => by simpa only [hT] using hEval ψ⟩
+  refine ⟨F, hF, hFint, hFc, fun x => ?_, hFbound, ?_, ?_, fun ψ => by simpa only [hT] using hEval ψ⟩
   · by_cases hx : x ∈ S
     · exact ⟨ε, indicator_of_mem hx _⟩
     · exact ⟨0, by simp [F, hx]⟩
@@ -132,6 +135,19 @@ theorem exists_planarDensity_of_affine_image (a t z : Plane) (K : Set (ℝ × �
     calc
       _ = (ε : ℝ) * ∫ x, F x := by simp_rw [hsign, integral_const_mul]
       _ = _ := by rw [hArea, mul_left_comm (ε : ℝ), hεδ, mul_comm]
+  · simpa only [S, show (T : (ℝ × ℝ) → Plane) = _ from funext hT] using hFs
+
+/-- A bounded measurable region swept by a plane affine map defines an
+integer density with mass equal to the absolute Jacobian times the area. -/
+theorem exists_planarDensity_of_affine_image (a t z : Plane) (K : Set (ℝ × ℝ))
+    (hK : MeasurableSet K) (hKb : Bornology.IsBounded K) :
+    ∃ f : Plane → ℝ, Measurable f ∧ Integrable f volume ∧ HasCompactSupport f ∧
+      (∀ x, ∃ n : ℤ, f x = n) ∧ (∀ x, ‖f x‖ ≤ 1) ∧
+      (∫ x, ‖f x‖) = |parallelogramDet t z| * (volume K).toReal ∧
+      ∀ ψ : Plane → ℝ, (∫ x, f x * ψ x) =
+        ∫ p in K, parallelogramDet t z * ψ (a + (p.1 • t + p.2 • z)) := by
+  obtain ⟨f, hf, hfi, hfs, hz, hb, hm, _, he⟩ := exists_supported_planarDensity_of_affine_image a t z K hK hKb
+  exact ⟨f, hf, hfi, hfs, hz, hb, hm, he⟩
 
 /-- The oriented projected parallelogram is represented by integration
 against an integrable integer density on the flat torus. -/

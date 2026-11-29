@@ -376,6 +376,12 @@ private theorem ae_projectPlanarDensityToLp (u : Lp ℝ 1 (volume : Measure Plan
     projectPlanarDensityToLp basis u =ᵐ[latticeArea basis] projectPlanarDensity basis u :=
   MemLp.coeFn_toLp _
 
+private theorem norm_projectPlanarDensityToLp_le (u : Lp ℝ 1 (volume : Measure Plane)) :
+    ‖projectPlanarDensityToLp basis u‖ ≤ ‖u‖ := by
+  rw [L1.norm_eq_integral_norm, L1.norm_eq_integral_norm,
+    integral_congr_ae ((ae_projectPlanarDensityToLp basis u).mono fun _ hx => congrArg norm hx)]
+  exact integral_norm_projectPlanarDensity_le_ae basis (L1.integrable_coeFn u)
+
 /-- The covering projection gives a continuous linear, mass-nonincreasing
 map from integrable planar densities to integrable torus densities. -/
 noncomputable def projectPlanarDensityL1 :
@@ -401,9 +407,11 @@ noncomputable def projectPlanarDensityL1 :
             rw [hs, Pi.smul_apply, hu, smul_eq_mul])) }
   refine L.mkContinuous 1 fun u => ?_
   change ‖projectPlanarDensityToLp basis u‖ ≤ 1 * ‖u‖
-  rw [one_mul, L1.norm_eq_integral_norm, L1.norm_eq_integral_norm,
-    integral_congr_ae ((ae_projectPlanarDensityToLp basis u).mono fun _ hx => congrArg norm hx)]
-  exact integral_norm_projectPlanarDensity_le_ae basis (L1.integrable_coeFn u)
+  simpa only [one_mul] using norm_projectPlanarDensityToLp_le basis u
+
+/-- Lattice projection does not increase the mass of a planar density. -/
+theorem norm_projectPlanarDensityL1_le (u : Lp ℝ 1 (volume : Measure Plane)) :
+    ‖projectPlanarDensityL1 basis u‖ ≤ ‖u‖ := norm_projectPlanarDensityToLp_le basis u
 
 theorem ae_projectPlanarDensityL1 (u : Lp ℝ 1 (volume : Measure Plane)) :
     projectPlanarDensityL1 basis u =ᵐ[latticeArea basis] projectPlanarDensity basis u :=

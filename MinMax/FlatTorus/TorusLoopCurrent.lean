@@ -1,4 +1,5 @@
 import MinMax.FlatTorus.FourierCurrent
+import MinMax.FlatTorus.PlanarPolygonApproximation
 import MinMax.FlatTorus.Winding
 import MinMax.VolumeSpectrum.SimpleArcMeasure
 import Mathlib.Analysis.Calculus.Rademacher
@@ -23,6 +24,14 @@ open scoped ENNReal NNReal
 private noncomputable abbrev loopParameterMeasure : Measure ℝ := volume.restrict (Ioc 0 1)
 
 private noncomputable def pathExtension (F : C(I, Plane)) (t : ℝ) : Plane := F (projIcc 0 1 zero_le_one t)
+
+private theorem pathExtension_zero (F : C(I, Plane)) : pathExtension F 0 = F 0 := by
+  have h : projIcc (0 : ℝ) 1 zero_le_one 0 = (0 : I) := by apply Subtype.ext; simp [projIcc]
+  rw [pathExtension, h]
+
+private theorem pathExtension_one (F : C(I, Plane)) : pathExtension F 1 = F 1 := by
+  have h : projIcc (0 : ℝ) 1 zero_le_one 1 = (1 : I) := by apply Subtype.ext; simp [projIcc]
+  rw [pathExtension, h]
 
 private theorem lipschitzWith_pathExtension {F : C(I, Plane)} {K : ℝ≥0} (hF : LipschitzWith K F) :
     LipschitzWith K (pathExtension F) := by
@@ -65,9 +74,7 @@ private theorem integral_planePathVelocity {F : C(I, Plane)} {K : ℝ≥0} (hF :
   change (∫ t in Ioc (0 : ℝ) 1, deriv (fun s => pathExtension F s i) t) = (F 1) i - (F 0) i
   rw [← intervalIntegral.integral_of_le zero_le_one,
     (absolutelyContinuous_pathExtension_coord hF i).integral_deriv_eq_sub]
-  have he₁ : projIcc (0 : ℝ) 1 zero_le_one 1 = (1 : I) := by apply Subtype.ext; simp [projIcc]
-  have he₀ : projIcc (0 : ℝ) 1 zero_le_one 0 = (0 : I) := by apply Subtype.ext; simp [projIcc]
-  simp only [pathExtension, he₁, he₀]
+  simp only [pathExtension_one, pathExtension_zero]
 
 variable {basis : LatticeBasis}
 
@@ -284,6 +291,46 @@ theorem torusLoopWinding_enorm_le_variation (x : Plane) (γ : Path (x : Torus ba
     ‖(torusLoopWinding basis x γ : Plane)‖ₑ ≤ (torusLoopVectorMeasure x γ).variation univ := by
   rw [← torusLoopVectorMeasure_univ x γ hγ]
   exact (torusLoopVectorMeasure x γ).enorm_measure_le_variation univ
+
+/-- The plane lift of a zero-winding Lipschitz torus loop bounds an
+integer density. Lattice projection gives a torus density with the loop
+as boundary on all smooth periodic one-forms. -/
+theorem exists_integralDensity_of_zero_winding_torusLoop (x : Plane)
+    (γ : Path (x : Torus basis) (x : Torus basis)) {K : ℝ≥0} (hγ : LipschitzWith K γ)
+    (hw : torusLoopWinding basis x γ = 0) :
+    ∃ U : Lp ℝ 1 (latticeArea basis), (∀ᵐ q ∂latticeArea basis, ∃ k : ℤ, U q = k) ∧
+      ‖U‖ ≤ (K : ℝ)^2 / 4 ∧
+      ∀ ω : ContinuousOneForm basis, ContDiff ℝ 1 (fun p : Plane => ω (p : Torus basis)) →
+        (∫ q, U q * exteriorDerivativeCoefficient ω q ∂latticeArea basis) =
+          ∫ t, ω (γ.extend t) (planePathVelocity (liftTorusLoop basis x γ) t) ∂loopParameterMeasure := by
+  let F := liftTorusLoop basis x γ
+  have hF := lipschitzWith_liftTorusLoop basis x γ hγ
+  have hw' := congrArg Subtype.val hw
+  change F 1 - x = 0 at hw'
+  have hc : pathExtension F 0 = pathExtension F 1 := by
+    rw [pathExtension_zero, pathExtension_one, liftTorusLoop_zero, sub_eq_zero.mp hw']
+  have hInt : IntervalIntegrable (planePathVelocity F) volume 0 1 :=
+    ⟨integrable_planePathVelocity hF, by simp⟩
+  obtain ⟨u, hu, hm, _, hbd⟩ := exists_integral_planar_filling_of_closed_lipschitz
+    (lipschitzWith_pathExtension hF) hc (ae_hasDerivAt_planePathVelocity hF) hInt
+  refine ⟨projectPlanarDensityL1 basis u, ae_projectPlanarDensityL1_integer basis u hu,
+    (norm_projectPlanarDensityL1_le basis u).trans hm, ?_⟩
+  intro ω hω
+  let ω₀ (p : Plane) := ω (p : Torus basis)
+  let ψ : C(Torus basis, ℝ) := ⟨exteriorDerivativeCoefficient ω,
+    LatticePolygon.continuous_exteriorDerivativeCoefficient ω hω⟩
+  have hD (p : Plane) : ψ (p : Torus basis) = planarExteriorDerivativeCoefficient ω₀ p := by
+    simp only [ψ, ContinuousMap.coe_mk, exteriorDerivativeCoefficient, testDerivative_coe,
+      planarExteriorDerivativeCoefficient, ω₀]
+  have hproj (t : ℝ) : (pathExtension F t : Torus basis) = γ.extend t :=
+    congrFun (liftTorusLoop_lifts basis x γ) (projIcc 0 1 zero_le_one t)
+  change (∫ q, projectPlanarDensityL1 basis u q * ψ q ∂latticeArea basis) = _
+  rw [integral_projectPlanarDensityL1_mul basis u ψ]
+  simp_rw [hD]
+  rw [hbd ω₀ hω, intervalIntegral.integral_of_le zero_le_one]
+  change (∫ t, ω (pathExtension F t : Torus basis) (planePathVelocity F t) ∂loopParameterMeasure) = _
+  exact integral_congr_ae (Filter.Eventually.of_forall fun t =>
+    congrArg (fun q : Torus basis => ω q (planePathVelocity F t)) (hproj t))
 
 /-- A Lipschitz torus loop evaluates to zero on exact one-forms. -/
 theorem integral_planePathVelocity_exact_torusLoop_eq_zero (x : Plane)
