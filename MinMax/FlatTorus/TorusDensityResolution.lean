@@ -37,11 +37,11 @@ private theorem torusVectorMeasure_ext_of_dense_forms {S : Set (ContinuousOneFor
   intro ω _
   exact (closure_minimal h hClosed) (hS ω)
 
-set_option maxHeartbeats 700000 in
+set_option maxHeartbeats 1200000 in
 /-- Over a compact metrizable family with continuous density class and
 mass, the fixed realized label admits a compact metrizable representative
 space with weakly continuous evaluation and a continuous surjection. -/
-theorem exists_compact_torusDensityRepresentativeResolution
+theorem exists_compact_torusDensityRepresentativeResolution_with_endomorphisms
     {X : Type u} [TopologicalSpace X] [CompactSpace X] [T2Space X] [PseudoMetrizableSpace X]
     (σ : C(X, IndicatorFilling.ComplementQuotient (latticeArea basis)))
     (f : X → IndicatorFilling (latticeArea basis))
@@ -58,7 +58,13 @@ theorem exists_compact_torusDensityRepresentativeResolution
       ∃ (p : C(Y, X)) (U : Y → VectorMeasure (Torus basis) Plane), Surjective p ∧
         (∀ y, IsTorusDensityRepresentative (U y) (σ (p y)) ((W (p y)).variation.real univ)) ∧
         (∀ y, U y univ = (2 : ℝ) • (z : Plane)) ∧
-        ∀ ω : ContinuousOneForm basis, Continuous fun y => vectorMeasureOneFormEval (U y) ω := by
+        (∀ ω : ContinuousOneForm basis, Continuous fun y => vectorMeasureOneFormEval (U y) ω) ∧
+        Injective (fun y => (p y, U y)) ∧
+        ∀ V : Y → VectorMeasure (Torus basis) Plane,
+          (∀ y, IsTorusDensityRepresentative (V y) (σ (p y)) ((W (p y)).variation.real univ)) →
+          (∀ y, V y univ = (2 : ℝ) • (z : Plane)) →
+          (∀ ω : ContinuousOneForm basis, Continuous fun y => vectorMeasureOneFormEval (V y) ω) →
+          ∃ T : C(Y, Y), (∀ y, p (T y) = p y) ∧ ∀ y, U (T y) = V y := by
   obtain ⟨S, hS, hDense⟩ := TopologicalSpace.exists_countable_dense (ContinuousOneForm basis)
   let : Countable S := hS.to_subtype
   let code (U : VectorMeasure (Torus basis) Plane) (j : S) := vectorMeasureOneFormEval U j.val
@@ -91,32 +97,74 @@ theorem exists_compact_torusDensityRepresentativeResolution
     intro x
     obtain ⟨V, hV, hL⟩ := hRealized x
     exact ⟨⟨(x, code V), V, hV, hL, rfl⟩, rfl⟩
-  refine ⟨Y, inferInstance, inferInstance, inferInstance, inferInstance, p, U, hSurj, hU, hLabel, ?_⟩
-  intro ω
-  apply SeqContinuous.continuous
-  intro F y hy
-  obtain ⟨B, hB⟩ := (isCompact_range hm).bddAbove
-  let : ∀ n, IsFiniteMeasure (U (F n)).variation := fun n => (hU (F n)).finiteVariation
-  have hBound (n : ℕ) : (U (F n)).variation.real univ ≤ B :=
-    (hU (F n)).mass.trans_le (hB (mem_range_self _))
-  apply tendsto_of_subseq_tendsto
-  intro r hr
-  obtain ⟨V, k, hV, hk, _, hWeak⟩ := exists_subseq_torusVectorMeasure_weak (fun n => U (F (r n)))
-    (fun n => hBound (r n))
-  have hEq : V = U y := by
+  refine ⟨Y, inferInstance, inferInstance, inferInstance, inferInstance, p, U, hSurj, hU, hLabel, ?_, ?_, ?_⟩
+  · intro ω
+    apply SeqContinuous.continuous
+    intro F y hy
+    obtain ⟨B, hB⟩ := (isCompact_range hm).bddAbove
+    let : ∀ n, IsFiniteMeasure (U (F n)).variation := fun n => (hU (F n)).finiteVariation
+    have hBound (n : ℕ) : (U (F n)).variation.real univ ≤ B :=
+      (hU (F n)).mass.trans_le (hB (mem_range_self _))
+    apply tendsto_of_subseq_tendsto
+    intro r hr
+    obtain ⟨V, k, hV, hk, _, hWeak⟩ := exists_subseq_torusVectorMeasure_weak (fun n => U (F (r n)))
+      (fun n => hBound (r n))
+    have hEq : V = U y := by
+      apply torusVectorMeasure_ext_of_dense_forms hDense
+      intro η hη
+      let i : S := ⟨η, hη⟩
+      let ev (w : Y) := w.val.2 i
+      have hEv : Continuous ev := (continuous_apply i).comp (continuous_snd.comp continuous_subtype_val)
+      have hEvEq (w : Y) : ev w = vectorMeasureOneFormEval (U w) η := (congrFun (hCode w) i).symm
+      have hLim := ((hEv.tendsto y).comp hy).comp (hr.comp hk.tendsto_atTop)
+      rw [show ev y = _ from hEvEq y] at hLim
+      have hLim' : Tendsto (fun n => vectorMeasureOneFormEval (U (F (r (k n)))) η) atTop
+          (𝓝 (vectorMeasureOneFormEval (U y) η)) := by
+        simpa only [Function.comp_def, hEvEq] using hLim
+      exact tendsto_nhds_unique (hWeak η) hLim'
+    rw [hEq] at hWeak
+    exact ⟨k, hWeak ω⟩
+  · intro y z hyz
+    change (p y, U y) = (p z, U z) at hyz
+    have hBase : p y = p z := congrArg (fun w : X × VectorMeasure (Torus basis) Plane => w.1) hyz
+    have hRep : U y = U z := congrArg (fun w : X × VectorMeasure (Torus basis) Plane => w.2) hyz
+    apply Subtype.ext
+    refine Prod.ext hBase ?_
+    rw [← hCode y, ← hCode z, hRep]
+  · intro V hV hVL hVE
+    let T (y : Y) : Y := ⟨(p y, code (V y)), V y, hV y, hVL y, rfl⟩
+    have hCodeV : Continuous (fun y : Y => code (V y)) :=
+      continuous_pi fun i : S => hVE i.val
+    have hT : Continuous T := by
+      apply Continuous.subtype_mk
+      exact p.continuous.prodMk hCodeV
+    refine ⟨⟨T, hT⟩, fun _ => rfl, fun y => ?_⟩
     apply torusVectorMeasure_ext_of_dense_forms hDense
-    intro η hη
-    let i : S := ⟨η, hη⟩
-    let ev (w : Y) := w.val.2 i
-    have hEv : Continuous ev := (continuous_apply i).comp (continuous_snd.comp continuous_subtype_val)
-    have hEvEq (w : Y) : ev w = vectorMeasureOneFormEval (U w) η := (congrFun (hCode w) i).symm
-    have hLim := ((hEv.tendsto y).comp hy).comp (hr.comp hk.tendsto_atTop)
-    rw [show ev y = _ from hEvEq y] at hLim
-    have hLim' : Tendsto (fun n => vectorMeasureOneFormEval (U (F (r (k n)))) η) atTop
-        (𝓝 (vectorMeasureOneFormEval (U y) η)) := by
-      simpa only [Function.comp_def, hEvEq] using hLim
-    exact tendsto_nhds_unique (hWeak η) hLim'
-  rw [hEq] at hWeak
-  exact ⟨k, hWeak ω⟩
+    intro ω hω
+    exact congrFun (hCode (T y)) ⟨ω, hω⟩
+
+/-- A compact metrizable density family has a compact weak resolution
+by representatives of any label realized throughout the family. -/
+theorem exists_compact_torusDensityRepresentativeResolution
+    {X : Type u} [TopologicalSpace X] [CompactSpace X] [T2Space X] [PseudoMetrizableSpace X]
+    (σ : C(X, IndicatorFilling.ComplementQuotient (latticeArea basis)))
+    (f : X → IndicatorFilling (latticeArea basis))
+    (hσ : ∀ x, IndicatorFilling.project (latticeArea basis) (f x) = σ x)
+    (W : X → VectorMeasure (Torus basis) Plane) [∀ x, IsFiniteMeasure (W x).variation]
+    (hW : ∀ x (ω : SmoothTorusOneForm basis), areaDensityBoundary ω.val ω.property (f x).val =
+      vectorMeasureOneFormEval (W x) ω.val)
+    (hm : Continuous fun x => (W x).variation.real univ)
+    (z : lattice basis)
+    (hRealized : ∀ x, ∃ U : VectorMeasure (Torus basis) Plane,
+      IsTorusDensityRepresentative U (σ x) ((W x).variation.real univ) ∧ U univ = (2 : ℝ) • (z : Plane)) :
+    ∃ (Y : Type u) (t : TopologicalSpace Y), letI := t
+      CompactSpace Y ∧ T2Space Y ∧ PseudoMetrizableSpace Y ∧
+      ∃ (p : C(Y, X)) (U : Y → VectorMeasure (Torus basis) Plane), Surjective p ∧
+        (∀ y, IsTorusDensityRepresentative (U y) (σ (p y)) ((W (p y)).variation.real univ)) ∧
+        (∀ y, U y univ = (2 : ℝ) • (z : Plane)) ∧
+        ∀ ω : ContinuousOneForm basis, Continuous fun y => vectorMeasureOneFormEval (U y) ω := by
+  obtain ⟨Y, t, hC, hT2, hM, p, U, hP, hU, hZ, hE, _, _⟩ :=
+    exists_compact_torusDensityRepresentativeResolution_with_endomorphisms σ f hσ W hW hm z hRealized
+  exact ⟨Y, t, hC, hT2, hM, p, U, hP, hU, hZ, hE⟩
 
 end MinMax.FlatTorus

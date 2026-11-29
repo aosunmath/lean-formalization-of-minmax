@@ -33,6 +33,9 @@ import MinMax.FlatTorus.TorusAreaTrace
 import MinMax.FlatTorus.AffineAreaTrace
 import MinMax.FlatTorus.AffineVectorMeasure
 import MinMax.FlatTorus.AffineDensityRepresentatives
+import MinMax.FlatTorus.AffineDensityPhase
+import MinMax.FlatTorus.AffineDensitySymmetry
+import MinMax.FlatTorus.AffineDensityLocalMap
 import MinMax.FlatTorus.FourierFilling
 import MinMax.FlatTorus.FourierVariation
 import MinMax.FlatTorus.FourierDerivative
@@ -45,6 +48,8 @@ import MinMax.FlatTorus.PlanarAffineBoundary
 import MinMax.FlatTorus.PlanarJordanCrossing
 import MinMax.FlatTorus.PlanarJordanFilling
 import MinMax.FlatTorus.AffineCanonicalFilling
+import MinMax.FlatTorus.AffineSupportedLoops
+import MinMax.FlatTorus.AffineInessentialCarriers
 import MinMax.FlatTorus.PlanarTriangleFilling
 import MinMax.FlatTorus.PlanarPolygonApproximation
 import MinMax.FlatTorus.PlanarFourierSweep
@@ -142,6 +147,7 @@ import MinMax.FlatTorus.ReflectionQuotientTopology
 import MinMax.FlatTorus.TwistedCylinder
 import MinMax.FlatTorus.CenteredReflectionQuotient
 import MinMax.FlatTorus.RectangularDoubleReflectionQuotient
+import MinMax.FlatTorus.RectangularReflectionGlideQuotient
 import MinMax.FlatTorus.DoubleSquareSphere
 import MinMax.FlatTorus.SquareRotationLattice
 import MinMax.FlatTorus.SphereRotationQuotient

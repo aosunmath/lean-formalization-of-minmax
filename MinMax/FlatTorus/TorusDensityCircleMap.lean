@@ -20,7 +20,7 @@ variable {basis : LatticeBasis}
 set_option maxHeartbeats 1300000 in
 /-- A weakly continuous resolution by density representatives of one
 extreme label supplies the real cocycle and odd half-area phase. -/
-theorem exists_torusRepresentativeAreaPhase_of_extreme_label
+theorem exists_torusRepresentativeAreaPhase_of_extreme_label_with_formulas
     {X Y Z : Type*} [TopologicalSpace X] [CompactSpace X]
     [TopologicalSpace Y] [PseudoMetrizableSpace Y] [TopologicalSpace Z]
     (p : C(Y, X)) (π : C(Z, X)) (τ : Z → Z) (hτ : ∀ z, π (τ z) = π z)
@@ -45,7 +45,15 @@ theorem exists_torusRepresentativeAreaPhase_of_extreme_label
       ((W (p y)).variation.real univ))
     (hLabel : ∀ y, U y univ = (2 : ℝ) • (k : Plane))
     (hEval : ∀ ω : SmoothTorusOneForm basis, Continuous fun y => vectorMeasureOneFormEval (U y) ω.val) :
-    Nonempty (RepresentativeAreaPhase p π τ hτ) := by
+    ∃ D : RepresentativeAreaPhase p π τ hτ,
+      (∀ y : FiberPair p, ∀ {H : Set (Torus basis)} (_ : MeasurableSet H)
+        (hL : (μH[1] : Measure (Torus basis)) H < ∞) (hI : MeasuredArcInessential H)
+        (hD : ∃ F : SupportedLoopFamily H,
+          F.Represents ((1 / 2 : ℝ) • (U y.val.1 - U y.val.2))),
+        D.cocycle y = canonicalLoopFamilyArea hL hI.arcInessential hD) ∧
+      ∀ (y : RepresentativeFilling p π) (u : Lp ℝ 1 (latticeArea basis)),
+        HasTorusRelativeDensity (U y.val.1) u → densityParity u = (E y.val.2).val →
+          D.phase y = torusAreaHalfPhase u := by
   let _ : ∀ y, IsFiniteMeasure (U y).variation := fun y => (hU y).finiteVariation
   let q : C(FiberPair p, X) := ⟨fun y => p y.val.1, p.continuous.comp (continuous_fst.comp continuous_subtype_val)⟩
   let _ : ∀ y : FiberPair p, IsFiniteMeasure ((W ∘ q) y).variation := fun y =>
@@ -100,7 +108,7 @@ theorem exists_torusRepresentativeAreaPhase_of_extreme_label
     (B := max B 0) (le_max_right _ _) (fun a => (hU a.val.1).mass.trans_le
       ((hB (mem_range_self _)).trans (le_max_left _ _)))
     (fun ω => (hEval ω).comp (continuous_fst.comp continuous_subtype_val))
-  refine ⟨⟨c, hCoc, θ, ?_, ?_⟩⟩
+  refine ⟨⟨c, hCoc, θ, ?_, ?_⟩, hc, hθ⟩
   · intro u v z hu hv
     let a : RepresentativeFilling p π := ⟨(u, z), hu⟩
     let b : RepresentativeFilling p π := ⟨(v, z), hv⟩
@@ -127,6 +135,38 @@ theorem exists_torusRepresentativeAreaPhase_of_extreme_label
     rw [hθ a ρ hρ hpρ, hθ b η hη hpη]
     exact torusAreaHalfPhase_eq_neg_of_complementary_fillings hρ hη (E z) hpρ
       (hpη.trans (congrArg Subtype.val (hComp z)))
+
+/-- A weakly continuous resolution by one extreme label gives a continuous
+area cocycle and odd half-area phase. -/
+theorem exists_torusRepresentativeAreaPhase_of_extreme_label
+    {X Y Z : Type*} [TopologicalSpace X] [CompactSpace X]
+    [TopologicalSpace Y] [PseudoMetrizableSpace Y] [TopologicalSpace Z]
+    (p : C(Y, X)) (π : C(Z, X)) (τ : Z → Z) (hτ : ∀ z, π (τ z) = π z)
+    (f : X → IndicatorFilling (latticeArea basis))
+    (E : C(Z, IndicatorFilling (latticeArea basis)))
+    (hE : ∀ z, IndicatorFilling.project (latticeArea basis) (E z) =
+      IndicatorFilling.project (latticeArea basis) (f (π z)))
+    (hComp : ∀ z, E (τ z) = IndicatorFilling.complement (latticeArea basis) (E z))
+    (W : X → VectorMeasure (Torus basis) Plane) [∀ x, IsFiniteMeasure (W x).variation]
+    (hW : ∀ x (ω : SmoothTorusOneForm basis), areaDensityBoundary ω.val ω.property (f x).val =
+      vectorMeasureOneFormEval (W x) ω.val)
+    (hm : Continuous fun x => (W x).variation.real univ)
+    (S : X → Set (Torus basis)) (hS : ∀ x, MeasurableSet (S x))
+    (hCarrier : ∀ x, (W x).variation = (μH[1] : Measure (Torus basis)).restrict (S x))
+    (P : X → LatticePolygon basis)
+    (hP : ∀ x k, k ∈ (P x).generators ↔ ∃ V : VectorMeasure (Torus basis) Plane,
+      IsTorusDensityRepresentative V (IndicatorFilling.project (latticeArea basis) (f x))
+        ((W x).variation.real univ) ∧ V univ = (2 : ℝ) • (k : Plane))
+    (k : lattice basis) (hk : ∀ x, (k : Plane) ∈ (P x).carrier.extremePoints ℝ)
+    (U : Y → VectorMeasure (Torus basis) Plane)
+    (hU : ∀ y, IsTorusDensityRepresentative (U y) (IndicatorFilling.project (latticeArea basis) (f (p y)))
+      ((W (p y)).variation.real univ))
+    (hLabel : ∀ y, U y univ = (2 : ℝ) • (k : Plane))
+    (hEval : ∀ ω : SmoothTorusOneForm basis, Continuous fun y => vectorMeasureOneFormEval (U y) ω.val) :
+    Nonempty (RepresentativeAreaPhase p π τ hτ) := by
+  obtain ⟨D, _, _⟩ := exists_torusRepresentativeAreaPhase_of_extreme_label_with_formulas
+    p π τ hτ f E hE hComp W hW hm S hS hCarrier P hP k hk U hU hLabel hEval
+  exact ⟨D⟩
 
 /-- Over a compact metrizable family with one common extreme lattice label,
 a continuous filling cover admits an odd unit map into the plane. -/
