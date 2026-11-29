@@ -63,6 +63,10 @@ import MinMax.FlatTorus.FourierPerimeter
 import MinMax.FlatTorus.FourierNoConcentration
 import MinMax.FlatTorus.FourierPerimeterSupport
 import MinMax.FlatTorus.QuotientFilling
+import MinMax.FlatTorus.QuotientFillingLift
+import MinMax.FlatTorus.AffineInvariantBoundary
+import MinMax.FlatTorus.AffineBoundarySingularSets
+import MinMax.FlatTorus.QuotientBoundaryMeasure
 import MinMax.FlatTorus.QuotientPerimeterBounds
 import MinMax.FlatTorus.MirrorPerimeter
 import MinMax.FlatTorus.FourierPolynomial
