@@ -69,7 +69,7 @@ theorem one_le_reducedLatticeVectorLength_of_horizontal_parity {A x : ℝ} (hA :
       _ ≤ |(n : ℝ)| * A := mul_le_mul_of_nonneg_right hNReal hA.le
       _ ≤ _ := abs_vertical_le_reducedLatticeVectorLength hA.le x m n
 
-private theorem shearLength_le_of_abs_le (A : ℝ) {a b : ℝ} (h : |a| ≤ |b|) :
+theorem shearLength_le_of_abs_le (A : ℝ) {a b : ℝ} (h : |a| ≤ |b|) :
     shearLength A a ≤ shearLength A b := by
   apply Real.sqrt_le_sqrt
   have hsq := (sq_le_sq₀ (abs_nonneg a) (abs_nonneg b)).mpr h

@@ -361,6 +361,20 @@ theorem shearResidueCost_add_one_le {A x : ℝ} (hA : 0 < A) (hx : x ∈ Icc 0 (
   rw [← add_assoc x (k : ℝ) 1]
   linarith only [hStep]
 
+theorem shearResidueCost_add_nat_le {A x : ℝ} (hA : 0 < A) (hx : x ∈ Icc 0 (1 / 2))
+    (j : Fin 3) (k : ℕ) : shearResidueCost A x (j + Fin.ofNat 3 k) ≤ shearResidueCost A x j + 2 * k / 3 := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    have h := shearResidueCost_add_one_le hA hx (j + Fin.ofNat 3 k)
+    have he : j + Fin.ofNat 3 (k + 1) = (j + Fin.ofNat 3 k) + 1 := by
+      apply Fin.ext
+      simp only [Fin.val_add, Fin.val_ofNat]
+      change (j.val + (k + 1) % 3) % 3 = ((j.val + k % 3) % 3 + 1) % 3
+      omega
+    rw [he, Nat.cast_succ]
+    linarith only [h, ih]
+
 private theorem shearLength_le_height_add_square_div {A : ℝ} (hA : 0 < A) (s : ℝ) :
     shearLength A s ≤ A + s ^ 2 / (2 * A) := by
   apply (sq_le_sq₀ (shearLength_nonneg _ _) (by positivity)).mp
