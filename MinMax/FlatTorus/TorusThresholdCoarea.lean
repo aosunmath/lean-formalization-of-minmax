@@ -33,20 +33,17 @@ private theorem lintegral_projected_boundaryMass
     ENNReal.ofReal_ofNat, measureReal_def, ENNReal.ofReal_toReal (measure_ne_top U.variation univ)]
 
 set_option maxHeartbeats 2400000 in
-/-- The integral of the threshold boundary masses is at most the
-boundary mass of the real density. The threshold mass is measurable. -/
-theorem torusCoarea_of_thresholdBoundaries {f : Torus basis → ℝ} (hf : Measurable f)
-    (u : Lp ℝ 1 (latticeProbability basis)) (hu : (⇑u : Torus basis → ℝ) =ᵐ[latticeProbability basis] f)
+/-- Integrating the directional coarea inequalities over the half-circle
+gives the total variation inequality and measurability of the masses. -/
+theorem torusCoarea_of_projected_boundaryMass (μ : Measure ℝ) [SFinite μ]
     (U : VectorMeasure (Torus basis) Plane) [IsFiniteMeasure U.variation]
-    (hU : ∀ ω : SmoothTorusOneForm basis, densityBoundaryTrace basis u ω = vectorMeasureOneFormEval U ω.val)
-    (w : ℝ → Lp ℝ 1 (latticeProbability basis))
-    (hw : ∀ t, (⇑(w t) : Torus basis → ℝ) =ᵐ[latticeProbability basis] fun x => thresholdIndicator (f x) t)
     (W : ℝ → VectorMeasure (Torus basis) Plane) [∀ t, IsFiniteMeasure (W t).variation]
-    (hW : ∀ t (ω : SmoothTorusOneForm basis), densityBoundaryTrace basis (w t) ω =
-      vectorMeasureOneFormEval (W t) ω.val) :
+    (hMeas : Measurable (fun p : Plane × ℝ =>
+      ENNReal.ofReal ((vectorMeasureProjection p.1 (W p.2)).variation.real univ)))
+    (hBound : ∀ a : Plane, (∫⁻ t, ENNReal.ofReal ((vectorMeasureProjection a (W t)).variation.real univ) ∂μ) ≤
+      ENNReal.ofReal ((vectorMeasureProjection a U).variation.real univ)) :
     Measurable (fun t => (W t).variation univ) ∧
-      (∫⁻ t, (W t).variation univ) ≤ U.variation univ := by
-  obtain ⟨hMeas, hBound⟩ := torusDirectionalCoarea_of_thresholdBoundaries (f := f) hf u hu U hU w hw W hW
+      (∫⁻ t, (W t).variation univ ∂μ) ≤ U.variation univ := by
   let η := volume.restrict (Ioc 0 Real.pi)
   let A (p : Plane × ℝ) := ENNReal.ofReal ((vectorMeasureProjection p.1 (W p.2)).variation.real univ)
   let dir (p : ℝ × ℝ) := (LatticePolygon.direction p.1, p.2)
@@ -69,11 +66,27 @@ theorem torusCoarea_of_thresholdBoundaries {f : Torus basis → ℝ} (hf : Measu
   refine ⟨hMeasMass, (ENNReal.mul_le_mul_iff_right two_ne_zero (by simp : (2 : ℝ≥0∞) ≠ ⊤)).mp ?_⟩
   rw [← lintegral_const_mul _ hMeasMass]
   calc
-    _ = ∫⁻ t, (∫⁻ θ, P θ t ∂η) ∂(volume : Measure ℝ) := lintegral_congr fun t => (hMass t).symm
-    _ = ∫⁻ θ, (∫⁻ t, P θ t ∂(volume : Measure ℝ)) ∂η :=
-      (lintegral_lintegral_swap (μ := η) (ν := volume) (f := P) hP.aemeasurable).symm
+    _ = ∫⁻ t, (∫⁻ θ, P θ t ∂η) ∂μ := lintegral_congr fun t => (hMass t).symm
+    _ = ∫⁻ θ, (∫⁻ t, P θ t ∂μ) ∂η :=
+      (lintegral_lintegral_swap (μ := η) (ν := μ) (f := P) hP.aemeasurable).symm
     _ ≤ ∫⁻ θ, ENNReal.ofReal ((vectorMeasureProjection (LatticePolygon.direction θ) U).variation.real univ) ∂η :=
       lintegral_mono (μ := η) fun θ => hBound (LatticePolygon.direction θ)
     _ = _ := lintegral_projected_boundaryMass U
+
+/-- The integral of the threshold boundary masses is at most the
+boundary mass of the real density. The threshold mass is measurable. -/
+theorem torusCoarea_of_thresholdBoundaries {f : Torus basis → ℝ} (hf : Measurable f)
+    (u : Lp ℝ 1 (latticeProbability basis)) (hu : (⇑u : Torus basis → ℝ) =ᵐ[latticeProbability basis] f)
+    (U : VectorMeasure (Torus basis) Plane) [IsFiniteMeasure U.variation]
+    (hU : ∀ ω : SmoothTorusOneForm basis, densityBoundaryTrace basis u ω = vectorMeasureOneFormEval U ω.val)
+    (w : ℝ → Lp ℝ 1 (latticeProbability basis))
+    (hw : ∀ t, (⇑(w t) : Torus basis → ℝ) =ᵐ[latticeProbability basis] fun x => thresholdIndicator (f x) t)
+    (W : ℝ → VectorMeasure (Torus basis) Plane) [∀ t, IsFiniteMeasure (W t).variation]
+    (hW : ∀ t (ω : SmoothTorusOneForm basis), densityBoundaryTrace basis (w t) ω =
+      vectorMeasureOneFormEval (W t) ω.val) :
+    Measurable (fun t => (W t).variation univ) ∧
+      (∫⁻ t, (W t).variation univ) ≤ U.variation univ := by
+  obtain ⟨hMeas, hBound⟩ := torusDirectionalCoarea_of_thresholdBoundaries hf u hu U hU w hw W hW
+  exact torusCoarea_of_projected_boundaryMass volume U W hMeas hBound
 
 end MinMax.FlatTorus

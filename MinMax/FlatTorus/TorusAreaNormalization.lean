@@ -165,4 +165,15 @@ theorem areaDensityBoundary_eq_normalized (u : Lp ℝ 1 (latticeArea basis)) (ω
       |signedLatticeArea basis| * densityBoundaryTrace basis (areaProbabilityDensity basis u) ω :=
   integral_latticeArea_pairing_eq u (exteriorDerivativeCoefficient ω.val)
 
+/-- Scaling the density scales its normalized distributional boundary pairing. -/
+theorem densityBoundaryTrace_smul (c : ℝ) (u : Lp ℝ 1 (latticeProbability basis))
+    (ω : SmoothTorusOneForm basis) : densityBoundaryTrace basis (c • u) ω = c * densityBoundaryTrace basis u ω := by
+  let μ := latticeProbability basis
+  let d := exteriorDerivativeCoefficient ω.val
+  change (∫ q, (c • u) q * d q ∂μ) = c * ∫ q, u q * d q ∂μ
+  rw [← integral_const_mul]
+  apply integral_congr_ae
+  filter_upwards [Lp.coeFn_smul c u] with q hq
+  rw [hq, Pi.smul_apply, smul_eq_mul, mul_assoc]
+
 end MinMax.FlatTorus

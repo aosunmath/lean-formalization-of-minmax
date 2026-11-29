@@ -61,6 +61,65 @@ private theorem projectedPlanePathMeasure_eq_map_velocity
     rw [indicator_of_notMem h', indicator_of_notMem (show t ∉ (π ∘ G) ⁻¹' A from h)]
 
 set_option maxHeartbeats 700000 in
+/-- A lifted path with constant positive speed realizes the prescribed
+unit tangent times Hausdorff length when its projection is a simple loop. -/
+theorem exists_oriented_loop_of_constSpeedLift {G : ℝ → Plane} {T : Torus basis → Plane} {B : ℝ}
+    {S : Set (Torus basis)} (hB : 0 < B) (hT : Continuous T) (hBound : ∀ q, ‖T q‖ ≤ 1)
+    (hUnit : ∀ t : ℝ, ‖T (G t : Torus basis)‖ = 1)
+    (hDeriv : ∀ t : ℝ, HasDerivAt G (B • T (G t : Torus basis)) t)
+    (hEnd : (G 1 : Torus basis) = (G 0 : Torus basis))
+    (hJ : InjOn (fun t : ℝ => (G t : Torus basis)) (Ioo 0 1))
+    (hImage : (fun t : ℝ => (G t : Torus basis)) '' Icc 0 1 = S)
+    (hS : (μH[1] : Measure (Torus basis)) S < ⊤) :
+    ∃ (x : Plane) (γ : Path (x : Torus basis) (x : Torus basis)) (K : ℝ≥0),
+      LipschitzWith K γ ∧ InjOn γ {t : I | 0 < t.val ∧ t.val < 1} ∧ range γ = S ∧
+      torusLoopVectorMeasure x γ = ((μH[1] : Measure (Torus basis)).restrict S).withDensityᵥ T := by
+  let q (t : ℝ) : Torus basis := G t
+  let v (t : ℝ) := B • T (q t)
+  have hNorm (t : ℝ) : ‖v t‖ = B := by
+    simp only [v, q, norm_smul, Real.norm_eq_abs, abs_of_pos hB, hUnit, mul_one]
+  have hLip : LipschitzWith B.toNNReal G := by
+    apply lipschitzWith_of_nnnorm_deriv_le (fun t => (hDeriv t).differentiableAt)
+    intro t
+    change ‖deriv G t‖ ≤ (B.toNNReal : ℝ)
+    rw [(hDeriv t).deriv, ← show v t = B • T (G t : Torus basis) by rfl, hNorm t, Real.coe_toNNReal B hB.le]
+  let F : C(I, Plane) := ⟨fun t => G t, hLip.continuous.comp continuous_subtype_val⟩
+  have hFLip : LipschitzWith B.toNNReal F := fun t u => hLip t.val u.val
+  have hDisp : F 1 - F 0 ∈ lattice basis := QuotientAddGroup.eq_iff_sub_mem.mp hEnd
+  let γ := projectedPlanarLoop (basis := basis) hDisp
+  have hγ : InjOn γ {t : I | 0 < t.val ∧ t.val < 1} :=
+    fun t ht u hu he => Subtype.ext (hJ ht hu he)
+  have hRange : range γ = S := by
+    rw [← hImage]
+    ext x
+    exact ⟨fun ⟨t, ht⟩ => ⟨t.val, t.property, ht⟩, fun ⟨t, ht, hx⟩ => ⟨⟨t, ht⟩, hx⟩⟩
+  refine ⟨F 0, γ, B.toNNReal, lipschitzWith_projectedPlanarLoop hDisp hFLip, hγ, hRange, ?_⟩
+  rw [torusLoopVectorMeasure, ← projectedPlanePathMeasure_eq_loop hDisp]
+  have hVec := projectedPlanePathMeasure_eq_map_velocity (basis := basis) hLip.continuous hLip (fun t _ => hDeriv t)
+  change projectedPlanePathMeasure F = _ at hVec
+  rw [hVec]
+  let μ := (volume : Measure ℝ).restrict (Icc (0 : ℝ) 1)
+  let ν := (μ.withDensity fun _ => (B.toNNReal : ℝ≥0∞)).map q
+  have hν : ν = (μH[1] : Measure (Torus basis)).restrict S := by
+    change q '' Icc 0 1 = S at hImage
+    have h := map_lengthMeasure_eq_hausdorff_restrict_projectedArc_of_lipschitzOn (basis := basis)
+      (by norm_num : (0 : ℝ) ≤ 1) hLip.lipschitzOnWith (fun t _ => hDeriv t) hJ
+    have hSpeed (t : ℝ) : ‖v t‖ₑ = (B.toNNReal : ℝ≥0∞) := by
+      rw [← ofReal_norm, hNorm, ENNReal.ofReal]
+    change (μ.withDensity (fun t => ‖v t‖ₑ)).map q =
+      (μH[1] : Measure (Torus basis)).restrict (q '' Icc 0 1) at h
+    simpa only [hSpeed, hImage] using h
+  have hQc : Continuous q := (lattice basis).toAddSubgroup.normedMk.continuous.comp hLip.continuous
+  have hV : Integrable v μ := Integrable.of_bound
+    ((hT.comp hQc).const_smul B).aestronglyMeasurable B (Eventually.of_forall fun t => (hNorm t).le)
+  let _ : IsFiniteMeasure ν := ⟨by
+    rw [hν, Measure.restrict_apply MeasurableSet.univ, univ_inter]
+    exact hS⟩
+  have hI : Integrable T ν := Integrable.of_bound hT.aestronglyMeasurable 1 (Eventually.of_forall hBound)
+  rw [← hν]
+  exact map_withDensityVector_eq_withDensity_lengthMeasure_of_velocity hQc.measurable hV
+    measurable_const hI (Eventually.of_forall fun t => by rw [Real.coe_toNNReal B hB.le])
+
 /-- The boundary-oriented parametrization of a regular orbit is a simple loop
 with vector measure given by the boundary tangent density on its carrier. -/
 theorem RegularFourierOrbit.exists_oriented_loop {f : P.continuousRealFourierSpace}
@@ -77,26 +136,12 @@ theorem RegularFourierOrbit.exists_oriented_loop {f : P.continuousRealFourierSpa
   let Q (t : ℝ) : Torus basis := o.curve t
   have hPer : Periodic Q B := o.periodic_proj
   let T (x : Torus basis) := -fourierTangentField f 0 x
-  let v (t : ℝ) := B • T (q t)
-  have hD (t : ℝ) : HasDerivAt G (v t) t := by
+  have hD (t : ℝ) : HasDerivAt G (B • T (q t)) t := by
     have hφ : HasDerivAt φ (-B) t := by
       simpa only [mul_one] using (hasDerivAt_id' t).const_mul (-B)
     have h := (o.hasDerivAt_curve (φ t)).scomp t hφ
     change HasDerivAt G (-B • fourierTangentField f 0 (q t)) t at h
-    simpa only [v, T, smul_neg, neg_smul] using h
-  have hNorm (t : ℝ) : ‖v t‖ = B := by
-    rw [norm_smul, Real.norm_eq_abs, abs_of_pos hB]
-    change B * ‖-fourierTangentField f 0 (q t)‖ = B
-    have hUnit : ‖fourierTangentField f 0 (q t)‖ = 1 :=
-      norm_fourierTangentField_of_level f hs (o.on_level (φ t))
-    rw [norm_neg, hUnit, mul_one]
-  have hLip : LipschitzWith B.toNNReal G := by
-    apply lipschitzWith_of_nnnorm_deriv_le (fun t => (hD t).differentiableAt)
-    intro t
-    change ‖deriv G t‖ ≤ (B.toNNReal : ℝ)
-    rw [(hD t).deriv, hNorm t, Real.coe_toNNReal B hB.le]
-  let F : C(I, Plane) := ⟨fun t => G t, hLip.continuous.comp continuous_subtype_val⟩
-  have hFLip : LipschitzWith B.toNNReal F := fun t u => hLip t.val u.val
+    simpa only [T, smul_neg, neg_smul] using h
   have hJ : InjOn q (Ioo (0 : ℝ) 1) := by
     intro t ht u hu he
     have hAt (r : ℝ) (hr : r ∈ Ioo (0 : ℝ) 1) : φ r + B ∈ Ico 0 B := by
@@ -125,43 +170,14 @@ theorem RegularFourierOrbit.exists_oriented_loop {f : P.continuousRealFourierSpa
     change (Q ∘ φ) '' Icc (0 : ℝ) 1 = range Q
     rw [image_comp, hImage]
     simpa only [neg_add_cancel] using hPer.image_Icc hB (-B)
-  have hEnd : (F 1 : Torus basis) = (F 0 : Torus basis) := by
+  have hEnd : (G 1 : Torus basis) = (G 0 : Torus basis) := by
     change Q (-B * 1) = Q (-B * 0)
     simpa only [mul_one, mul_zero, neg_add_cancel] using (hPer (-B)).symm
-  have hDisp : F 1 - F 0 ∈ lattice basis := QuotientAddGroup.eq_iff_sub_mem.mp hEnd
-  let γ := projectedPlanarLoop (basis := basis) hDisp
-  have hγ : InjOn γ {t : I | 0 < t.val ∧ t.val < 1} :=
-    fun t ht u hu he => Subtype.ext (hJ ht hu he)
-  have hRange : range γ = o.carrier := by
-    rw [← hImageQ]
-    ext x
-    exact ⟨fun ⟨t, ht⟩ => ⟨t.val, t.property, ht⟩, fun ⟨t, ht, hx⟩ => ⟨⟨t, ht⟩, hx⟩⟩
-  refine ⟨F 0, γ, B.toNNReal, lipschitzWith_projectedPlanarLoop hDisp hFLip, hγ, hRange, ?_⟩
-  rw [torusLoopVectorMeasure, ← projectedPlanePathMeasure_eq_loop hDisp]
-  have hVec := projectedPlanePathMeasure_eq_map_velocity (basis := basis) hLip.continuous hLip (fun t _ => hD t)
-  change projectedPlanePathMeasure F = _ at hVec
-  rw [hVec]
-  let μ := (volume : Measure ℝ).restrict (Icc (0 : ℝ) 1)
-  let ν := (μ.withDensity fun _ => (B.toNNReal : ℝ≥0∞)).map q
-  have hν : ν = (μH[1] : Measure (Torus basis)).restrict o.carrier := by
-    have h := map_lengthMeasure_eq_hausdorff_restrict_projectedArc_of_lipschitzOn (basis := basis)
-      (by norm_num : (0 : ℝ) ≤ 1) hLip.lipschitzOnWith (fun t _ => hD t) hJ
-    have hSpeed (t : ℝ) : ‖v t‖ₑ = (B.toNNReal : ℝ≥0∞) := by
-      rw [← ofReal_norm, hNorm, ENNReal.ofReal]
-    change (μ.withDensity (fun t => ‖v t‖ₑ)).map q =
-      (μH[1] : Measure (Torus basis)).restrict (q '' Icc 0 1) at h
-    simpa only [hSpeed, hImageQ] using h
-  have hQc : Continuous q := (lattice basis).toAddSubgroup.normedMk.continuous.comp hLip.continuous
-  have hTc := (continuous_fourierTangentField f hs).neg
-  have hV : Integrable v μ := Integrable.of_bound
-    ((hTc.comp hQc).const_smul B).aestronglyMeasurable B (Eventually.of_forall fun t => (hNorm t).le)
-  let _ : IsFiniteMeasure ν := ⟨by
-    rw [hν, Measure.restrict_apply MeasurableSet.univ, univ_inter, o.hausdorffMeasure_carrier hs]
-    exact ENNReal.ofReal_lt_top⟩
-  have hT : Integrable T ν := Integrable.of_bound hTc.aestronglyMeasurable 1
-    (Eventually.of_forall fun x => by simpa only [T, norm_neg] using norm_fourierTangentField_le f hs x)
-  rw [← hν]
-  exact map_withDensityVector_eq_withDensity_lengthMeasure_of_velocity hQc.measurable hV
-    measurable_const hT (Eventually.of_forall fun t => by rw [Real.coe_toNNReal B hB.le])
+  have hFinite := (o.hausdorffMeasure_carrier hs).trans_lt ENNReal.ofReal_lt_top
+  exact exists_oriented_loop_of_constSpeedLift hB (continuous_fourierTangentField f hs).neg
+    (fun x => by simpa only [T, norm_neg] using norm_fourierTangentField_le f hs x)
+    (fun t => by simpa only [T, G, Function.comp_apply, norm_neg] using
+      norm_fourierTangentField_of_level f hs (o.on_level (φ t)))
+    hD hEnd hJ hImageQ hFinite
 
 end MinMax.FlatTorus

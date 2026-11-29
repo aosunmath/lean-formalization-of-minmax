@@ -25,16 +25,6 @@ private theorem areaProbabilityDensity_toLp (f : C(Torus basis, ℝ)) :
       (ae_latticeArea_eq_probability basis).ge).trans
       (ContinuousMap.coeFn_toLp (p := 1) (𝕜 := ℝ) (latticeProbability basis) f).symm)
 
-private theorem densityBoundaryTrace_smul (c : ℝ) (u : Lp ℝ 1 (latticeProbability basis))
-    (ω : SmoothTorusOneForm basis) : densityBoundaryTrace basis (c • u) ω = c * densityBoundaryTrace basis u ω := by
-  let μ := latticeProbability basis
-  let d := exteriorDerivativeCoefficient ω.val
-  change (∫ q, (c • u) q * d q ∂μ) = c * ∫ q, u q * d q ∂μ
-  rw [← integral_const_mul]
-  apply integral_congr_ae
-  filter_upwards [Lp.coeFn_smul c u] with q hq
-  rw [hq, Pi.smul_apply, smul_eq_mul, mul_assoc]
-
 /-- Smooth Fourier densities approximate a finite vector measure in the
 specified winding class with weak convergence and convergence of masses. -/
 theorem exists_seq_strict_fourierDensityApproximation_winding
