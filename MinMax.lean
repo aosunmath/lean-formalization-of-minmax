@@ -67,6 +67,9 @@ import MinMax.FlatTorus.QuotientFillingLift
 import MinMax.FlatTorus.AffineInvariantBoundary
 import MinMax.FlatTorus.AffineBoundarySingularSets
 import MinMax.FlatTorus.QuotientBoundaryMeasure
+import MinMax.FlatTorus.QuotientBoundaryConcentration
+import MinMax.FlatTorus.QuotientDensityLiftObstruction
+import MinMax.FlatTorus.TorusDensityMassDistance
 import MinMax.FlatTorus.QuotientPerimeterBounds
 import MinMax.FlatTorus.MirrorPerimeter
 import MinMax.FlatTorus.FourierPolynomial
