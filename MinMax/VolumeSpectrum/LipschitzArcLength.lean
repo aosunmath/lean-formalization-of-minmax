@@ -17,10 +17,13 @@ namespace MinMax
 open Filter MeasureTheory Set Topology
 open scoped ENNReal NNReal Interval
 
-variable {E : Type*} [NormedAddCommGroup E]
-  {f : ℝ → E} {K : ℝ≥0}
+section Metric
 
-private theorem variation_upper_of_lipschitz (hf : LipschitzWith K f) (x y : ℝ) :
+variable {X : Type*} [PseudoMetricSpace X] {f : ℝ → X} {K : ℝ≥0}
+
+/-- On an interval the total variation of a Lipschitz map is bounded by
+the Lipschitz constant times the parameter length. -/
+theorem eVariationOn_Icc_le_of_lipschitz (hf : LipschitzWith K f) (x y : ℝ) :
     eVariationOn f (Icc x y) ≤ (K : ℝ≥0∞) * ENNReal.ofReal (y - x) := by
   have h := hf.lipschitzOnWith.comp_eVariationOn_le (g := id) (s := Icc x y)
     (mapsTo_id (Icc x y))
@@ -47,7 +50,7 @@ theorem lipschitzWith_cumulativeVariation (hf : LipschitzWith K f) (a : ℝ) :
     abs_of_nonneg ENNReal.toReal_nonneg, dist_comm x y, Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr hxy)]
   have hfin : (K : ℝ≥0∞) * ENNReal.ofReal (y - x) ≠ ∞ :=
     ENNReal.mul_ne_top ENNReal.coe_ne_top ENNReal.ofReal_ne_top
-  have h := ENNReal.toReal_mono hfin (variation_upper_of_lipschitz hf x y)
+  have h := ENNReal.toReal_mono hfin (eVariationOn_Icc_le_of_lipschitz hf x y)
   simpa only [ENNReal.toReal_mul, ENNReal.coe_toReal, ENNReal.toReal_ofReal (sub_nonneg.mpr hxy)] using h
 
 /-- The chord length is bounded by the increment of cumulative variation. -/
@@ -55,12 +58,15 @@ theorem dist_le_cumulativeVariation_diff (hf : LipschitzWith K f) (a : ℝ) {x y
     dist (f x) (f y) ≤ variationOnFromTo f univ a y - variationOnFromTo f univ a x := by
   rw [variation_diff_of_le hf a hxy]
   have hfin : eVariationOn f (Icc x y) ≠ ∞ :=
-    ((variation_upper_of_lipschitz hf x y).trans_lt
+    ((eVariationOn_Icc_le_of_lipschitz hf x y).trans_lt
       (lt_top_iff_ne_top.mpr (ENNReal.mul_ne_top ENNReal.coe_ne_top ENNReal.ofReal_ne_top))).ne
   have h := ENNReal.toReal_mono hfin (eVariationOn.edist_le f (left_mem_Icc.mpr hxy) (right_mem_Icc.mpr hxy))
   simpa only [edist_dist, ENNReal.toReal_ofReal dist_nonneg] using h
 
-variable [NormedSpace ℝ E]
+end Metric
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {f : ℝ → E} {K : ℝ≥0}
 
 private theorem speed_le_cumulativeVariation_deriv (hf : LipschitzWith K f) (a : ℝ)
     {x : ℝ} {u : E} {w : ℝ} (hu : HasDerivAt f u x) (hw : HasDerivAt (variationOnFromTo f univ a) w x) :
@@ -152,7 +158,7 @@ theorem ofReal_integral_speed_eq_variation [CompleteSpace E] (hf : LipschitzWith
     (hvi : IntervalIntegrable v volume a b) :
     ENNReal.ofReal (∫ x in a..b, ‖v x‖) = eVariationOn f (Icc a b) := by
   have hfinite : eVariationOn f (Icc a b) ≠ ∞ :=
-    ((variation_upper_of_lipschitz hf a b).trans_lt
+    ((eVariationOn_Icc_le_of_lipschitz hf a b).trans_lt
       (lt_top_iff_ne_top.mpr (ENNReal.mul_ne_top ENNReal.coe_ne_top ENNReal.ofReal_ne_top))).ne
   apply le_antisymm
   · rw [← ENNReal.ofReal_toReal hfinite]

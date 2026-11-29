@@ -41,6 +41,7 @@ import MinMax.FlatTorus.TranslationQuotient
 import MinMax.FlatTorus.CyclicRotationStrata
 import MinMax.FlatTorus.Winding
 import MinMax.VolumeSpectrum.LipschitzArcLength
+import MinMax.VolumeSpectrum.SimpleArcMeasure
 import MinMax.FlatTorus.TorusLoopCurrent
 import MinMax.FlatTorus.CoherentWindingLifts
 import MinMax.FlatTorus.RepresentativeRelaxation

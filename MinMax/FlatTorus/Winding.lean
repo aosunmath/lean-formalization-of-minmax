@@ -125,9 +125,10 @@ private theorem edist_le_eVariationOn_projectedPath_Icc (F : C(I, Plane)) {s t :
         Icc.convexComb_one] using edist_le_eVariationOn_projectedPath basis (F.comp φ)
     _ ≤ _ := eVariationOn.comp_le_of_monotoneOn (fun u : I => (F u : Torus basis)) φ (hm.monotoneOn _) hmaps
 
-/-- A path has exactly the same length as its projection to the flat torus. -/
-theorem eVariationOn_projectedPath_eq (F : C(I, Plane)) :
-    eVariationOn (fun t : I => (F t : Torus basis)) univ = eVariationOn F univ := by
+/-- The plane projection preserves the variation of a continuous path on
+every order-connected subset of its parameter interval. -/
+theorem eVariationOn_projectedPath_eq_on (F : C(I, Plane)) {s : Set I} (hs : s.OrdConnected) :
+    eVariationOn (fun t : I => (F t : Torus basis)) s = eVariationOn F s := by
   let q : I → Torus basis := fun t => (F t : Torus basis)
   have hp : LipschitzWith 1 (fun x : Plane => (x : Torus basis)) := by
     apply LipschitzWith.of_dist_le_mul
@@ -135,13 +136,13 @@ theorem eVariationOn_projectedPath_eq (F : C(I, Plane)) :
     rw [NNReal.coe_one, one_mul, dist_eq_norm, dist_eq_norm, ← QuotientAddGroup.mk_sub]
     exact QuotientAddGroup.norm_mk_le_norm
   apply le_antisymm
-  · change eVariationOn ((fun x : Plane => (x : Torus basis)) ∘ (F : I → Plane)) univ ≤ _
+  · change eVariationOn ((fun x : Plane => (x : Torus basis)) ∘ (F : I → Plane)) s ≤ _
     simpa only [ENNReal.coe_one, one_mul] using
-      hp.lipschitzOnWith.comp_eVariationOn_le (s := (univ : Set I)) (g := F) (fun _ _ => mem_univ _)
+      hp.lipschitzOnWith.comp_eVariationOn_le (s := s) (g := F) (fun _ _ => mem_univ _)
   · unfold eVariationOn
     apply iSup_le
-    rintro ⟨n, u, hu, _⟩
-    change (∑ i ∈ Finset.range n, edist (F (u (i + 1))) (F (u i))) ≤ eVariationOn q univ
+    rintro ⟨n, u, hu, hmem⟩
+    change (∑ i ∈ Finset.range n, edist (F (u (i + 1))) (F (u i))) ≤ eVariationOn q s
     calc
       _ ≤ ∑ i ∈ Finset.range n, eVariationOn q (Icc (u i) (u (i + 1))) := by
         apply Finset.sum_le_sum
@@ -149,7 +150,12 @@ theorem eVariationOn_projectedPath_eq (F : C(I, Plane)) :
         rw [edist_comm]
         exact edist_le_eVariationOn_projectedPath_Icc basis F (hu (Nat.le_succ i))
       _ = eVariationOn q (Icc (u 0) (u n)) := eVariationOn.sum' q hu
-      _ ≤ _ := eVariationOn.mono q (subset_univ _)
+      _ ≤ _ := eVariationOn.mono q (hs.out (hmem 0) (hmem n))
+
+/-- A path has exactly the same length as its projection to the flat torus. -/
+theorem eVariationOn_projectedPath_eq (F : C(I, Plane)) :
+    eVariationOn (fun t : I => (F t : Torus basis)) univ = eVariationOn F univ :=
+  eVariationOn_projectedPath_eq_on basis F ordConnected_univ
 
 /-- A continuous lift has the same Lipschitz bound as its projection. -/
 theorem lipschitzWith_of_projectedPath (F : C(I, Plane)) {K : ℝ≥0}
