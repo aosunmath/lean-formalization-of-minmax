@@ -24,6 +24,11 @@ def TorusVariationBound (u : Torus basis → ℝ) (B : ℝ) : Prop :=
   ∀ ψ : C(Torus basis, ℝ), ψ ∈ differentiableTestAlgebra basis → ∀ v : Plane,
     ‖∫ x, u x * testDerivative ψ x v ∂latticeProbability basis‖ ≤ B * ‖v‖ * ‖ψ‖
 
+/-- A bound for the derivative of a torus density in one fixed direction. -/
+def TorusDirectionalVariationBound (u : Torus basis → ℝ) (v : Plane) (B : ℝ) : Prop :=
+  ∀ ψ : C(Torus basis, ℝ), ψ ∈ differentiableTestAlgebra basis →
+    ‖∫ x, u x * testDerivative ψ x v ∂latticeProbability basis‖ ≤ B * ‖ψ‖
+
 private theorem norm_translateTest_le (ψ : C(Torus basis, ℝ)) (v : Plane) :
     ‖translateTest ψ v‖ ≤ ‖ψ‖ := by
   apply (ContinuousMap.norm_le _ (norm_nonneg ψ)).2
@@ -31,18 +36,19 @@ private theorem norm_translateTest_le (ψ : C(Torus basis, ℝ)) (v : Plane) :
   exact ψ.norm_coe_le_norm _
 
 private theorem norm_integral_translate_sub_le_smooth {u : Torus basis → ℝ}
-    (hu : Integrable u (latticeProbability basis)) {B : ℝ} (hB : 0 ≤ B) (hvar : TorusVariationBound u B)
-    (v : Plane) (ψ : C(Torus basis, ℝ)) (hψ : ψ ∈ differentiableTestAlgebra basis) :
+    (hu : Integrable u (latticeProbability basis)) {v : Plane} {B : ℝ}
+    (hB : 0 ≤ B) (hvar : TorusDirectionalVariationBound u v B)
+    (ψ : C(Torus basis, ℝ)) (hψ : ψ ∈ differentiableTestAlgebra basis) :
     ‖(∫ x, u x * ψ (x + (v : Torus basis)) ∂latticeProbability basis) -
-      (∫ x, u x * ψ x ∂latticeProbability basis)‖ ≤ B * ‖v‖ * ‖ψ‖ := by
+      (∫ x, u x * ψ x ∂latticeProbability basis)‖ ≤ B * ‖ψ‖ := by
   let F (t : ℝ) := ∫ x, u x * ψ (x + ((t • v : Plane) : Torus basis)) ∂latticeProbability basis
   let D (t : ℝ) := ∫ x, u x * testDerivative (translateTest ψ (t • v)) x v ∂latticeProbability basis
   have hD (t : ℝ) : HasDerivAt F (D t) t := by
     simp only [D, testDerivative_translateTest]
     exact hasDerivAt_integral_mul_translate hu ψ hψ v t
-  have hb (t : ℝ) : ‖D t‖ ≤ B * ‖v‖ * ‖ψ‖ :=
-    (hvar _ (translateTest_mem hψ _) v).trans
-      (mul_le_mul_of_nonneg_left (norm_translateTest_le ψ _) (mul_nonneg hB (norm_nonneg _)))
+  have hb (t : ℝ) : ‖D t‖ ≤ B * ‖ψ‖ :=
+    (hvar _ (translateTest_mem hψ _)).trans
+      (mul_le_mul_of_nonneg_left (norm_translateTest_le ψ _) hB)
   have h := norm_image_sub_le_of_norm_deriv_le_segment_01'
     (fun t _ => (hD t).hasDerivWithinAt) (fun t _ => hb t)
   simpa only [F, one_smul, zero_smul, QuotientAddGroup.mk_zero, add_zero] using h
@@ -65,25 +71,97 @@ private theorem integral_sub_translate_mul {u : Torus basis → ℝ}
   simpa only [add_sub_cancel_right] using
     integral_add_right_eq_self (μ := latticeProbability basis) (fun x => u (x - y) * ψ x) y
 
-/-- Translating by a plane vector changes the density in `L¹` by at most
-the variation bound times the length of the vector. -/
-theorem integral_norm_sub_translate_le_of_variation_plane {u : Torus basis → ℝ}
-    (hu : Integrable u (latticeProbability basis)) {B : ℝ} (hB : 0 ≤ B) (hvar : TorusVariationBound u B)
-    (v : Plane) :
-    (∫ x, ‖u (x - (v : Torus basis)) - u x‖ ∂latticeProbability basis) ≤ B * ‖v‖ := by
+private theorem integral_norm_sub_translate_le_of_directionalVariation {u : Torus basis → ℝ}
+    (hu : Integrable u (latticeProbability basis)) {v : Plane} {B : ℝ}
+    (hB : 0 ≤ B) (hvar : TorusDirectionalVariationBound u v B) :
+    (∫ x, ‖u (x - (v : Torus basis)) - u x‖ ∂latticeProbability basis) ≤ B := by
   let w (x : Torus basis) := u (x - (v : Torus basis)) - u x
   have hw : Integrable w (latticeProbability basis) := (integrable_sub_translate hu _).sub hu
-  apply integral_norm_le_of_continuous_tests hw (mul_nonneg hB (norm_nonneg v))
+  apply integral_norm_le_of_continuous_tests hw hB
   let f := integralMulContinuousMap hw
-  let T : Set C(Torus basis, ℝ) := {ψ | ‖f ψ‖ ≤ B * ‖v‖ * ‖ψ‖}
+  let T : Set C(Torus basis, ℝ) := {ψ | ‖f ψ‖ ≤ B * ‖ψ‖}
   have hT : IsClosed T := isClosed_le f.continuous.norm (continuous_const.mul continuous_norm)
   have hsub : (differentiableTestAlgebra basis : Set C(Torus basis, ℝ)) ⊆ T := by
     intro ψ hψ
     change ‖∫ x, (u (x - (v : Torus basis)) - u x) * ψ x ∂latticeProbability basis‖ ≤ _
     rw [integral_sub_translate_mul hu]
-    exact norm_integral_translate_sub_le_smooth hu hB hvar v ψ hψ
+    exact norm_integral_translate_sub_le_smooth hu hB hvar ψ hψ
   have hAll : univ ⊆ T := (dense_differentiableTestAlgebra basis).closure_eq ▸ closure_minimal hsub hT
   exact fun ψ => hAll (mem_univ ψ)
+
+/-- Directional variation equals the best linear bound for the `L¹`
+increments along the same direction. -/
+theorem torusDirectionalVariationBound_iff_translate {u : Torus basis → ℝ}
+    (hu : Integrable u (latticeProbability basis)) {v : Plane} {B : ℝ} (hB : 0 ≤ B) :
+    TorusDirectionalVariationBound u v B ↔ ∀ t : ℝ,
+      (∫ x, ‖u (x - ((t • v : Plane) : Torus basis)) - u x‖ ∂latticeProbability basis) ≤ B * ‖t‖ := by
+  constructor
+  · intro h t
+    apply integral_norm_sub_translate_le_of_directionalVariation hu (mul_nonneg hB (norm_nonneg t))
+    intro ψ hψ
+    simp only [map_smul, smul_eq_mul]
+    have hMul (x : Torus basis) :
+        u x * (t * testDerivative ψ x v) = t * (u x * testDerivative ψ x v) := by ring
+    simp_rw [hMul]
+    rw [integral_const_mul, norm_mul]
+    have hψv := h ψ hψ
+    calc
+      _ ≤ ‖t‖ * (B * ‖ψ‖) := mul_le_mul_of_nonneg_left hψv (norm_nonneg t)
+      _ = _ := by ring
+  · intro h ψ hψ
+    let F (t : ℝ) := ∫ x, u x * ψ (x + ((t • v : Plane) : Torus basis)) ∂latticeProbability basis
+    have hDeriv : HasDerivAt F (∫ x, u x * testDerivative ψ x v ∂latticeProbability basis) 0 := by
+      simpa only [F, zero_smul, QuotientAddGroup.mk_zero, add_zero] using
+        hasDerivAt_integral_mul_translate hu ψ hψ v 0
+    apply hDeriv.le_of_lip' (mul_nonneg hB (norm_nonneg ψ))
+    filter_upwards with t
+    let y : Torus basis := ((t • v : Plane) : Torus basis)
+    have hSub := integrable_sub_translate hu y |>.sub hu
+    have hNorm :
+        ‖∫ x, (u (x - y) - u x) * ψ x ∂latticeProbability basis‖ ≤
+          (∫ x, ‖u (x - y) - u x‖ ∂latticeProbability basis) * ‖ψ‖ := by
+      refine (norm_integral_le_integral_norm _).trans ?_
+      rw [← integral_mul_const]
+      refine integral_mono_of_nonneg (Eventually.of_forall fun _ => norm_nonneg _) (hSub.norm.mul_const _) ?_
+      exact Eventually.of_forall fun x => by
+        change ‖(u (x - y) - u x) * ψ x‖ ≤ ‖u (x - y) - u x‖ * ‖ψ‖
+        rw [norm_mul]
+        exact mul_le_mul_of_nonneg_left (ψ.norm_coe_le_norm x) (norm_nonneg _)
+    calc
+      ‖F t - F 0‖ = ‖∫ x, (u (x - y) - u x) * ψ x ∂latticeProbability basis‖ := by
+        rw [integral_sub_translate_mul hu]
+        simp only [F, y, zero_smul, QuotientAddGroup.mk_zero, add_zero]
+      _ ≤ _ := hNorm
+      _ ≤ (B * ‖t‖) * ‖ψ‖ := mul_le_mul_of_nonneg_right (h t) (norm_nonneg _)
+      _ = (B * ‖ψ‖) * ‖t - 0‖ := by rw [sub_zero]; ring
+
+/-- Composition with a scalar 1-Lipschitz function cannot increase
+the directional variation of an integrable torus density. -/
+theorem TorusDirectionalVariationBound.comp_lipschitz {u : Torus basis → ℝ} {v : Plane} {B : ℝ}
+    (hvar : TorusDirectionalVariationBound u v B) (hu : Integrable u (latticeProbability basis))
+    (hB : 0 ≤ B) {φ : ℝ → ℝ} (hφ : LipschitzWith 1 φ) (hφ₀ : φ 0 = 0) :
+    TorusDirectionalVariationBound (φ ∘ u) v B := by
+  have hw := (memLp_one_iff_integrable.mp
+    (hφ.comp_memLp hφ₀ (memLp_one_iff_integrable.mpr hu)))
+  apply (torusDirectionalVariationBound_iff_translate hw hB).mpr
+  intro t
+  let y : Torus basis := ((t • v : Plane) : Torus basis)
+  calc
+    _ ≤ ∫ x, ‖u (x - y) - u x‖ ∂latticeProbability basis := by
+      refine integral_mono_of_nonneg (Eventually.of_forall fun _ => norm_nonneg _)
+        ((integrable_sub_translate hu y).sub hu).norm (Eventually.of_forall fun x => ?_)
+      simpa only [Function.comp_apply, Real.dist_eq, Real.norm_eq_abs, NNReal.coe_one, one_mul] using
+        hφ.dist_le_mul (u (x - y)) (u x)
+    _ ≤ _ := (torusDirectionalVariationBound_iff_translate hu hB).mp hvar t
+
+/-- Translating by a plane vector changes the density in `L¹` by at most
+the variation bound times the length of the vector. -/
+theorem integral_norm_sub_translate_le_of_variation_plane {u : Torus basis → ℝ}
+    (hu : Integrable u (latticeProbability basis)) {B : ℝ} (hB : 0 ≤ B) (hvar : TorusVariationBound u B)
+    (v : Plane) :
+    (∫ x, ‖u (x - (v : Torus basis)) - u x‖ ∂latticeProbability basis) ≤ B * ‖v‖ :=
+  integral_norm_sub_translate_le_of_directionalVariation hu (mul_nonneg hB (norm_nonneg v))
+    fun ψ hψ => hvar ψ hψ v
 
 /-- The translation estimate uses the shortest quotient distance. -/
 theorem integral_norm_sub_translate_le_of_variation {u : Torus basis → ℝ}
