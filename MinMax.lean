@@ -34,4 +34,5 @@ import MinMax.FlatTorus.CrystallographicRestriction
 import MinMax.FlatTorus.TranslationQuotient
 import MinMax.FlatTorus.CyclicRotationStrata
 import MinMax.FlatTorus.Winding
+import MinMax.FlatTorus.LocalOrbitGeometry
 import MinMax.VolumeSpectrum.LipschitzZeroSets
