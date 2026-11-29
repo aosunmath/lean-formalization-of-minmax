@@ -25,4 +25,5 @@ import MinMax.FlatTorus.FourierPerimeterSupport
 import MinMax.FlatTorus.QuotientFilling
 import MinMax.FlatTorus.FourierPolynomial
 import MinMax.FlatTorus.FourierRectifiability
+import MinMax.FlatTorus.FourierDetection
 import MinMax.VolumeSpectrum.LipschitzZeroSets
