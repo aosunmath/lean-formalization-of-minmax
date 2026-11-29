@@ -97,6 +97,17 @@ private theorem contDiff_torusCharacter (z : lattice basis) :
   exact Complex.contDiff_exp.comp
     ((Complex.ofRealCLM.contDiff.comp (contDiff_const.mul hdet)).mul contDiff_const)
 
+theorem LatticePolygon.contDiff_of_mem_fourierSpace (P : LatticePolygon basis)
+    {f : Torus basis → ℂ} (hf : f ∈ P.fourierSpace) :
+    ContDiff ℝ 1 (fun y : Plane => f (y : Torus basis)) := by
+  induction hf using Submodule.span_induction with
+  | mem f hf =>
+    obtain ⟨z, rfl⟩ := hf
+    exact contDiff_torusCharacter z.val
+  | zero => exact contDiff_const
+  | add _ _ _ _ hf hg => exact hf.add hg
+  | smul _ _ _ hf => exact contDiff_const.smul hf
+
 private theorem torusPhase_basis_zero (a b : ℝ) :
     torusPhase basis (latticeBasisVector basis 0)
       ((a • basis 0 + b • basis 1 : Plane) : Torus basis) = (b : UnitAddCircle) := by

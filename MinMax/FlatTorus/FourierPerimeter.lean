@@ -157,6 +157,27 @@ private theorem fourierDerivativeDensity_eq_smul_normal (f : P.continuousRealFou
       P.fourierDerivativeDensity f x := by
   by_cases h : P.fourierDerivativeDensity f x = 0 <;> simp [fourierUnitNormal, h]
 
+/-- The gradient has a measurable unit polar field with respect to its
+perimeter measure. -/
+theorem exists_fourierGradientMeasure_eq_withDensity_perimeter (f : P.continuousRealFourierSpace) :
+    ∃ N : Torus basis → Plane, Measurable N ∧ (∀ x, ‖N x‖ = 1) ∧
+      P.fourierGradientMeasure f = (P.fourierPerimeterMeasure f).withDensityᵥ N := by
+  refine ⟨P.fourierUnitNormal f, P.measurable_fourierUnitNormal f, P.norm_fourierUnitNormal f, ?_⟩
+  let μ := P.derivativeDominatingMeasure f
+  let g := P.fourierDerivativeDensity f
+  have hpoint : (fun x => (‖g x‖ₑ : ℝ≥0∞).toReal • P.fourierUnitNormal f x) = g := by
+    funext x
+    rw [toReal_enorm]
+    exact P.fourierDerivativeDensity_eq_smul_normal f x
+  have hint : Integrable (fun x => (‖g x‖ₑ : ℝ≥0∞).toReal • P.fourierUnitNormal f x) μ :=
+    hpoint.symm ▸ P.integrable_fourierDerivativeDensity f
+  have hd := withDensityᵥ_smul_eq_withDensityᵥ_withDensity'
+    (P.measurable_fourierDerivativeDensity f).enorm.aemeasurable
+    (Filter.Eventually.of_forall fun _ => enorm_lt_top) hint
+  rw [hpoint] at hd
+  rw [P.fourierPerimeterMeasure_eq_withDensity f]
+  exact hd
+
 private theorem withDensity_inner_fourierDerivativeDensity (f : P.continuousRealFourierSpace)
     (v : Plane) :
     (P.derivativeDominatingMeasure f).withDensityᵥ (fun x => ⟪v, P.fourierDerivativeDensity f x⟫_ℝ) =

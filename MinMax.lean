@@ -21,6 +21,7 @@ import MinMax.FlatTorus.FourierDerivative
 import MinMax.FlatTorus.FourierCurrent
 import MinMax.FlatTorus.FourierPerimeter
 import MinMax.FlatTorus.FourierNoConcentration
+import MinMax.FlatTorus.FourierPerimeterSupport
 import MinMax.FlatTorus.QuotientFilling
 import MinMax.FlatTorus.FourierPolynomial
 import MinMax.FlatTorus.FourierRectifiability

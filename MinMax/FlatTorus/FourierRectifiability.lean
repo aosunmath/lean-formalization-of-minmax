@@ -1,4 +1,4 @@
-import MinMax.FlatTorus.FourierNoConcentration
+import MinMax.FlatTorus.FourierPerimeterSupport
 import MinMax.FlatTorus.FourierPolynomial
 import MinMax.VolumeSpectrum.LipschitzZeroSets
 import Mathlib.Analysis.Normed.Group.Quotient
@@ -252,5 +252,85 @@ theorem LatticePolygon.fourierPerimeterMeasure_absolutelyContinuous_hausdorffMea
   calc
     _ ≤ (ENNReal.ofReal C • (μH[1] : Measure (Torus basis))) s := hC f s
     _ = 0 := by simp [Measure.smul_apply, hs]
+
+private theorem sigmaFinite_hausdorffMeasure_restrict_of_curveCover
+    {Y : Type*} [MetricSpace Y] [MeasurableSpace Y] [BorelSpace Y] {s : Set Y}
+    (hs : MeasurableSet s) (hcover : HasCountableLipschitzCurveCover s) :
+    SigmaFinite ((μH[1] : Measure Y).restrict s) := by
+  obtain ⟨J, hJ, domain, K, curve, hLip, hsub⟩ := hcover
+  let _ : Countable J := hJ
+  let t : J × ℕ → Set Y := fun (j, n) => curve j '' (domain j ∩ Icc (-(n : ℝ)) (n : ℝ))
+  refine Measure.sigmaFinite_of_countable (S := insert sᶜ (range t))
+    ((countable_range t).insert _) ?_ ?_
+  · rintro a (rfl | ⟨⟨j, n⟩, rfl⟩)
+    · rw [Measure.restrict_apply (hs.compl), compl_inter_self, measure_empty]
+      exact ENNReal.zero_lt_top
+    refine (Measure.restrict_le_self (μ := (μH[1] : Measure Y)) (s := s) (t (j, n))).trans_lt ?_
+    refine ((hLip j).mono inter_subset_left |>.hausdorffMeasure_image_le (d := 1)
+      zero_le_one).trans_lt ?_
+    rw [ENNReal.rpow_one, hausdorffMeasure_real]
+    refine (mul_le_mul_right (measure_mono inter_subset_right) _).trans_lt ?_
+    rw [Real.volume_Icc]
+    exact ENNReal.mul_lt_top ENNReal.coe_lt_top ENNReal.ofReal_lt_top
+  · apply eq_univ_of_forall
+    intro x
+    by_cases hx : x ∈ s
+    · obtain ⟨j, r, hdom, hr⟩ := mem_iUnion.mp (hsub hx)
+      obtain ⟨n, hn⟩ := exists_nat_ge |r|
+      have hinterval : r ∈ Icc (-(n : ℝ)) (n : ℝ) := abs_le.mp hn
+      exact mem_sUnion.mpr ⟨t (j, n), mem_insert_of_mem _ ⟨(j, n), rfl⟩,
+        r, ⟨hdom, hinterval⟩, hr⟩
+    · exact mem_sUnion.mpr ⟨sᶜ, mem_insert _ _, hx⟩
+
+/-- Hausdorff measure restricted to the Fourier nodal set is sigma finite. -/
+theorem LatticePolygon.sigmaFinite_fourierNodal_hausdorffMeasure
+    {basis : LatticeBasis} (P : LatticePolygon basis)
+    (f : P.continuousRealFourierSpace) (hf : f ≠ 0) :
+    SigmaFinite ((μH[1] : Measure (Torus basis)).restrict {x | f.val x = 0}) :=
+  sigmaFinite_hausdorffMeasure_restrict_of_curveCover
+    (measurableSet_eq_fun f.val.continuous.measurable measurable_const)
+    (P.fourierRealNodal_hasCountableLipschitzCurveCover f hf)
+
+/-- The Fourier perimeter admits a density with respect to length on the nodal set. -/
+theorem LatticePolygon.exists_fourierPerimeterMeasure_nodal_density
+    {basis : LatticeBasis} (P : LatticePolygon basis)
+    (f : P.continuousRealFourierSpace) (hf : f ≠ 0) :
+    ∃ ρ : Torus basis → ℝ≥0∞, Measurable ρ ∧
+      P.fourierPerimeterMeasure f =
+        ((μH[1] : Measure (Torus basis)).restrict {x | f.val x = 0}).withDensity ρ := by
+  let s : Set (Torus basis) := {x | f.val x = 0}
+  let μ := P.fourierPerimeterMeasure f
+  let ν : Measure (Torus basis) := (μH[1] : Measure (Torus basis)).restrict s
+  let _ : SigmaFinite ν := P.sigmaFinite_fourierNodal_hausdorffMeasure f hf
+  have hμ : μ.restrict s = μ :=
+    Measure.restrict_eq_self_of_ae_mem (ae_iff.mpr (P.fourierPerimeterMeasure_nodal_compl f))
+  have hν : μ ≪ ν := by
+    rw [← hμ]
+    exact (P.fourierPerimeterMeasure_absolutelyContinuous_hausdorffMeasure f).restrict s
+  exact ⟨μ.rnDeriv ν, Measure.measurable_rnDeriv _ _, (Measure.withDensity_rnDeriv_eq _ _ hν).symm⟩
+
+/-- The distributional gradient admits an integrable plane-valued density
+with respect to length on the nodal set. -/
+theorem LatticePolygon.exists_fourierGradientMeasure_nodal_density
+    {basis : LatticeBasis} (P : LatticePolygon basis)
+    (f : P.continuousRealFourierSpace) (hf : f ≠ 0) :
+    ∃ V : Torus basis → Plane,
+      Integrable V ((μH[1] : Measure (Torus basis)).restrict {x | f.val x = 0}) ∧
+        P.fourierGradientMeasure f =
+          ((μH[1] : Measure (Torus basis)).restrict {x | f.val x = 0}).withDensityᵥ V := by
+  let ν : Measure (Torus basis) := (μH[1] : Measure (Torus basis)).restrict {x | f.val x = 0}
+  obtain ⟨ρ, hρ, hμ⟩ := P.exists_fourierPerimeterMeasure_nodal_density f hf
+  obtain ⟨N, hN, hnorm, hgrad⟩ := P.exists_fourierGradientMeasure_eq_withDensity_perimeter f
+  have hNint : Integrable N (P.fourierPerimeterMeasure f) := by
+    apply (integrable_const (1 : ℝ)).mono' hN.aestronglyMeasurable
+    exact Filter.Eventually.of_forall fun x => (hnorm x).le
+  have hfinite : (∫⁻ x, ρ x ∂ν) ≠ ∞ := by
+    rw [← Measure.restrict_univ (μ := ν), ← withDensity_apply _ MeasurableSet.univ, ← hμ]
+    exact measure_ne_top _ _
+  have htop : ∀ᵐ x ∂ν, ρ x < ∞ := ae_lt_top' hρ.aemeasurable hfinite
+  have hV := (integrable_withDensity_iff_integrable_smul₀' hρ.aemeasurable htop).mp (hμ ▸ hNint)
+  refine ⟨fun x => (ρ x).toReal • N x, hV, ?_⟩
+  rw [withDensityᵥ_smul_eq_withDensityᵥ_withDensity' hρ.aemeasurable htop hV, ← hμ]
+  exact hgrad
 
 end MinMax.FlatTorus
