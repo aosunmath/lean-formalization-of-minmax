@@ -120,6 +120,8 @@ import MinMax.FlatTorus.TorusInessentialFillingSelection
 import MinMax.FlatTorus.TorusInessentialFillingContinuity
 import MinMax.FlatTorus.TorusExtremeAreaContinuity
 import MinMax.FlatTorus.TorusRepresentativePhase
+import MinMax.FlatTorus.TorusDensityResolution
+import MinMax.FlatTorus.TorusDensityCircleMap
 import MinMax.FlatTorus.TorusLoopFlatCompactness
 import MinMax.FlatTorus.TorusRankedLoopClosure
 import MinMax.FlatTorus.TorusSimpleLoopDecomposition
