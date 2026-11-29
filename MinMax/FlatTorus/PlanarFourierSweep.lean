@@ -1,5 +1,6 @@
 import MinMax.FlatTorus.PlanarSweepStokes
 import Mathlib.Analysis.Fourier.AddCircle
+import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 
 /-!
 # Radial Fourier sweeps
@@ -12,7 +13,7 @@ construction used to estimate the swept area.
 namespace MinMax.FlatTorus
 
 open AddCircle Complex Filter MeasureTheory Real Set
-open scoped Interval
+open scoped ENNReal Interval Topology
 
 private instance : Fact (0 < (1 : ℝ)) := ⟨zero_lt_one⟩
 
@@ -319,6 +320,11 @@ noncomputable def unitFourierCurve (s : Finset ℤ) (a : ℤ → ℂ) (t : ℝ) 
 noncomputable def unitFourierVelocity (s : Finset ℤ) (a : ℤ → ℂ) (t : ℝ) : Plane :=
   radialSweep s (angularCoeff a) radialWeight (1, t)
 
+theorem continuous_unitFourierVelocity (s : Finset ℤ) (a : ℤ → ℂ) :
+    Continuous (unitFourierVelocity s a) :=
+  complexPlane.continuous.comp ((continuous_sumModes s (angularCoeff a) continuous_radialWeight).comp
+    (continuous_const.prodMk continuous_id))
+
 theorem hasDerivAt_unitFourierCurve (s : Finset ℤ) (a : ℤ → ℂ) (t : ℝ) :
     HasDerivAt (unitFourierCurve s a) (unitFourierVelocity s a t) t :=
   complexPlane.hasFDerivAt.comp_hasDerivAt t (hasDerivAt_sumModes_snd s a radialWeight 1 t)
@@ -353,5 +359,147 @@ theorem abs_unitFourierCurve_eval_le_energy (s : Finset ℤ) (a : ℤ → ℂ)
       rw [integral_boundaryFourier_energy]
       field_simp
       ring
+
+private theorem norm_integral_error_le_L2 {f g : AddCircle (1 : ℝ) → ℂ}
+    {u : Lp ℂ 2 (@haarAddCircle (1 : ℝ) _)} (h : (⇑u : AddCircle (1 : ℝ) → ℂ) =ᵐ[haarAddCircle] f - g) :
+    (∫ t : AddCircle (1 : ℝ), ‖f t - g t‖ ∂haarAddCircle) ≤ ‖u‖ := by
+  have h' : (fun t => ‖u t‖) =ᵐ[haarAddCircle] fun t => ‖f t - g t‖ :=
+    h.mono fun _ ht => congrArg norm ht
+  rw [← integral_congr_ae h']
+  rw [← lpNorm_one_eq_integral_norm (Lp.aestronglyMeasurable u), lpNorm, Lp.norm_def]
+  exact ENNReal.toReal_mono (Lp.eLpNorm_ne_top u)
+    (eLpNorm_le_eLpNorm_of_exponent_le (by norm_num : (1 : ℝ≥0∞) ≤ 2))
+
+private theorem intervalIntegral_unitCircle (f : AddCircle (1 : ℝ) → ℝ) :
+    (∫ t in (0 : ℝ)..1, f (t : AddCircle (1 : ℝ))) = ∫ t, f t ∂haarAddCircle := by
+  have h := AddCircle.intervalIntegral_preimage (1 : ℝ) (0 : ℝ) f
+  rwa [zero_add, AddCircle.volume_eq_smul_haarAddCircle, ENNReal.ofReal_one, one_smul] at h
+
+set_option maxHeartbeats 520000 in
+private theorem exists_finite_fourier_velocity_approximation {v : ℝ → ℂ}
+    (hv : MemLp v 2 ((volume : Measure ℝ).restrict (Ioc 0 1)))
+    (hmean : (∫ t in (0 : ℝ)..1, v t) = 0) {ε : ℝ} (hε : 0 < ε) :
+    ∃ (s : Finset ℤ) (b : ℤ → ℂ), b 0 = 0 ∧
+      (∫ t in (0 : ℝ)..1, ‖(∑ n ∈ s, b n * unitMode n t) - v t‖) < ε ∧
+      (∑ n ∈ s, ‖b n‖^2) ≤ ∫ t in (0 : ℝ)..1, ‖v t‖^2 := by
+  let g := AddCircle.liftIoc (1 : ℝ) (0 : ℝ) v
+  have hv' : MemLp v 2 ((volume : Measure ℝ).restrict (Ioc 0 (0 + 1))) := by
+    simpa only [zero_add] using hv
+  have hvg : MemLp g 2 (@haarAddCircle (1 : ℝ) _) := hv'.memLp_liftIoc.haarAddCircle
+  let U := hvg.toLp g
+  let b := fourierCoeff U
+  have hb : b = fourierCoeffOn (zero_lt_one : (0 : ℝ) < 1) v := by
+    ext n
+    rw [show b = fourierCoeff U from rfl, fourierCoeff_congr_ae hvg.coeFn_toLp]
+    rw [fourierCoeff_eq_intervalIntegral _ _ 0, fourierCoeffOn_eq_integral, zero_add, sub_zero]
+    congr 1
+    apply intervalIntegral.integral_congr_ae
+    refine Filter.Eventually.of_forall fun t ht => ?_
+    rw [uIoc_of_le (zero_le_one : (0 : ℝ) ≤ 1)] at ht
+    have ht' : t ∈ Ioc (0 : ℝ) (0 + 1) := by simpa only [zero_add] using ht
+    simp only [g, AddCircle.liftIoc_coe_apply ht']
+  have hb₀ : b 0 = 0 := by
+    rw [hb, fourierCoeffOn_eq_integral, neg_zero]
+    simp only [fourier_zero, one_smul, hmean, smul_zero]
+  let approximant (s : Finset ℤ) : Lp ℂ 2 (@haarAddCircle (1 : ℝ) _) :=
+    ∑ n ∈ s, b n • fourierLp 2 n
+  have htt : Tendsto approximant atTop (𝓝 U) := hasSum_fourier_series_L2 U
+  obtain ⟨s, hs⟩ : ∃ s : Finset ℤ, dist (approximant s) U < ε :=
+    (htt.eventually (Metric.ball_mem_nhds U hε)).exists
+  let q (t : AddCircle (1 : ℝ)) := ∑ n ∈ s, b n * fourier n t
+  have hq : (⇑(approximant s) : AddCircle (1 : ℝ) → ℂ) =ᵐ[haarAddCircle] q := by
+    apply (Lp.coeFn_finsetSum _ _).trans
+    have hterm (n : ℤ) : (⇑(b n • fourierLp 2 n) : AddCircle (1 : ℝ) → ℂ) =ᵐ[haarAddCircle]
+        fun t => b n * fourier n t := by
+      exact (Lp.coeFn_smul _ _).trans ((coeFn_fourierLp 2 n).mono fun _ h => by
+        simp only [Pi.smul_apply, smul_eq_mul, h])
+    exact (eventuallyEq_sum (s := s) fun n _ => hterm n).trans
+      (Eventually.of_forall fun t => by simp only [Finset.sum_apply, q])
+  have hSub := (Lp.coeFn_sub (approximant s) U).trans (hq.sub hvg.coeFn_toLp)
+  refine ⟨s, b, hb₀, ?_, ?_⟩
+  · have hInt : (∫ t in (0 : ℝ)..1, ‖(∑ n ∈ s, b n * unitMode n t) - v t‖) =
+        ∫ t : AddCircle (1 : ℝ), ‖q t - g t‖ ∂haarAddCircle := by
+      rw [← intervalIntegral_unitCircle]
+      apply intervalIntegral.integral_congr_ae
+      refine Filter.Eventually.of_forall fun t ht => ?_
+      rw [uIoc_of_le (zero_le_one : (0 : ℝ) ≤ 1)] at ht
+      have ht' : t ∈ Ioc (0 : ℝ) (0 + 1) := by simpa only [zero_add] using ht
+      simp only [q, unitMode, g, AddCircle.liftIoc_coe_apply ht']
+    rw [hInt]
+    exact (norm_integral_error_le_L2 hSub).trans_lt (by simpa only [dist_eq_norm] using hs)
+  · have hsum := hasSum_sq_fourierCoeffOn (zero_lt_one : (0 : ℝ) < 1) hv
+    rw [← hb, sub_zero, inv_one, one_smul] at hsum
+    rw [← hsum.tsum_eq]
+    exact hsum.summable.sum_le_tsum _ (fun n _ => sq_nonneg _)
+
+private theorem angularRate_ne_zero {n : ℤ} (hn : n ≠ 0) : angularRate n ≠ 0 := by
+  have hnc : (n : ℂ) ≠ 0 := by exact_mod_cast hn
+  unfold angularRate
+  exact mul_ne_zero (mul_ne_zero (mul_ne_zero (by norm_num) (ofReal_ne_zero.mpr pi_ne_zero)) I_ne_zero) hnc
+
+private theorem unitFourierCurve_apply (s : Finset ℤ) (a : ℤ → ℂ) (t : ℝ) :
+    unitFourierCurve s a t = complexPlane (∑ n ∈ s, a n * unitMode n t) := by
+  simp only [unitFourierCurve, radialSweep, sumModes, radialWeight, one_pow, ofReal_one, one_mul]
+
+private theorem unitFourierVelocity_apply (s : Finset ℤ) (a : ℤ → ℂ) (t : ℝ) :
+    unitFourierVelocity s a t = complexPlane (∑ n ∈ s, (a n * angularRate n) * unitMode n t) := by
+  simp only [unitFourierVelocity, radialSweep, sumModes, radialWeight, angularCoeff, one_pow, ofReal_one, one_mul]
+
+private theorem exists_unitFourier_primitive (s : Finset ℤ) (b : ℤ → ℂ) (hb : b 0 = 0) (z : Plane) :
+    ∃ (s' : Finset ℤ) (a : ℤ → ℂ), unitFourierCurve s' a 0 = z ∧
+      ∀ t, unitFourierVelocity s' a t = complexPlane (∑ n ∈ s, b n * unitMode n t) := by
+  let S := s.erase 0
+  let a (n : ℤ) := if n = 0 then
+      Complex.orthonormalBasisOneI.repr.symm z - ∑ j ∈ S, b j / angularRate j
+    else b n / angularRate n
+  have hS : 0 ∉ S := Finset.notMem_erase _ _
+  have haS (n : ℤ) (hn : n ∈ S) : a n = b n / angularRate n :=
+    ite_eq_right (Finset.ne_of_mem_erase hn)
+  refine ⟨insert 0 S, a, ?_, fun t => ?_⟩
+  · rw [unitFourierCurve_apply, Finset.sum_insert hS]
+    have hmode (n : ℤ) : unitMode n 0 = 1 := by
+      simpa only [unitMode, AddCircle.coe_zero] using (@fourier_eval_zero (1 : ℝ) n)
+    simp_rw [hmode, mul_one]
+    rw [Finset.sum_congr rfl haS]
+    change complexPlane ((Complex.orthonormalBasisOneI.repr.symm z - ∑ j ∈ S, b j / angularRate j) +
+      ∑ j ∈ S, b j / angularRate j) = z
+    rw [sub_add_cancel]
+    exact Complex.orthonormalBasisOneI.repr.apply_symm_apply z
+  · rw [unitFourierVelocity_apply, Finset.sum_insert hS]
+    have hr : angularRate 0 = 0 := by simp [angularRate]
+    simp only [hr, mul_zero, zero_mul, zero_add]
+    congr 1
+    rw [Finset.sum_congr rfl (fun n hn => by rw [haS n hn, div_mul_cancel₀ _ (angularRate_ne_zero (Finset.ne_of_mem_erase hn))])]
+    by_cases h : 0 ∈ s
+    · simpa only [hb, zero_mul, add_zero] using
+        (Finset.sum_erase_add s (fun n => b n * unitMode n t) h)
+    · rw [show S = s from Finset.erase_eq_of_notMem h]
+
+/-- A square-integrable mean-zero planar velocity has finite Fourier primitives
+with a given starting point, arbitrarily small integrated error, and bounded energy. -/
+theorem exists_unitFourierCurve_approximation {v : ℝ → Plane}
+    (hv : MemLp v 2 ((volume : Measure ℝ).restrict (Ioc 0 1)))
+    (hmean : (∫ t in (0 : ℝ)..1, v t) = 0) (z : Plane) {ε : ℝ} (hε : 0 < ε) :
+    ∃ (s : Finset ℤ) (a : ℤ → ℂ), unitFourierCurve s a 0 = z ∧
+      (∫ t in (0 : ℝ)..1, ‖unitFourierVelocity s a t - v t‖) < ε ∧
+      (∫ t in (0 : ℝ)..1, ‖unitFourierVelocity s a t‖ ^ 2) ≤ ∫ t in (0 : ℝ)..1, ‖v t‖ ^ 2 := by
+  let E := Complex.orthonormalBasisOneI.repr
+  let vc (t : ℝ) := E.symm (v t)
+  have hv' : MemLp vc 2 (volume.restrict (Ioc 0 1)) := hv.continuousLinearMap_comp E.symm.toContinuousLinearMap
+  have hvc : (∫ t in (0 : ℝ)..1, vc t) = 0 := by
+    change (∫ t in (0 : ℝ)..1, E.symm.toContinuousLinearMap (v t)) = 0
+    rw [E.symm.toContinuousLinearMap.intervalIntegral_comp_comm (f := v) (by
+      rw [intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one]
+      exact hv.integrable (by norm_num)), hmean, map_zero]
+  obtain ⟨s, b, hb, hs, hE⟩ := exists_finite_fourier_velocity_approximation hv' hvc hε
+  obtain ⟨s', a, ha, hvel⟩ := exists_unitFourier_primitive s b hb z
+  have hnorm (w : ℂ) : ‖complexPlane w‖ = ‖w‖ := E.norm_map w
+  have hnorm' (t : ℝ) : ‖vc t‖ = ‖v t‖ := E.symm.norm_map _
+  refine ⟨s', a, ha, ?_, ?_⟩
+  · have herror (t : ℝ) : ‖unitFourierVelocity s' a t - v t‖ = ‖(∑ n ∈ s, b n * unitMode n t) - vc t‖ := by
+      rw [hvel, ← hnorm, map_sub]
+      exact congrArg norm (congrArg (complexPlane (∑ n ∈ s, b n * unitMode n t) - ·) (E.apply_symm_apply (v t)).symm)
+    simpa only [herror] using hs
+  · simpa only [hvel, hnorm, ← integral_sq_norm_finite_unit_fourier s b, hnorm'] using hE
 
 end MinMax.FlatTorus
