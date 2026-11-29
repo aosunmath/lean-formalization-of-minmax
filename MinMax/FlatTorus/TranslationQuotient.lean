@@ -471,24 +471,8 @@ theorem exists_common_fixedPoint_of_cyclic_rotations [IsCyclic G]
     simp [hg₁]
   let L := A.linear g
   have hL : L ≠ 1 := fun h => hg₁ (hlinear (h.trans (map_one A.linear).symm))
-  let _ : Fact (finrank ℝ Plane = 2) := ⟨by simp [finrank_euclideanSpace]⟩
-  let o := (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis.orientation
-  obtain ⟨θ, hθ⟩ := o.exists_linearIsometryEquiv_eq_of_det_pos (hpos g)
-  have hθ₀ : θ ≠ 0 := by
-    intro hz
-    apply hL
-    change L = o.rotation θ at hθ
-    rw [hθ, hz, o.rotation_zero, LinearIsometryEquiv.one_def]
   let F : Plane →ₗ[ℝ] Plane := LinearMap.id - L.toLinearMap
-  have hF : Function.Injective F := by
-    apply (injective_iff_map_eq_zero F).mpr
-    intro x hx
-    change x - L x = 0 at hx
-    by_contra hne
-    apply hθ₀
-    apply (o.rotation_eq_self_iff_angle_eq_zero hne _).mp
-    rw [← hθ]
-    exact (sub_eq_zero.mp hx).symm
+  have hF : Function.Injective F := injective_id_sub_of_isometry_det_pos L hL (hpos g)
   obtain ⟨v, hv⟩ := QuotientAddGroup.mk_surjective (A.translation g)
   obtain ⟨y, hy⟩ := (LinearMap.injective_iff_surjective.mp hF) v
   have hf : g • (y : Torus basis) = (y : Torus basis) := by

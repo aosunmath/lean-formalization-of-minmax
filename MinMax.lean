@@ -32,5 +32,6 @@ import MinMax.FlatTorus.FourierBoundaryDecomposition
 import MinMax.FlatTorus.FourierDetection
 import MinMax.FlatTorus.CrystallographicRestriction
 import MinMax.FlatTorus.TranslationQuotient
+import MinMax.FlatTorus.CyclicRotationStrata
 import MinMax.FlatTorus.Winding
 import MinMax.VolumeSpectrum.LipschitzZeroSets

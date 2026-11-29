@@ -33,7 +33,7 @@ private theorem trace_isInteger (basis : LatticeBasis) (L : Plane ≃ₗᵢ[ℝ]
 private instance : Fact (finrank ℝ Plane = 2) :=
   ⟨by simp [Plane, finrank_euclideanSpace]⟩
 
-private theorem trace_rotation (o : Orientation ℝ Plane (Fin 2)) (θ : Real.Angle) :
+theorem trace_rotation (o : Orientation ℝ Plane (Fin 2)) (θ : Real.Angle) :
     LinearMap.trace ℝ Plane (o.rotation θ).toLinearMap = 2 * θ.cos := by
   obtain ⟨x, hx⟩ := exists_ne (0 : Plane)
   let b := o.basisRightAngleRotation x hx
@@ -41,6 +41,25 @@ private theorem trace_rotation (o : Orientation ℝ Plane (Fin 2)) (θ : Real.An
     LinearMap.toMatrix_toLin, Matrix.trace, Fin.sum_univ_two]
   change θ.cos + θ.cos = 2 * θ.cos
   ring
+
+/-- A nontrivial planar rotation fixes only the origin in the covering plane. -/
+theorem injective_id_sub_of_isometry_det_pos (L : Plane ≃ₗᵢ[ℝ] Plane)
+    (hL : L ≠ 1) (hpos : 0 < LinearMap.det L.toLinearMap) :
+    Function.Injective ((LinearMap.id : Plane →ₗ[ℝ] Plane) - L.toLinearMap) := by
+  let o := (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis.orientation
+  obtain ⟨θ, hθ⟩ := o.exists_linearIsometryEquiv_eq_of_det_pos hpos
+  have hθ₀ : θ ≠ 0 := by
+    intro hz
+    apply hL
+    rw [hθ, hz, o.rotation_zero, LinearIsometryEquiv.one_def]
+  apply (injective_iff_map_eq_zero (LinearMap.id - L.toLinearMap)).mpr
+  intro x hx
+  change x - L x = 0 at hx
+  by_contra hne
+  apply hθ₀
+  apply (o.rotation_eq_self_iff_angle_eq_zero hne _).mp
+  rw [← hθ]
+  exact (sub_eq_zero.mp hx).symm
 
 private theorem pow_rotation (o : Orientation ℝ Plane (Fin 2)) (θ : Real.Angle) (n : ℕ) :
     o.rotation θ ^ n = o.rotation (n • θ) := by
@@ -59,46 +78,73 @@ private theorem angle_eq_or_eq_neg_of_cos (θ : Real.Angle) (x : ℝ)
     exact h
   simpa only [Real.Angle.coe_toReal] using Real.Angle.cos_eq_iff_coe_eq_or_eq_neg.mp hh
 
-private theorem nsmul_angle_eq_zero_of_cos (θ : Real.Angle) (n : ℕ) (x : ℝ)
-    (hc : θ.cos = Real.cos x) (hx : (n : ℝ) * x = 2 * Real.pi) : n • θ = 0 := by
-  have hzero : n • (x : Real.Angle) = 0 := by
-    rw [← Real.Angle.natCast_mul_eq_nsmul, hx, Real.Angle.coe_two_pi]
-  rcases angle_eq_or_eq_neg_of_cos θ x hc with h | h
-  · rwa [h]
-  · rw [h, ← Real.Angle.coe_neg, ← Real.Angle.natCast_mul_eq_nsmul, mul_neg, hx,
-      Real.Angle.coe_neg, Real.Angle.coe_two_pi, neg_zero]
+private theorem orderOf_rotation_eq_addOrderOf (o : Orientation ℝ Plane (Fin 2)) (θ : Real.Angle) :
+    orderOf (o.rotation θ) = addOrderOf θ := by
+  change orderOf (o.rotation θ) = orderOf (Multiplicative.ofAdd θ)
+  apply orderOf_eq_orderOf_iff.mpr
+  intro n
+  rw [pow_rotation]
+  change o.rotation (n • θ) = 1 ↔ n • θ = 0
+  refine ⟨fun h => ?_, fun h => by rw [h, o.rotation_zero, LinearIsometryEquiv.one_def]⟩
+  obtain ⟨x, hx⟩ := exists_ne (0 : Plane)
+  apply (o.rotation_eq_self_iff_angle_eq_zero hx _).mp
+  exact congrArg (fun L : Plane ≃ₗᵢ[ℝ] Plane => L x) h
 
-private theorem exists_rotation_pow_eq_one_of_trace (o : Orientation ℝ Plane (Fin 2))
-    (θ : Real.Angle) (k : ℤ) (hk : (k : ℝ) = 2 * θ.cos) :
-    ∃ n : ℕ, n ∈ ({1, 2, 3, 4, 6} : Finset ℕ) ∧ o.rotation θ ^ n = 1 := by
-  have hl : -1 ≤ θ.cos := by
+private theorem orderOf_rotation_period_div (o : Orientation ℝ Plane (Fin 2)) (θ : Real.Angle)
+    {n : ℕ} (hn : 0 < n) (h : θ.cos = Real.cos (2 * Real.pi / n)) : orderOf (o.rotation θ) = n := by
+  let _ : Fact (0 < (2 * Real.pi : ℝ)) := ⟨Real.two_pi_pos⟩
+  have horder : addOrderOf ((2 * Real.pi / (n : ℝ) : ℝ) : Real.Angle) = n :=
+    AddCircle.addOrderOf_period_div hn
+  rw [orderOf_rotation_eq_addOrderOf]
+  rcases angle_eq_or_eq_neg_of_cos θ _ h with hθ | hθ
+  · exact hθ.symm ▸ horder
+  · rw [hθ, addOrderOf_neg, horder]
+
+/-- The exact order and trace pairs for planar lattice-preserving rotations. -/
+theorem crystallographic_rotation_order_trace (basis : LatticeBasis) (L : Plane ≃ₗᵢ[ℝ] Plane)
+    (hL : ∀ z : lattice basis, L (z : Plane) ∈ lattice basis)
+    (hpos : 0 < LinearMap.det L.toLinearMap) :
+    ∃ k : ℤ, (k : ℝ) = LinearMap.trace ℝ Plane L.toLinearMap ∧
+      (orderOf L, k) ∈ ({(1, 2), (2, -2), (3, -1), (4, 0), (6, 1)} : Finset (ℕ × ℤ)) := by
+  let o := (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis.orientation
+  obtain ⟨k, hk⟩ := trace_isInteger basis L hL
+  obtain ⟨θ, rfl⟩ := o.exists_linearIsometryEquiv_eq_of_det_pos hpos
+  refine ⟨k, hk, ?_⟩
+  rw [trace_rotation] at hk
+  have hlo : -1 ≤ θ.cos := by
     rw [← Real.Angle.coe_toReal θ, Real.Angle.cos_coe]
     exact Real.neg_one_le_cos _
-  have hu : θ.cos ≤ 1 := by
+  have hhi : θ.cos ≤ 1 := by
     rw [← Real.Angle.coe_toReal θ, Real.Angle.cos_coe]
     exact Real.cos_le_one _
   have hk₁ : (-2 : ℤ) ≤ k := by exact_mod_cast (show (-2 : ℝ) ≤ k by linarith)
   have hk₂ : k ≤ (2 : ℤ) := by exact_mod_cast (show (k : ℝ) ≤ 2 by linarith)
-  suffices ∃ n : ℕ, n ∈ ({1, 2, 3, 4, 6} : Finset ℕ) ∧ n • θ = 0 by
-    obtain ⟨n, hn, hzero⟩ := this
-    exact ⟨n, hn, by rw [pow_rotation, hzero, o.rotation_zero, LinearIsometryEquiv.one_def]⟩
   interval_cases k <;> norm_num at hk
-  · refine ⟨2, by decide, nsmul_angle_eq_zero_of_cos θ 2 Real.pi ?_ (by norm_num)⟩
-    rw [Real.cos_pi]
-    linarith
-  · refine ⟨3, by decide, nsmul_angle_eq_zero_of_cos θ 3 (2 * Real.pi / 3) ?_ (by push_cast; ring)⟩
-    rw [show 2 * Real.pi / 3 = Real.pi - Real.pi / 3 by ring, Real.cos_pi_sub,
-      Real.cos_pi_div_three]
-    linarith
-  · refine ⟨4, by decide, nsmul_angle_eq_zero_of_cos θ 4 (Real.pi / 2) ?_ (by push_cast; ring)⟩
-    rw [Real.cos_pi_div_two]
-    linarith
-  · refine ⟨6, by decide, nsmul_angle_eq_zero_of_cos θ 6 (Real.pi / 3) ?_ (by push_cast; ring)⟩
-    rw [Real.cos_pi_div_three]
-    linarith
-  · refine ⟨1, by decide, ?_⟩
-    have h : θ.cos = Real.cos 0 := by rw [Real.cos_zero]; linarith
-    simpa using angle_eq_or_eq_neg_of_cos θ 0 h
+  · have h : orderOf (o.rotation θ) = 2 := orderOf_rotation_period_div o θ (by decide) (by
+      rw [show 2 * Real.pi / (2 : ℕ) = Real.pi by norm_num, Real.cos_pi]
+      linarith)
+    rw [h]
+    decide
+  · have h : orderOf (o.rotation θ) = 3 := orderOf_rotation_period_div o θ (by decide) (by
+      rw [show 2 * Real.pi / (3 : ℕ) = Real.pi - Real.pi / 3 by push_cast; ring, Real.cos_pi_sub,
+        Real.cos_pi_div_three]
+      linarith)
+    rw [h]
+    decide
+  · have h : orderOf (o.rotation θ) = 4 := orderOf_rotation_period_div o θ (by decide) (by
+      rw [show 2 * Real.pi / (4 : ℕ) = Real.pi / 2 by push_cast; ring, Real.cos_pi_div_two]
+      linarith)
+    rw [h]
+    decide
+  · have h : orderOf (o.rotation θ) = 6 := orderOf_rotation_period_div o θ (by decide) (by
+      rw [show 2 * Real.pi / (6 : ℕ) = Real.pi / 3 by push_cast; ring, Real.cos_pi_div_three]
+      linarith)
+    rw [h]
+    decide
+  · have h : θ.cos = Real.cos 0 := by rw [Real.cos_zero]; linarith
+    have hθ : θ = 0 := by simpa using angle_eq_or_eq_neg_of_cos θ 0 h
+    rw [hθ, o.rotation_zero, ← LinearIsometryEquiv.one_def, orderOf_one]
+    decide
 
 /-- An orientation-preserving isometry that preserves a planar lattice has
 order one, two, three, four, or six. -/
@@ -106,18 +152,9 @@ theorem crystallographic_rotation_order (basis : LatticeBasis) (L : Plane ≃ₗ
     (hL : ∀ z : lattice basis, L (z : Plane) ∈ lattice basis)
     (hpos : 0 < LinearMap.det L.toLinearMap) :
     orderOf L ∈ ({1, 2, 3, 4, 6} : Finset ℕ) := by
-  let o := (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis.orientation
-  obtain ⟨k, hk⟩ := trace_isInteger basis L hL
-  obtain ⟨θ, rfl⟩ := o.exists_linearIsometryEquiv_eq_of_det_pos hpos
-  rw [trace_rotation] at hk
-  obtain ⟨n, hn, hpow⟩ := exists_rotation_pow_eq_one_of_trace o θ k hk
-  have hdvd := orderOf_dvd_of_pow_eq_one hpow
-  simp only [Finset.mem_insert, Finset.mem_singleton] at hn
-  have hnpos : 0 < n := by omega
-  have hle : orderOf (o.rotation θ) ≤ n := Nat.le_of_dvd hnpos hdvd
-  have hnle : n ≤ 6 := by omega
-  have horder_le : orderOf (o.rotation θ) ≤ 6 := hle.trans hnle
-  interval_cases n <;> interval_cases orderOf (o.rotation θ) <;> simp_all
+  obtain ⟨k, _, hk⟩ := crystallographic_rotation_order_trace basis L hL hpos
+  simp only [Finset.mem_insert, Finset.mem_singleton, Prod.mk.injEq] at hk ⊢
+  omega
 
 private theorem trace_eq_zero_of_det_neg (L : Plane ≃ₗᵢ[ℝ] Plane)
     (hneg : LinearMap.det L.toLinearMap < 0) :
