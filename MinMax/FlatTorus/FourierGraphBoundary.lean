@@ -23,7 +23,7 @@ noncomputable def latticePlaneLift (basis : LatticeBasis) (swapAxes : Bool) :
   (ContinuousLinearMap.fst ℝ ℝ ℝ).smulRight (if swapAxes then basis 1 else basis 0) +
     (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (if swapAxes then basis 0 else basis 1)
 
-private theorem latticePlaneLift_coe (basis : LatticeBasis) (swapAxes : Bool) (z : ℝ × ℝ) :
+theorem latticePlaneLift_coe (basis : LatticeBasis) (swapAxes : Bool) (z : ℝ × ℝ) :
     ((latticePlaneLift basis swapAxes z : Plane) : Torus basis) =
       realLatticeCoordinates basis (latticeAxisOrder swapAxes z) := by
   rw [realLatticeCoordinates_eq]

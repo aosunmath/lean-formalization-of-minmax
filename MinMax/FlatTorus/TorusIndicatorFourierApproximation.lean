@@ -1,5 +1,6 @@
 import MinMax.FlatTorus.TorusFourierThresholds
 import MinMax.FlatTorus.TorusStrictFourierApproximation
+import MinMax.FlatTorus.FourierCriticalValues
 
 /-!
 # Approximation of torus indicator boundaries by Fourier level sets
@@ -56,9 +57,10 @@ private theorem norm_fourierThreshold_sub_indicator_le
 
 private theorem exists_threshold_mass_lt
     (m : ℝ → ℝ≥0∞) {B : ℝ} (hB : 0 ≤ B) (h : (∫⁻ t, m t) ≤ ENNReal.ofReal B)
+    {exceptional : Set ℝ} (hExceptional : exceptional.Countable)
     {ε : ℝ} (hε : 0 < ε) :
     let δ := ε / (4 * (B + ε + 1))
-    ∃ t ∈ Icc δ (1 - δ), m t < ENNReal.ofReal (B + ε) := by
+    ∃ t ∈ Icc δ (1 - δ), t ∉ exceptional ∧ m t < ENNReal.ofReal (B + ε) := by
   intro δ
   have hδ : 0 < δ := by dsimp [δ]; positivity
   have hprod : 4 * (B + ε + 1) * δ = ε := by dsimp [δ]; field_simp
@@ -73,26 +75,33 @@ private theorem exists_threshold_mass_lt
   by_contra! H
   let ν := (volume : Measure ℝ).restrict (Icc δ (1 - δ))
   have hSet : ∀ᵐ t ∂ν, t ∈ Icc δ (1 - δ) := ae_restrict_mem measurableSet_Icc
+  have hAvoid : ∀ᵐ t ∂ν, t ∉ exceptional := by
+    apply ae_restrict_of_ae
+    rw [ae_iff]
+    simpa only [not_not, Set.ofPred_mem_eq] using hExceptional.measure_zero (volume : Measure ℝ)
   have hLin : ENNReal.ofReal ((B + ε) * (1 - δ - δ)) ≤ ENNReal.ofReal B := by
     calc
       _ = ∫⁻ _ : ℝ, ENNReal.ofReal (B + ε) ∂ν := by
         rw [lintegral_const, show ν univ = ENNReal.ofReal (1 - δ - δ) by
           rw [Measure.restrict_apply MeasurableSet.univ, univ_inter, Real.volume_Icc]]
         exact ENNReal.ofReal_mul (add_nonneg hB hε.le)
-      _ ≤ ∫⁻ t, m t ∂ν := lintegral_mono_ae (hSet.mono H)
+      _ ≤ ∫⁻ t, m t ∂ν := lintegral_mono_ae (by
+        filter_upwards [hSet, hAvoid] with t ht hte
+        exact H t ht hte)
       _ ≤ ∫⁻ t, m t := lintegral_mono' Measure.restrict_le_self le_rfl
       _ ≤ _ := h
   exact (not_le_of_gt ((ENNReal.ofReal_lt_ofReal_iff (mul_pos (add_pos_of_nonneg_of_pos hB hε) hPos)).mpr hStrict)) hLin
 
 set_option maxHeartbeats 1300000 in
-/-- Every finite-boundary indicator is approximated in `L¹` by a Fourier
-level set, with boundary mass at most the original mass plus the error. -/
-theorem exists_fourierThreshold_norm_sub_lt_of_indicatorBoundary
+/-- Every finite-boundary indicator is approximated in `L¹` by a regular
+Fourier level set, with boundary mass at most the original mass plus the error. -/
+theorem exists_regularFourierThreshold_norm_sub_lt_of_indicatorBoundary
     (u : IndicatorFilling (latticeProbability basis)) (U : VectorMeasure (Torus basis) Plane)
     [IsFiniteMeasure U.variation]
     (hU : ∀ ω : SmoothTorusOneForm basis, densityBoundaryTrace basis u.val ω =
       vectorMeasureOneFormEval U ω.val) {ε : ℝ} (hε : 0 < ε) :
     ∃ (P : LatticePolygon basis) (f : P.continuousRealFourierSpace) (t : ℝ),
+      (∀ x, f.val x = t → testDerivative f.val x ≠ 0) ∧
       ‖negativeFilling (latticeProbability basis) (P.fourierThreshold f t).val - u.val‖ < ε ∧
         (P.fourierThresholdBoundary f t).variation.real univ < U.variation.real univ + ε := by
   let B := U.variation.real univ
@@ -108,37 +117,52 @@ theorem exists_fourierThreshold_norm_sub_lt_of_indicatorBoundary
     have h := ENNReal.ofReal_le_ofReal hM
     simpa only [B, measureReal_def, ENNReal.ofReal_toReal (measure_ne_top V.variation univ)]
       using h
-  obtain ⟨t, ht, hSmall⟩ := exists_threshold_mass_lt _ hB hMass hε
-  refine ⟨P, f, t, (norm_fourierThreshold_sub_indicator_le P f u hδ ht).trans_lt
+  obtain ⟨t, ht, hAvoid, hSmall⟩ := exists_threshold_mass_lt _ hB hMass (P.countable_criticalValues f) hε
+  have hRegular (x : Torus basis) (hx : f.val x = t) : testDerivative f.val x ≠ 0 :=
+    fun h => hAvoid ⟨x, h, hx⟩
+  refine ⟨P, f, t, hRegular, (norm_fourierThreshold_sub_indicator_le P f u hδ ht).trans_lt
     ((div_lt_iff₀ hδ).mpr hDist), ?_⟩
   have hj := (ENNReal.toReal_lt_toReal (measure_ne_top (P.fourierThresholdBoundary f t).variation univ)
     ENNReal.ofReal_ne_top).mpr hSmall
   rw [ENNReal.toReal_ofReal (add_nonneg hB hε.le)] at hj
   exact hj
 
+/-- Fourier level-set approximation with simultaneous bounds on the `L¹` error and excess boundary mass. -/
+theorem exists_fourierThreshold_norm_sub_lt_of_indicatorBoundary
+    (u : IndicatorFilling (latticeProbability basis)) (U : VectorMeasure (Torus basis) Plane)
+    [IsFiniteMeasure U.variation]
+    (hU : ∀ ω : SmoothTorusOneForm basis, densityBoundaryTrace basis u.val ω =
+      vectorMeasureOneFormEval U ω.val) {ε : ℝ} (hε : 0 < ε) :
+    ∃ (P : LatticePolygon basis) (f : P.continuousRealFourierSpace) (t : ℝ),
+      ‖negativeFilling (latticeProbability basis) (P.fourierThreshold f t).val - u.val‖ < ε ∧
+        (P.fourierThresholdBoundary f t).variation.real univ < U.variation.real univ + ε := by
+  obtain ⟨P, f, t, -, h⟩ := exists_regularFourierThreshold_norm_sub_lt_of_indicatorBoundary u U hU hε
+  exact ⟨P, f, t, h⟩
+
 /-- Every finite-boundary torus indicator is a strong (L¹) limit
-of Fourier level sets with convergent boundary masses. -/
-theorem exists_seq_strict_fourierThresholdApproximation
+of regular Fourier level sets with convergent boundary masses. -/
+theorem exists_seq_strict_regularFourierThresholdApproximation
     (u : IndicatorFilling (latticeProbability basis)) (U : VectorMeasure (Torus basis) Plane)
     [IsFiniteMeasure U.variation]
     (hU : ∀ ω : SmoothTorusOneForm basis, densityBoundaryTrace basis u.val ω =
       vectorMeasureOneFormEval U ω.val) :
     ∃ (P : ℕ → LatticePolygon basis) (f : ∀ n, (P n).continuousRealFourierSpace) (t : ℕ → ℝ),
+      (∀ n x, (f n).val x = t n → testDerivative (f n).val x ≠ 0) ∧
       Tendsto (fun n => negativeFilling (latticeProbability basis) ((P n).fourierThreshold (f n) (t n)).val)
         atTop (𝓝 u.val) ∧
       Tendsto (fun n => ((P n).fourierThresholdBoundary (f n) (t n)).variation.real univ)
         atTop (𝓝 (U.variation.real univ)) := by
   let ε (n : ℕ) := 1 / ((n : ℝ) + 1)
   have hε (n : ℕ) : 0 < ε n := by dsimp [ε]; positivity
-  choose P f t hClose hMass using fun n =>
-    exists_fourierThreshold_norm_sub_lt_of_indicatorBoundary u U hU (hε n)
+  choose P f t hReg hClose hMass using fun n =>
+    exists_regularFourierThreshold_norm_sub_lt_of_indicatorBoundary u U hU (hε n)
   let w (n : ℕ) := negativeFilling (latticeProbability basis) ((P n).fourierThreshold (f n) (t n)).val
   let V (n : ℕ) := (P n).fourierThresholdBoundary (f n) (t n)
   have hTε : Tendsto ε atTop (𝓝 0) := tendsto_one_div_add_atTop_nhds_zero_nat
   have hStrong : Tendsto w atTop (𝓝 u.val) := by
     apply tendsto_iff_dist_tendsto_zero.mpr
     exact squeeze_zero (fun _ => dist_nonneg) (fun n => by rw [dist_eq_norm]; exact (hClose n).le) hTε
-  refine ⟨P, f, t, hStrong, ?_⟩
+  refine ⟨P, f, t, hReg, hStrong, ?_⟩
   have hW (n : ℕ) (ω : SmoothTorusOneForm basis) :
       densityBoundaryTrace basis (w n) ω = vectorMeasureOneFormEval (V n) ω.val :=
     (P n).densityBoundaryTrace_fourierThreshold (f n) (t n) ω
@@ -153,5 +177,19 @@ theorem exists_seq_strict_fourierThresholdApproximation
   change Tendsto (fun n => densityBoundaryTrace basis (w n) o) atTop
     (𝓝 (densityBoundaryTrace basis u.val o)) at h
   simpa only [hW, hU] using h
+/-- Strict approximation of an indicator boundary by Fourier level sets. -/
+theorem exists_seq_strict_fourierThresholdApproximation
+    (u : IndicatorFilling (latticeProbability basis)) (U : VectorMeasure (Torus basis) Plane)
+    [IsFiniteMeasure U.variation]
+    (hU : ∀ ω : SmoothTorusOneForm basis, densityBoundaryTrace basis u.val ω =
+      vectorMeasureOneFormEval U ω.val) :
+    ∃ (P : ℕ → LatticePolygon basis) (f : ∀ n, (P n).continuousRealFourierSpace) (t : ℕ → ℝ),
+      Tendsto (fun n => negativeFilling (latticeProbability basis) ((P n).fourierThreshold (f n) (t n)).val)
+        atTop (𝓝 u.val) ∧
+      Tendsto (fun n => ((P n).fourierThresholdBoundary (f n) (t n)).variation.real univ)
+        atTop (𝓝 (U.variation.real univ)) := by
+  obtain ⟨P, f, t, -, h⟩ := exists_seq_strict_regularFourierThresholdApproximation u U hU
+  exact ⟨P, f, t, h⟩
+
 
 end MinMax.FlatTorus
