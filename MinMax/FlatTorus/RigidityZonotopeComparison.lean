@@ -83,7 +83,7 @@ private theorem zonotopeDeterminantSum_directionVectors (basis : LatticeBasis) (
         e.detAbs := funext (latticeFrequency_directionVector basis e)
     simp only [List.map_cons, zonotopeDeterminantSum, List.map_map, h, ih, determinantSum]
 
-private theorem norm_directionVector {basis : LatticeBasis} {A x : ℝ}
+theorem norm_directionVector {basis : LatticeBasis} {A x : ℝ}
     (hu : basis 0 = WithLp.toLp 2 ![1, 0]) (hv : basis 1 = WithLp.toLp 2 ![x, A]) (e : PrimitiveDirection) :
     ‖(directionVector basis e : Plane)‖ = reducedLatticeVectorLength A x e.horizontal e.vertical := by
   change ‖e.horizontal • basis 0 + (e.vertical : ℤ) • basis 1‖ = _

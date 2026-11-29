@@ -13,6 +13,7 @@ import MinMax.FlatTorus.LatticeShortestBasis
 import MinMax.FlatTorus.PolygonWidthSimilarity
 import MinMax.FlatTorus.LatticeReduction
 import MinMax.FlatTorus.PolygonWidthDiskUpper
+import MinMax.FlatTorus.PolygonWidthRigidity
 import MinMax.FlatTorus.QuotientSpectrum
 import MinMax.FlatTorus.Fourier
 import MinMax.FlatTorus.TrigonometricZeros

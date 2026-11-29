@@ -138,7 +138,7 @@ private theorem norm_eq_reducedLatticeVectorLength {basis : LatticeBasis} {A x :
     lattice_coordinate_expansion basis z 0, lattice_coordinate_expansion basis z 1, hu, hv]
   simp [reducedLatticeVectorLength, shearLength, mul_comm]
 
-private theorem one_le_reducedLatticeVectorLength_of_ne_zero {A x : ℝ} (hA : 0 < A)
+theorem one_le_reducedLatticeVectorLength_of_ne_zero {A x : ℝ} (hA : 0 < A)
     (hx : x ∈ Icc 0 (1 / 2)) (hShortest : 1 ≤ x ^ 2 + A ^ 2) {m n : ℤ}
     (hne : m ≠ 0 ∨ n ≠ 0) : 1 ≤ reducedLatticeVectorLength A x m n := by
   by_cases hZero : n = 0
