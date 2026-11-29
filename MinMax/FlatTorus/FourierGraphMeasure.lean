@@ -116,7 +116,7 @@ theorem LatticePolygon.variation_fourierBoundaryVectorMeasure (P : LatticePolygo
     rw [← ofReal_norm, hw, ENNReal.ofReal_one]
   simp [hpoint]
 
-private theorem apply_fourierBoundaryCoordinateMeasure (P : LatticePolygon basis)
+theorem LatticePolygon.fourierBoundaryCoordinateMeasure_apply (P : LatticePolygon basis)
     (f : P.continuousRealFourierSpace) (i : Fin 2) {s : Set (Torus basis)} (hs : MeasurableSet s) :
     P.fourierBoundaryCoordinateMeasure f i s = P.fourierBoundaryVectorMeasure f s i := by
   have hsign (k : Fin 2) : P.fourierSignedDerivative f (coordinateVector k) s =
@@ -147,7 +147,7 @@ private theorem apply_fourierBoundaryCoordinateMeasure (P : LatticePolygon basis
 noncomputable def latticeGraphVelocity (basis : LatticeBasis) (swapAxes : Bool)
     (g : ℝ → ℝ) (a : ℝ) : Plane := latticePlaneLift basis swapAxes (1, deriv g a)
 
-private theorem continuousOn_latticeGraphVelocity (basis : LatticeBasis) (swapAxes : Bool)
+theorem continuousOn_latticeGraphVelocity (basis : LatticeBasis) (swapAxes : Bool)
     {g : ℝ → ℝ} {s : Set ℝ} (hg : ∀ a ∈ s, ContDiffAt ℝ 2 g a) :
     ContinuousOn (latticeGraphVelocity basis swapAxes g) s := by
   apply continuousOn_of_forall_continuousAt
@@ -197,12 +197,13 @@ private theorem apply_latticeGraphCoordinateMeasure (basis : LatticeBasis) (swap
     withDensityᵥ_apply hIntᵢ (hγ hs), withDensityᵥ_apply hInt (hγ hs)]
   exact pr.integral_comp_comm hInt.integrableOn
 
-private theorem integral_latticeGraphCoordinateMeasure (basis : LatticeBasis) (swapAxes : Bool)
-    {g : ℝ → ℝ} (hgm : Measurable g) {u v : ℝ} (huv : u ≤ v)
-    (hg : ∀ a ∈ Icc u v, ContDiffAt ℝ 2 g a) (m : ℤ) (i : Fin 2) (φ : C(Torus basis, ℝ)) :
+private theorem integral_latticeGraphCoordinateMeasure_of_bounded (basis : LatticeBasis) (swapAxes : Bool)
+    {g : ℝ → ℝ} (hgm : Measurable g) {u v : ℝ}
+    (hg : ∀ a ∈ Icc u v, ContDiffAt ℝ 2 g a) (m : ℤ) (i : Fin 2)
+    {φ : Torus basis → ℝ} (hφ : Measurable φ) {C : ℝ} (hbound : ∀ x, ‖φ x‖ ≤ C) :
     (∫ᵛ x, φ x ∂<•latticeGraphCoordinateMeasure basis swapAxes g u v m i) =
-      (m : ℝ) * ∫ a in u..v,
-        φ (latticeGraphChart basis swapAxes g (a, 0)) * latticePlaneLift basis swapAxes (1, deriv g a) i := by
+      ∫ a in Icc u v, φ (latticeGraphChart basis swapAxes g (a, 0)) *
+        ((m : ℝ) * latticeGraphVelocity basis swapAxes g a i) := by
   let γ (a : ℝ) := latticeGraphChart basis swapAxes g (a, 0)
   let w (a : ℝ) := latticeGraphVelocity basis swapAxes g a i
   let G (a : ℝ) := (m : ℝ) * w a
@@ -216,19 +217,29 @@ private theorem integral_latticeGraphCoordinateMeasure (basis : LatticeBasis) (s
     apply ContinuousOn.integrableOn_compact (K := Icc u v) (μ := volume) isCompact_Icc
     exact continuousOn_const.mul (pr.continuous.comp_continuousOn
       (continuousOn_latticeGraphVelocity basis swapAxes hg))
-  have hφγ : Measurable (fun a => φ (γ a)) := φ.continuous.measurable.comp hγ
+  have hφγ : Measurable (fun a => φ (γ a)) := hφ.comp hγ
   have hφint : (μ.withDensityᵥ G).Integrable (fun a => φ (γ a)) := by
     change Integrable (fun a => φ (γ a)) (μ.withDensityᵥ G).variation
     rw [Measure.variation_withDensityᵥ hGint]
     let _ : IsFiniteMeasure (μ.withDensity fun a => ‖G a‖ₑ) := isFiniteMeasure_withDensity hGint.2.ne
-    exact Integrable.of_bound hφγ.aestronglyMeasurable ‖φ‖ (.of_forall fun a => φ.norm_coe_le_norm (γ a))
+    exact Integrable.of_bound hφγ.aestronglyMeasurable C (.of_forall fun a => hbound (γ a))
   change (∫ᵛ x, φ x ∂<•(μ.withDensityᵥ G).map γ) = _
-  rw [VectorMeasure.integral_map hγ φ.continuous.aestronglyMeasurable hφint,
-    LatticePolygon.integral_signedDensity_of_bounded_measurable hGint hGm hφγ (fun a => φ.norm_coe_le_norm (γ a)),
+  rw [VectorMeasure.integral_map hγ hφ.aestronglyMeasurable hφint,
+    LatticePolygon.integral_signedDensity_of_bounded_measurable hGint hGm hφγ (fun a => hbound (γ a))]
+
+private theorem integral_latticeGraphCoordinateMeasure (basis : LatticeBasis) (swapAxes : Bool)
+    {g : ℝ → ℝ} (hgm : Measurable g) {u v : ℝ} (huv : u ≤ v)
+    (hg : ∀ a ∈ Icc u v, ContDiffAt ℝ 2 g a) (m : ℤ) (i : Fin 2) (φ : C(Torus basis, ℝ)) :
+    (∫ᵛ x, φ x ∂<•latticeGraphCoordinateMeasure basis swapAxes g u v m i) =
+      (m : ℝ) * ∫ a in u..v,
+        φ (latticeGraphChart basis swapAxes g (a, 0)) * latticePlaneLift basis swapAxes (1, deriv g a) i := by
+  rw [integral_latticeGraphCoordinateMeasure_of_bounded basis swapAxes hgm hg m i
+      φ.continuous.measurable φ.norm_coe_le_norm,
     intervalIntegral.integral_of_le huv, setIntegral_congr_set (Ioc_ae_eq_Icc (μ := volume)), ← integral_const_mul]
   apply setIntegral_congr_fun measurableSet_Icc
   intro x _
-  change φ (γ x) * ((m : ℝ) * w x) = (m : ℝ) * (φ (γ x) * w x)
+  change φ (latticeGraphChart basis swapAxes g (x, 0)) * ((m : ℝ) * latticeGraphVelocity basis swapAxes g x i) = _
+  unfold latticeGraphVelocity
   ring
 
 /-- On a regular graph neighborhood, the coordinate measures are the
@@ -319,6 +330,36 @@ theorem exists_lipschitzOnWith_curve (p : LatticeGraphPatch basis) :
 noncomputable def vectorMeasure (p : LatticeGraphPatch basis) : VectorMeasure (Torus basis) Plane :=
   latticeGraphVectorMeasure basis p.swapAxes p.graph p.left p.right p.multiplicity
 
+noncomputable def coordinateMeasure (p : LatticeGraphPatch basis) (i : Fin 2) : SignedMeasure (Torus basis) :=
+  latticeGraphCoordinateMeasure basis p.swapAxes p.graph p.left p.right p.multiplicity i
+
+theorem coordinateMeasure_apply (p : LatticeGraphPatch basis) (i : Fin 2)
+    {s : Set (Torus basis)} (hs : MeasurableSet s) : p.coordinateMeasure i s = p.vectorMeasure s i :=
+  apply_latticeGraphCoordinateMeasure basis p.swapAxes p.measurable_graph p.contDiffAt_graph p.multiplicity i hs
+
+theorem measurable_curve (p : LatticeGraphPatch basis) : Measurable p.curve :=
+  (measurable_latticeGraphChart basis p.swapAxes p.measurable_graph).comp (measurable_id.prodMk measurable_const)
+
+/-- The parameter restriction of a graph measure gives the corresponding signed line integral. -/
+theorem setIntegral_coordinateMeasure (p : LatticeGraphPatch basis) (i : Fin 2)
+    {s : Set (Torus basis)} (hs : MeasurableSet s) (φ : C(Torus basis, ℝ)) :
+    (∫ᵛ x in s, φ x ∂<•p.coordinateMeasure i) =
+      ∫ a in p.curve ⁻¹' s ∩ Icc p.left p.right,
+        φ (p.curve a) * ((p.multiplicity : ℝ) * latticeGraphVelocity basis p.swapAxes p.graph a i) := by
+  have hbound (x : Torus basis) : ‖s.indicator (fun y => φ y) x‖ ≤ ‖φ‖ := by
+    by_cases hx : x ∈ s
+    · rw [indicator_of_mem hx]
+      exact φ.norm_coe_le_norm x
+    · simp [indicator_of_notMem hx]
+  rw [← VectorMeasure.integral_indicator hs, coordinateMeasure,
+    integral_latticeGraphCoordinateMeasure_of_bounded basis p.swapAxes p.measurable_graph p.contDiffAt_graph
+      p.multiplicity i (φ.continuous.measurable.indicator hs) hbound,
+    ← Measure.restrict_restrict (p.measurable_curve hs), ← integral_indicator (p.measurable_curve hs)]
+  apply integral_congr_ae
+  filter_upwards with a
+  change s.indicator (fun y => φ y) (p.curve a) * _ = _
+  by_cases ha : p.curve a ∈ s <;> simp [ha]
+
 /-- The variation of the oriented graph measure is the pushforward of
 absolute multiplicity times speed on the parameter interval. -/
 theorem variation_vectorMeasure (p : LatticeGraphPatch basis) :
@@ -336,8 +377,7 @@ theorem variation_vectorMeasure (p : LatticeGraphPatch basis) :
   have hsub := MeasurableEmbedding.subtype_coe (show MeasurableSet I from measurableSet_Icc)
   have hmp : MeasurePreserving (Subtype.val : I → ℝ) ν μ :=
     ⟨hsub.measurable, map_comap_subtype_coe measurableSet_Icc volume⟩
-  have hcurve : Measurable p.curve :=
-    (measurable_latticeGraphChart basis p.swapAxes p.measurable_graph).comp (measurable_id.prodMk measurable_const)
+  have hcurve := p.measurable_curve
   have hC : Continuous e := by
     change Continuous (I.domRestrict p.curve)
     apply continuousOn_iff_continuous_domRestrict.mp
@@ -382,8 +422,7 @@ theorem variation_vectorMeasure (p : LatticeGraphPatch basis) :
 theorem variation_vectorMeasure_apply (p : LatticeGraphPatch basis) {s : Set (Torus basis)} (hs : MeasurableSet s) :
     p.vectorMeasure.variation s = ∫⁻ a in p.curve ⁻¹' s ∩ Icc p.left p.right,
       ‖(p.multiplicity : ℝ) • latticeGraphVelocity basis p.swapAxes p.graph a‖ₑ := by
-  have hcurve : Measurable p.curve :=
-    (measurable_latticeGraphChart basis p.swapAxes p.measurable_graph).comp (measurable_id.prodMk measurable_const)
+  have hcurve := p.measurable_curve
   rw [p.variation_vectorMeasure, Measure.map_apply hcurve hs,
     withDensity_apply _ (hcurve hs), Measure.restrict_restrict (hcurve hs)]
 
@@ -405,7 +444,7 @@ theorem LatticePolygon.fourierBoundaryVectorMeasure_locally_graphMeasure_off_fin
   have hU : MeasurableSet p.neighborhood := p.isOpen_image.measurableSet
   ext s hs i
   rw [VectorMeasure.restrict_apply _ hU hs, VectorMeasure.restrict_apply _ hU hs,
-    ← apply_fourierBoundaryCoordinateMeasure P f i (hs.inter hU)]
+    ← P.fourierBoundaryCoordinateMeasure_apply f i (hs.inter hU)]
   have hEq := congrArg (fun μ : SignedMeasure (Torus basis) => μ s) (hformula i)
   change (P.fourierBoundaryCoordinateMeasure f i).restrict p.neighborhood s =
     (latticeGraphCoordinateMeasure basis sw g u v m i).restrict p.neighborhood s at hEq
