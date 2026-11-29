@@ -50,6 +50,7 @@ import MinMax.FlatTorus.PlanarAffineBoundary
 import MinMax.FlatTorus.PlanarRelativeBoundaryLift
 import MinMax.FlatTorus.PlanarMirrorCutoff
 import MinMax.FlatTorus.PlanarPuncturePerimeter
+import MinMax.FlatTorus.PlanarBoundaryLocalization
 import MinMax.FlatTorus.PlanarJordanCrossing
 import MinMax.FlatTorus.PlanarJordanFilling
 import MinMax.FlatTorus.AffineCanonicalFilling
@@ -79,6 +80,8 @@ import MinMax.FlatTorus.TorusDensityMassTopology
 import MinMax.FlatTorus.TorusDensityPerimeter
 import MinMax.FlatTorus.TorusLocalPerimeter
 import MinMax.FlatTorus.TorusLocalBoundaryFromPlanar
+import MinMax.FlatTorus.TorusPlanarDensityCharts
+import MinMax.FlatTorus.TorusPerimeterFromCover
 import MinMax.FlatTorus.TorusIndicatorPerimeter
 import MinMax.FlatTorus.QuotientPerimeterBounds
 import MinMax.FlatTorus.MirrorPerimeter
@@ -166,6 +169,7 @@ import MinMax.FlatTorus.ReflectionQuotientTopology
 import MinMax.FlatTorus.TwistedCylinder
 import MinMax.FlatTorus.CenteredReflectionQuotient
 import MinMax.FlatTorus.RectangularDoubleReflectionQuotient
+import MinMax.FlatTorus.CenteredDoubleReflectionQuotient
 import MinMax.FlatTorus.RectangularReflectionGlideQuotient
 import MinMax.FlatTorus.ReflectionGlideDisk
 import MinMax.FlatTorus.DoubleSquareSphere
