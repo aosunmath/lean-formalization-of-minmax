@@ -22,10 +22,10 @@ noncomputable def complexAxis (c : Plane ≃ₗᵢ[ℝ] ℂ) (u : ℂ) : ℝ →
   map_add' s t := by rw [add_smul, map_add]
   map_smul' s t := by simp only [RingHom.id_apply, ← map_smul, smul_assoc]
 
-private theorem complexAxis_coordinates (c : Plane ≃ₗᵢ[ℝ] ℂ) (u : ℂ) (t : ℝ) :
+theorem complexAxis_coordinates (c : Plane ≃ₗᵢ[ℝ] ℂ) (u : ℂ) (t : ℝ) :
     c (complexAxis c u t) = t • u := c.apply_symm_apply _
 
-private theorem complexAxis_add_coordinates (c : Plane ≃ₗᵢ[ℝ] ℂ) (p : Plane) :
+theorem complexAxis_add_coordinates (c : Plane ≃ₗᵢ[ℝ] ℂ) (p : Plane) :
     complexAxis c 1 (c p).re + complexAxis c Complex.I (c p).im = p := by
   apply c.injective
   rw [map_add, complexAxis_coordinates, complexAxis_coordinates]

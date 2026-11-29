@@ -74,6 +74,7 @@ import MinMax.FlatTorus.RepresentativeRelaxation
 import MinMax.FlatTorus.LocalOrbitGeometry
 import MinMax.FlatTorus.ReflectionOrbitGeometry
 import MinMax.FlatTorus.ReflectionFixedLoci
+import MinMax.FlatTorus.ReflectionQuotientTopology
 import MinMax.FlatTorus.OrbifoldAngles
 import MinMax.VolumeSpectrum.LipschitzZeroSets
 import MinMax.VolumeSpectrum.CoverPowerVanishing
