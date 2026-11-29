@@ -23,6 +23,7 @@ import MinMax.FlatTorus.FourierPerimeter
 import MinMax.FlatTorus.FourierNoConcentration
 import MinMax.FlatTorus.FourierPerimeterSupport
 import MinMax.FlatTorus.QuotientFilling
+import MinMax.FlatTorus.QuotientPerimeterBounds
 import MinMax.FlatTorus.FourierPolynomial
 import MinMax.FlatTorus.FourierRectifiability
 import MinMax.FlatTorus.FourierNodalCharts
@@ -36,4 +37,5 @@ import MinMax.FlatTorus.CyclicRotationStrata
 import MinMax.FlatTorus.Winding
 import MinMax.FlatTorus.LocalOrbitGeometry
 import MinMax.FlatTorus.ReflectionOrbitGeometry
+import MinMax.FlatTorus.OrbifoldAngles
 import MinMax.VolumeSpectrum.LipschitzZeroSets

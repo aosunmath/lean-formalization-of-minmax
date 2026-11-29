@@ -1,6 +1,6 @@
 import MinMax.FlatTorus.TranslationQuotient
 import MinMax.FlatTorus.Winding
-import MinMax.VolumeSpectrum.IsometricOrbitCharts
+import MinMax.VolumeSpectrum.IsometricOrbitMetric
 
 /-!
 # Local geometry of an affine torus quotient
@@ -37,6 +37,14 @@ theorem isometry_smul (g : G) :
   intro x y
   change dist (A.linearTorus g x + A.translation g) (A.linearTorus g y + A.translation g) = dist x y
   rw [dist_add_right, dist_eq_norm, dist_eq_norm, ← map_sub, A.norm_linearTorus]
+
+/-- The flat distance on a finite affine orbit quotient. -/
+@[instance_reducible]
+noncomputable def orbitMetric [Finite G] :
+    letI := A.torusMulAction
+    MetricSpace (MulAction.orbitRel.Quotient G (Torus basis)) := by
+  letI := A.torusMulAction
+  exact orbitQuotientMetric G (Torus basis) A.isometry_smul
 
 /-- Lift a small flat-torus ball centered at `x` using displacements from `x`. -/
 noncomputable def planeBallIsometry (x : Torus basis) {r δ : ℝ} (hrδ : 2 * r ≤ δ)
@@ -96,20 +104,36 @@ def planeStabilizerBall (x : Torus basis) (r : ℝ) :
         rw [dist_zero_right, (A.linear g.val).norm_map]
         simpa only [mem_ball, dist_zero_right] using hu }
 
-/-- A neighborhood in a finite affine torus quotient is homeomorphic to a
-small Euclidean ball modulo the linear action of the point stabilizer. -/
-theorem exists_local_stabilizer_quotient_homeomorph [Finite G] (x : Torus basis) :
+theorem isometry_planeStabilizerBall_smul (x : Torus basis) (r : ℝ) :
     letI := A.torusMulAction
     letI := A.stabilizerLinearAction x
-    ∃ r : ℝ, 0 < r ∧ IsOpen (orbitQuotientProjection G (Torus basis) '' ball x r) ∧
-      Nonempty (MulAction.orbitRel.Quotient (MulAction.stabilizer G x)
-        (A.planeStabilizerBall x r) ≃ₜ (orbitQuotientProjection G (Torus basis) '' ball x r)) := by
+    ∀ g : MulAction.stabilizer G x, Isometry (fun u : A.planeStabilizerBall x r => g • u) := by
   let _ := A.torusMulAction
   let _ := A.stabilizerLinearAction x
+  intro g u v
+  exact (A.linear g.val).isometry u.val v.val
+
+/-- A small ball in the flat affine orbit quotient is isometric to a
+Euclidean ball modulo the linear action of the point stabilizer. -/
+theorem exists_local_stabilizer_quotient_isometry [Finite G] (x : Torus basis) :
+    letI := A.torusMulAction
+    letI := A.stabilizerLinearAction x
+    letI := A.orbitMetric
+    ∃ r : ℝ, 0 < r ∧
+      letI := orbitQuotientMetric (MulAction.stabilizer G x) (A.planeStabilizerBall x r)
+        (A.isometry_planeStabilizerBall_smul x r)
+      Nonempty (MulAction.orbitRel.Quotient (MulAction.stabilizer G x) (A.planeStabilizerBall x r) ≃ᵢ
+        ball (orbitQuotientProjection G (Torus basis) x) r) := by
+  let _ := A.torusMulAction
+  let _ := A.stabilizerLinearAction x
+  let _ := A.orbitMetric
   obtain ⟨δ, hδ, hlocal⟩ := exists_torusProjection_edist_eq_of_lt basis
-  have hhalf : 0 < δ / 2 := by positivity
-  obtain ⟨r, hr, hrδ, ho, ⟨q⟩⟩ :=
-    exists_stabilizerBall_orbitHomeomorph G (Torus basis) A.isometry_smul x hhalf
+  obtain ⟨s, hs, hsep⟩ := exists_radius_of_orbit_separation G (Torus basis) x
+  let r := min (δ / 2) (s / 2)
+  have hr : 0 < r := lt_min (by positivity) (by positivity)
+  have hrδ : r ≤ δ / 2 := min_le_left _ _
+  have hrs : r ≤ s / 2 := min_le_right _ _
+  have hsep' (g : G) (hg : g • x ≠ x) : 4 * r ≤ dist (g • x) x := by linarith [hsep g hg]
   let H := MulAction.stabilizer G x
   let U := A.planeStabilizerBall x r
   let V := stabilizerBall G (Torus basis) A.isometry_smul x r
@@ -126,13 +150,28 @@ theorem exists_local_stabilizer_quotient_homeomorph [Finite G] (x : Torus basis)
       _ = (A.linearTorus g.val x + A.translation g.val) + A.linearTorus g.val (u.val : Torus basis) :=
         congrArg (· + A.linearTorus g.val (u.val : Torus basis)) hfix.symm
       _ = _ := by abel
-  have hrel (u v : U) : MulAction.orbitRel H U u v ↔ MulAction.orbitRel H V (p u) (p v) := by
-    simp only [MulAction.orbitRel_apply, MulAction.mem_orbit_iff]
-    constructor
-    · rintro ⟨g, hg⟩
-      exact ⟨g, (he g v).symm.trans (congrArg p hg)⟩
-    · rintro ⟨g, hg⟩
-      exact ⟨g, p.injective ((he g v).trans hg)⟩
-  exact ⟨r, hr, ho, ⟨(Homeomorph.Quotient.congr p.toHomeomorph hrel).trans q⟩⟩
+  let e := orbitIsometryCongr H U (A.isometry_planeStabilizerBall_smul x r)
+    (isometry_stabilizerBall_smul G (Torus basis) A.isometry_smul x r) p he
+  let q := stabilizerBall_orbitIsometry G (Torus basis) A.isometry_smul x hsep'
+  let _ := orbitQuotientMetric H U (A.isometry_planeStabilizerBall_smul x r)
+  let _ := orbitQuotientMetric H V (isometry_stabilizerBall_smul G (Torus basis) A.isometry_smul x r)
+  exact ⟨r, hr, ⟨e.trans q⟩⟩
+
+/-- A neighborhood in a finite affine torus quotient is homeomorphic to a
+small Euclidean ball modulo the linear action of the point stabilizer. -/
+theorem exists_local_stabilizer_quotient_homeomorph [Finite G] (x : Torus basis) :
+    letI := A.torusMulAction
+    letI := A.stabilizerLinearAction x
+    ∃ r : ℝ, 0 < r ∧ IsOpen (orbitQuotientProjection G (Torus basis) '' ball x r) ∧
+      Nonempty (MulAction.orbitRel.Quotient (MulAction.stabilizer G x)
+        (A.planeStabilizerBall x r) ≃ₜ (orbitQuotientProjection G (Torus basis) '' ball x r)) := by
+  let _ := A.torusMulAction
+  let _ := A.stabilizerLinearAction x
+  let _ := A.orbitMetric
+  obtain ⟨r, hr, ⟨e⟩⟩ := A.exists_local_stabilizer_quotient_isometry x
+  let _ := orbitQuotientMetric (MulAction.stabilizer G x) (A.planeStabilizerBall x r)
+    (A.isometry_planeStabilizerBall_smul x r)
+  have h := image_ball_orbitQuotientProjection G (Torus basis) A.isometry_smul x r
+  refine ⟨r, hr, h ▸ isOpen_ball, ⟨e.toHomeomorph.trans (Homeomorph.setCongr h.symm)⟩⟩
 
 end MinMax.FlatTorus.AffineTorusAction

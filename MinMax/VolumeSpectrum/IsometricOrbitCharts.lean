@@ -54,7 +54,8 @@ def stabilizerBall (hiso : ∀ g : G, Isometry (fun x : X => g • x)) (x : X) (
       _ = dist y x := (hiso g.val).dist_eq y x
       _ < r := hy
 
-private theorem exists_radius_of_orbit_separation [Finite G] (x : X) :
+/-- A sufficiently small ball is separated from translates whose centers differ. -/
+theorem exists_radius_of_orbit_separation [Finite G] (x : X) :
     ∃ r : ℝ, 0 < r ∧ ∀ g : G, g • x ≠ x → 2 * r ≤ dist (g • x) x := by
   let S : Set G := {g | g • x ≠ x}
   rcases S.eq_empty_or_nonempty with h | h
