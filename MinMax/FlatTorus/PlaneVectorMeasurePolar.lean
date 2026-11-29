@@ -86,6 +86,66 @@ theorem abs_vectorMeasureOneFormEval_le (U : VectorMeasure X Plane) [IsFiniteMea
   filter_upwards [hgNorm] with x hx
   exact ((ω x).le_opNorm (g x)).trans (by rw [hx, mul_one]; exact hA x)
 
+/-- A smooth regularization of the unit covector of a planar vector. -/
+noncomputable def regularizedPlaneCovector (ε : ℝ) (v : Plane) : Plane →L[ℝ] ℝ :=
+  (Real.sqrt (ε + ‖v‖ ^ 2))⁻¹ • innerSL ℝ v
+
+theorem contDiff_regularizedPlaneCovector {ε : ℝ} (hε : 0 < ε) :
+    ContDiff ℝ 1 (regularizedPlaneCovector ε) := by
+  have hPos (x : Plane) : 0 < ε + ‖x‖ ^ 2 := add_pos_of_pos_of_nonneg hε (sq_nonneg _)
+  have hDen : ContDiff ℝ 1 (fun x : Plane => Real.sqrt (ε + ‖x‖ ^ 2)) :=
+    (contDiff_const.add (contDiff_id.norm_sq (𝕜 := ℝ))).sqrt fun x => (hPos x).ne'
+  exact (hDen.inv fun x => (Real.sqrt_pos.2 (hPos x)).ne').smul (innerSL ℝ).contDiff
+
+theorem norm_regularizedPlaneCovector_le_one {ε : ℝ} (hε : 0 < ε) (v : Plane) :
+    ‖regularizedPlaneCovector ε v‖ ≤ 1 := by
+  have hDen : 0 < Real.sqrt (ε + ‖v‖ ^ 2) :=
+    Real.sqrt_pos.2 (add_pos_of_pos_of_nonneg hε (sq_nonneg _))
+  rw [regularizedPlaneCovector, norm_smul, innerSL_apply_norm, Real.norm_eq_abs, abs_inv, abs_of_pos hDen,
+    inv_mul_eq_div]
+  exact (div_le_one hDen).2 (Real.le_sqrt_of_sq_le (le_add_of_nonneg_left hε.le))
+
+/-- Approximation of the polar density almost everywhere gives norm-one
+test actions converging to the total variation. -/
+theorem tendsto_oneFormEval_regularizedPlaneCovector (U : VectorMeasure X Plane)
+    [IsFiniteMeasure U.variation] {g : X → Plane} (hg : Measurable g) (hgI : Integrable g U.variation)
+    (hU : U.variation.withDensityᵥ g = U) (hgn : ∀ᵐ x ∂U.variation, ‖g x‖ = 1)
+    {f : ℕ → X → Plane} (hf : ∀ n, Measurable (f n))
+    (hF : ∀ᵐ x ∂U.variation, Tendsto (fun n => f n x) atTop (𝓝 (g x))) :
+    Tendsto (fun n : ℕ => vectorMeasureOneFormEval U (fun x => regularizedPlaneCovector (1 / ((n : ℝ) + 1)) (f n x)))
+      atTop (𝓝 (U.variation.real univ)) := by
+  let ε (n : ℕ) : ℝ := 1 / ((n : ℝ) + 1)
+  have hε (n : ℕ) : 0 < ε n := by dsimp [ε]; positivity
+  have hεlim : Tendsto ε atTop (𝓝 0) := tendsto_one_div_add_atTop_nhds_zero_nat
+  let ω (n : ℕ) (x : X) := regularizedPlaneCovector (ε n) (f n x)
+  have hω (n : ℕ) : Measurable (ω n) := (contDiff_regularizedPlaneCovector (hε n)).continuous.measurable.comp (hf n)
+  have hω₁ (n : ℕ) (x : X) : ‖ω n x‖ ≤ 1 := norm_regularizedPlaneCovector_le_one (hε n) _
+  have hPoint : ∀ᵐ x ∂U.variation, Tendsto (fun n => ω n x (g x)) atTop (𝓝 1) := by
+    filter_upwards [hF, hgn] with x hx hnx
+    have hNorm : Tendsto (fun n => ‖f n x‖ ^ 2) atTop (𝓝 1) := by
+      simpa only [hnx, one_pow] using hx.norm.pow 2
+    have hAdd : Tendsto (fun n => ε n + ‖f n x‖ ^ 2) atTop (𝓝 1) := by
+      simpa only [zero_add] using hεlim.add hNorm
+    have hDen : Tendsto (fun n => Real.sqrt (ε n + ‖f n x‖ ^ 2)) atTop (𝓝 1) := by
+      simpa only [Function.comp_def, Real.sqrt_one] using (Real.continuous_sqrt.tendsto (1 : ℝ)).comp hAdd
+    have hInner : Tendsto (fun n => inner ℝ (f n x) (g x)) atTop (𝓝 1) := by
+      have hc : Tendsto (fun _ : ℕ => g x) atTop (𝓝 (g x)) := tendsto_const_nhds
+      simpa only [real_inner_self_eq_norm_sq, hnx, one_pow] using hx.inner (𝕜 := ℝ) hc
+    change Tendsto (fun n => (Real.sqrt (ε n + ‖f n x‖ ^ 2))⁻¹ * inner ℝ (f n x) (g x)) atTop (𝓝 1)
+    simpa only [inv_one, one_mul] using (hDen.inv₀ one_ne_zero).mul hInner
+  have hMeas (n : ℕ) : AEStronglyMeasurable (fun x => ω n x (g x)) U.variation :=
+    (continuous_fst.clm_apply continuous_snd).comp_aestronglyMeasurable
+      ((hω n).aestronglyMeasurable.prodMk hg.aestronglyMeasurable)
+  have hDom (n : ℕ) : ∀ᵐ x ∂U.variation, ‖ω n x (g x)‖ ≤ (1 : ℝ) := by
+    filter_upwards [hgn] with x hx
+    exact ((ω n x).le_opNorm (g x)).trans (by rw [hx, mul_one]; exact hω₁ n x)
+  have hlim := tendsto_integral_of_dominated_convergence (μ := U.variation) (fun _ => (1 : ℝ))
+    hMeas (integrable_const _) hDom hPoint
+  have hValue (n : ℕ) : vectorMeasureOneFormEval U (ω n) = ∫ x, ω n x (g x) ∂U.variation :=
+    vectorMeasureOneFormEval_eq_integral_of_density hg hgI hU (hω n) (hω₁ n)
+  change Tendsto (fun n => vectorMeasureOneFormEval U (ω n)) atTop (𝓝 (U.variation.real univ))
+  simpa only [hValue, integral_const, smul_eq_mul, mul_one] using hlim
+
 set_option maxHeartbeats 750000 in
 /-- Bounded compactly supported smooth forms determine the variation of a
 finite plane-valued measure on the plane. -/
@@ -108,49 +168,16 @@ theorem planeVectorMeasure_variation_le_of_smooth_tests (U : VectorMeasure Plane
     rwa [hEq, hxG] at hx
   let ε (n : ℕ) : ℝ := 1 / ((n : ℝ) + 1)
   have hε (n : ℕ) : 0 < ε n := by dsimp [ε]; positivity
-  have hεlim : Tendsto ε atTop (𝓝 0) := tendsto_one_div_add_atTop_nhds_zero_nat
-  let flat : Plane →L[ℝ] Plane →L[ℝ] ℝ := innerSL ℝ
-  let den (n : ℕ) (x : Plane) := Real.sqrt (ε n + ‖f (k n) x‖ ^ 2)
-  let ω (n : ℕ) (x : Plane) := (den n x)⁻¹ • flat (f (k n) x)
-  have hDenPos (n : ℕ) (x : Plane) : 0 < den n x :=
-    Real.sqrt_pos.2 (add_pos_of_pos_of_nonneg (hε n) (sq_nonneg _))
-  have hω (n : ℕ) : ContDiff ℝ 1 (ω n) := by
-    have hf₁ : ContDiff ℝ 1 (f (k n)) := (hfd _).of_le (by simp)
-    have hDen : ContDiff ℝ 1 (den n) := (contDiff_const.add (hf₁.norm_sq (𝕜 := ℝ))).sqrt fun x =>
-      (add_pos_of_pos_of_nonneg (hε n) (sq_nonneg _)).ne'
-    exact (hDen.inv fun x => (hDenPos n x).ne').smul (flat.contDiff.comp hf₁)
+  let ω (n : ℕ) (x : Plane) := regularizedPlaneCovector (ε n) (f (k n) x)
+  have hω (n : ℕ) : ContDiff ℝ 1 (ω n) := (contDiff_regularizedPlaneCovector (hε n)).comp
+    ((hfd _).of_le (by simp))
   have hωS (n : ℕ) : HasCompactSupport (ω n) :=
-    (hfc (k n)).comp_left (g := fun y => (Real.sqrt (ε n + ‖y‖ ^ 2))⁻¹ • flat y) (by simp)
-  have hω₁ (n : ℕ) (x : Plane) : ‖ω n x‖ ≤ 1 := by
-    change ‖(den n x)⁻¹ • innerSL ℝ (f (k n) x)‖ ≤ 1
-    rw [norm_smul, innerSL_apply_norm, Real.norm_eq_abs, abs_inv, abs_of_pos (hDenPos n x), inv_mul_eq_div]
-    exact (div_le_one (hDenPos n x)).2 (Real.le_sqrt_of_sq_le (le_add_of_nonneg_left (hε n).le))
-  have hPoint : ∀ᵐ x ∂ν, Tendsto (fun n => ω n x (g x)) atTop (𝓝 1) := by
-    filter_upwards [hF, hgn] with x hx hnx
-    have hNorm : Tendsto (fun n => ‖f (k n) x‖ ^ 2) atTop (𝓝 1) := by
-      simpa only [hnx, one_pow] using (hx.norm.pow 2)
-    have hAdd : Tendsto (fun n => ε n + ‖f (k n) x‖ ^ 2) atTop (𝓝 1) := by
-      simpa only [zero_add] using hεlim.add hNorm
-    have hDen : Tendsto (fun n => den n x) atTop (𝓝 1) := by
-      simpa only [den, Function.comp_def, Real.sqrt_one] using (Real.continuous_sqrt.tendsto (1 : ℝ)).comp hAdd
-    have hInner : Tendsto (fun n => inner ℝ (f (k n) x) (g x)) atTop (𝓝 1) := by
-      have hc : Tendsto (fun _ : ℕ => g x) atTop (𝓝 (g x)) := tendsto_const_nhds
-      simpa only [real_inner_self_eq_norm_sq, hnx, one_pow] using hx.inner (𝕜 := ℝ) hc
-    change Tendsto (fun n => (den n x)⁻¹ * inner ℝ (f (k n) x) (g x)) atTop (𝓝 1)
-    simpa only [inv_one, one_mul] using (hDen.inv₀ one_ne_zero).mul hInner
-  have hMeas (n : ℕ) : AEStronglyMeasurable (fun x => ω n x (g x)) ν :=
-    (continuous_fst.clm_apply continuous_snd).comp_aestronglyMeasurable
-      ((hω n).continuous.aestronglyMeasurable.prodMk hg.aestronglyMeasurable)
-  have hDom (n : ℕ) : ∀ᵐ x ∂ν, ‖ω n x (g x)‖ ≤ (1 : ℝ) := by
-    filter_upwards [hgn] with x hx
-    exact ((ω n x).le_opNorm (g x)).trans (by rw [hx, mul_one]; exact hω₁ n x)
-  have hlim := tendsto_integral_of_dominated_convergence (μ := ν) (fun _ => (1 : ℝ))
-    hMeas (integrable_const _) hDom hPoint
-  have hValue (n : ℕ) : vectorMeasureOneFormEval U (ω n) = ∫ x, ω n x (g x) ∂ν :=
-    vectorMeasureOneFormEval_eq_integral_of_density hg hgI hU (hω n).continuous.measurable (hω₁ n)
-  have hlim' : Tendsto (fun n => vectorMeasureOneFormEval U (ω n)) atTop (𝓝 (U.variation.real univ)) := by
-    simpa only [hValue, integral_const, smul_eq_mul, mul_one] using hlim
-  exact le_of_tendsto hlim' (Eventually.of_forall fun n =>
+    (hfc (k n)).comp_left (g := regularizedPlaneCovector (ε n)) (by simp [regularizedPlaneCovector])
+  have hω₁ (n : ℕ) (x : Plane) : ‖ω n x‖ ≤ 1 := norm_regularizedPlaneCovector_le_one (hε n) _
+  have hlim : Tendsto (fun n => vectorMeasureOneFormEval U (ω n)) atTop (𝓝 (U.variation.real univ)) :=
+    tendsto_oneFormEval_regularizedPlaneCovector U hg hgI hU hgn
+      (fun n => (hfd (k n)).continuous.measurable) hF
+  exact le_of_tendsto hlim (Eventually.of_forall fun n =>
     (le_abs_self _).trans (hB (ω n) (hω n) (hωS n) (hω₁ n)))
 
 /-- Compactly supported smooth one-forms separate finite vector measures on the plane. -/
