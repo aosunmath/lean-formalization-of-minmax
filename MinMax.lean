@@ -73,6 +73,7 @@ import MinMax.FlatTorus.AffineInvariantBoundary
 import MinMax.FlatTorus.AffineMirrorTest
 import MinMax.FlatTorus.AffineBoundarySingularSets
 import MinMax.FlatTorus.QuotientBoundaryMeasure
+import MinMax.FlatTorus.QuotientBoundaryCarrier
 import MinMax.FlatTorus.QuotientBoundaryConcentration
 import MinMax.FlatTorus.QuotientDensityLiftObstruction
 import MinMax.FlatTorus.TorusDensityMassDistance
