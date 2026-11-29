@@ -18,9 +18,10 @@ open Filter MeasureTheory Real Set
 open scoped ENNReal Interval NNReal
 
 set_option maxHeartbeats 650000 in
-/-- Bounded smooth tests detect the full mass of a real planar density. -/
-theorem norm_planarDensity_le_of_smooth_tests (U : Lp ℝ 1 (volume : Measure Plane)) {B : ℝ}
-    (hB : ∀ φ : Plane → ℝ, ContDiff ℝ 1 φ → (∀ x, |φ x| ≤ 1) →
+/-- Bounded compactly supported smooth tests detect the full mass of a
+real planar density. -/
+theorem norm_planarDensity_le_of_compact_smooth_tests (U : Lp ℝ 1 (volume : Measure Plane)) {B : ℝ}
+    (hB : ∀ φ : Plane → ℝ, ContDiff ℝ 1 φ → HasCompactSupport φ → (∀ x, |φ x| ≤ 1) →
       |∫ x, U x * φ x| ≤ B) : ‖U‖ ≤ B := by
   let V : Measure Plane := volume
   let ρ (x : Plane) := ‖U x‖ₑ
@@ -59,7 +60,7 @@ theorem norm_planarDensity_le_of_smooth_tests (U : Lp ℝ 1 (volume : Measure Pl
   intro δ hδ
   have hπ : 0 < π / 2 := by positivity
   have hε : 0 < δ / (π / 2) := div_pos hδ hπ
-  obtain ⟨G, ⟨g, hg, _, hgc⟩, hdist⟩ :=
+  obtain ⟨G, ⟨g, hg, hgS, hgc⟩, hdist⟩ :=
     (Lp.dense_hasCompactSupport_contDiff (E := Plane) (F := ℝ) (μ := μ) (p := 1) (by simp)).exists_dist_lt Q hε
   have herr : (∫ x, |q x - g x| ∂μ) < δ / (π / 2) := by
     have hcoe : (⇑(Q - G) : Plane → ℝ) =ᵐ[μ] fun x => q x - g x :=
@@ -74,6 +75,7 @@ theorem norm_planarDensity_le_of_smooth_tests (U : Lp ℝ 1 (volume : Measure Pl
   let φ (x : Plane) := sin ((π / 2) * g x)
   have hg₁ : ContDiff ℝ 1 g := hgc.of_le (by simp)
   have hφ : ContDiff ℝ 1 φ := contDiff_sin.comp (contDiff_const.mul hg₁)
+  have hφS : HasCompactSupport φ := hgS.comp_left (g := fun t => sin ((π / 2) * t)) (by simp)
   have hφ₁ (x : Plane) : |φ x| ≤ 1 := abs_sin_le_one _
   have hφerr (x : Plane) : |q x - φ x| ≤ (π / 2) * |q x - g x| := by
     calc
@@ -112,8 +114,14 @@ theorem norm_planarDensity_le_of_smooth_tests (U : Lp ℝ 1 (volume : Measure Pl
     have h := norm_integral_le_integral_norm (μ := V) (fun x => U x * (q x - φ x))
     simp only [Real.norm_eq_abs] at h
     exact (le_abs_self _).trans (h.trans hnorm)
-  have htest := (le_abs_self (∫ x, U x * φ x)).trans (hB φ hφ hφ₁)
+  have htest := (le_abs_self (∫ x, U x * φ x)).trans (hB φ hφ hφS hφ₁)
   linarith
+
+/-- Bounded smooth tests detect the full mass of a real planar density. -/
+theorem norm_planarDensity_le_of_smooth_tests (U : Lp ℝ 1 (volume : Measure Plane)) {B : ℝ}
+    (hB : ∀ φ : Plane → ℝ, ContDiff ℝ 1 φ → (∀ x, |φ x| ≤ 1) →
+      |∫ x, U x * φ x| ≤ B) : ‖U‖ ≤ B :=
+  norm_planarDensity_le_of_compact_smooth_tests U fun φ hφ _ hφ₁ => hB φ hφ hφ₁
 
 /-- The mass of any integrable planar density with a Lipschitz loop as
 distributional boundary satisfies the sharp squared Lipschitz bound. -/

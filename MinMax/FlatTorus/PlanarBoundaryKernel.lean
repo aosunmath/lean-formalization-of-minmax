@@ -36,12 +36,13 @@ theorem hasCompactSupport_planarExteriorDerivativeCoefficient {ω : Plane → Pl
       (g := fun D : Plane →L[ℝ] ℝ => D (coordinateVector j)) rfl
   exact (hs 0 1).sub (hs 1 0)
 
-private theorem integral_mul_translate_plane_eq {μ : Measure Plane} {u : Plane → ℝ}
-    (hu : Integrable u μ)
-    (hzero : ∀ ψ : Plane → ℝ, ContDiff ℝ 1 ψ → HasCompactSupport ψ → ∀ v : Plane,
-      ∫ x, u x * fderiv ℝ ψ x v ∂μ = 0)
-    (ψ : Plane → ℝ) (hψ : ContDiff ℝ 1 ψ) (hsupp : HasCompactSupport ψ) (v : Plane) :
-    ∀ t : ℝ, (∫ x, u x * ψ (x + t • v) ∂μ) = ∫ x, u x * ψ x ∂μ := by
+/-- Differentiating the integral against a translated compact test gives
+the integral against its translated directional derivative. -/
+theorem hasDerivAt_integral_mul_translate_plane {μ : Measure Plane} {u : Plane → ℝ}
+    (hu : Integrable u μ) (ψ : Plane → ℝ) (hψ : ContDiff ℝ 1 ψ) (hsupp : HasCompactSupport ψ)
+    (v : Plane) (t : ℝ) :
+    HasDerivAt (fun s => ∫ x, u x * ψ (x + s • v) ∂μ)
+      (∫ x, u x * fderiv ℝ ψ (x + t • v) v ∂μ) t := by
   let d (x : Plane) := fderiv ℝ ψ x v
   have hd : Continuous d := (hψ.continuous_fderiv one_ne_zero).clm_apply continuous_const
   obtain ⟨A, hA⟩ := hsupp.exists_bound_of_continuous hψ.continuous
@@ -53,26 +54,35 @@ private theorem integral_mul_translate_plane_eq {μ : Measure Plane} {u : Plane 
     (Eventually.of_forall fun x => hA (x + t • v))
   have hD (t : ℝ) : AEStronglyMeasurable (D t) μ := hu.aestronglyMeasurable.mul
     (hd.comp (continuous_id.add continuous_const)).aestronglyMeasurable
-  have hDzero (t : ℝ) : ∫ x, D t x ∂μ = 0 := by
-    have h := hzero (fun x => ψ (x + t • v)) (hψ.comp (contDiff_id.add contDiff_const))
-      (hsupp.comp_homeomorph (Homeomorph.addRight (t • v))) v
-    simpa only [fderiv_comp_add_right, D, d] using h
   have hpoint (x : Plane) (t : ℝ) : HasDerivAt (fun s => F s x) (D t x) t := by
     have hline : HasDerivAt (fun s : ℝ => x + s • v) v t := by
       simpa only [id_eq, one_smul] using ((hasDerivAt_id t).smul_const v).const_add x
     have h := ((hψ.differentiable one_ne_zero (x + t • v)).hasFDerivAt.comp_hasDerivAt t hline).const_mul (u x)
     simpa only [F, D, d, Function.comp_apply] using h
+  refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le (F := F) (F' := D)
+    (s := univ) univ_mem (Eventually.of_forall fun s => (hF s).aestronglyMeasurable) (hF t) (hD t)
+    (bound := fun x => ‖u x‖ * B) ?_ (hu.norm.mul_const _) ?_).2
+  · filter_upwards with x
+    intro s _
+    change ‖u x * d (x + s • v)‖ ≤ _
+    rw [norm_mul]
+    exact mul_le_mul_of_nonneg_left (hB _) (norm_nonneg _)
+  · exact Eventually.of_forall fun x s _ => hpoint x s
+
+private theorem integral_mul_translate_plane_eq {μ : Measure Plane} {u : Plane → ℝ}
+    (hu : Integrable u μ)
+    (hzero : ∀ ψ : Plane → ℝ, ContDiff ℝ 1 ψ → HasCompactSupport ψ → ∀ v : Plane,
+      ∫ x, u x * fderiv ℝ ψ x v ∂μ = 0)
+    (ψ : Plane → ℝ) (hψ : ContDiff ℝ 1 ψ) (hsupp : HasCompactSupport ψ) (v : Plane) :
+    ∀ t : ℝ, (∫ x, u x * ψ (x + t • v) ∂μ) = ∫ x, u x * ψ x ∂μ := by
+  let F (t : ℝ) (x : Plane) := u x * ψ (x + t • v)
   have hInt (t : ℝ) : HasDerivAt (fun s => ∫ x, F s x ∂μ) 0 t := by
-    rw [← hDzero t]
-    refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le (F := F) (F' := D)
-      (s := univ) univ_mem (Eventually.of_forall fun s => (hF s).aestronglyMeasurable) (hF t) (hD t)
-      (bound := fun x => ‖u x‖ * B) ?_ (hu.norm.mul_const _) ?_).2
-    · filter_upwards with x
-      intro s _
-      change ‖u x * d (x + s • v)‖ ≤ _
-      rw [norm_mul]
-      exact mul_le_mul_of_nonneg_left (hB _) (norm_nonneg _)
-    · exact Eventually.of_forall fun x s _ => hpoint x s
+    have hDzero : (∫ x, u x * fderiv ℝ ψ (x + t • v) v ∂μ) = 0 := by
+      simpa only [fderiv_comp_add_right] using
+        hzero (fun x => ψ (x + t • v)) (hψ.comp (contDiff_id.add contDiff_const))
+          (hsupp.comp_homeomorph (Homeomorph.addRight (t • v))) v
+    rw [← hDzero]
+    exact hasDerivAt_integral_mul_translate_plane hu ψ hψ hsupp v t
   intro t
   have hconst := is_const_of_deriv_eq_zero (fun t => (hInt t).differentiableAt)
     (fun t => (hInt t).deriv) t 0
