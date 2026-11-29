@@ -244,7 +244,7 @@ theorem variation_loopMeasure_univ (D : SupportedLoopFamily H) (j : D.Index) :
   variation_torusPathVectorMeasure_univ_eq_length_of_injOn (D.initialLift j) (D.loop j) (D.initialLift_coe j)
     (D.lipschitz j) (D.simple j)
 
-private theorem variation_loopMeasure_lt_top (D : SupportedLoopFamily H) (j : D.Index) :
+theorem variation_loopMeasure_lt_top (D : SupportedLoopFamily H) (j : D.Index) :
     (D.loopMeasure j).variation univ < ∞ := by
   have hF := lipschitzWith_liftTorusPath basis (D.initialLift j) (D.loop j) (D.initialLift_coe j) (D.lipschitz j)
   rw [D.variation_loopMeasure_univ, ← eVariationOn_liftTorusPath basis (D.initialLift j) (D.loop j) (D.initialLift_coe j),
