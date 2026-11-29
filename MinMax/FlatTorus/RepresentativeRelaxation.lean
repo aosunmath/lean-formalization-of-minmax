@@ -21,11 +21,11 @@ variable {C : Type*} [AddCommGroup C]
 /-- The convex-hull conclusion of the relaxation argument. The input
 decomposition gives the sum of the loop homologies and permits reversing
 each loop in the corresponding representative. -/
-theorem scaledHomology_mem_convexHull_of_reversible_loop_decomposition
+theorem scaledHomology_mem_convexHull_of_indexed_reversible_loop_decomposition
     (H : C →+ Plane) (R : Set C) (hR : R.Nonempty)
     (hFinite : ((fun U : C => (2 : ℝ)⁻¹ • H U) '' R).Finite)
     (T : C) {n : ℕ} (hn : 0 < n)
-    (hDecomp : ∀ U ∈ R, ∃ loops : ℕ → C,
+    (hDecomp : ∀ U ∈ R, ∃ (ι : Type) (loops : ι → C),
       HasSum (fun j => H (loops j)) (n • H U - H T) ∧
         ∀ j, U - (2 : ℕ) • loops j ∈ R) :
     (2 * (n : ℝ))⁻¹ • H T ∈ convexHull ℝ ((fun U => (2 : ℝ)⁻¹ • H U) '' R) := by
@@ -37,8 +37,8 @@ theorem scaledHomology_mem_convexHull_of_reversible_loop_decomposition
   have hSep' (y : Plane) (hy : y ∈ S) : f y < a := hSep y (subset_convexHull ℝ S hy)
   have ha' : a < f x := ha
   obtain ⟨_, ⟨U, hU, rfl⟩, hmax⟩ := Set.exists_max_image S f hFinite (hR.image _)
-  obtain ⟨loops, hSum, hflip⟩ := hDecomp U hU
-  have hLoop (j : ℕ) : 0 ≤ f (H (loops j)) := by
+  obtain ⟨ι, loops, hSum, hflip⟩ := hDecomp U hU
+  have hLoop (j : ι) : 0 ≤ f (H (loops j)) := by
     have hj := hmax ((2 : ℝ)⁻¹ • H (U - (2 : ℕ) • loops j)) (mem_image_of_mem _ (hflip j))
     simp only [map_smul, map_sub, map_nsmul, smul_eq_mul, nsmul_eq_mul, Nat.cast_ofNat] at hj
     linarith
@@ -55,6 +55,18 @@ theorem scaledHomology_mem_convexHull_of_reversible_loop_decomposition
       _ = _ := by field_simp
   have hb := hSep' ((2 : ℝ)⁻¹ • H U) (mem_image_of_mem _ hU)
   linarith
+
+/-- The indexed relaxation argument for a sequence of reversible loops. -/
+theorem scaledHomology_mem_convexHull_of_reversible_loop_decomposition
+    (H : C →+ Plane) (R : Set C) (hR : R.Nonempty)
+    (hFinite : ((fun U : C => (2 : ℝ)⁻¹ • H U) '' R).Finite)
+    (T : C) {n : ℕ} (hn : 0 < n)
+    (hDecomp : ∀ U ∈ R, ∃ loops : ℕ → C,
+      HasSum (fun j => H (loops j)) (n • H U - H T) ∧
+        ∀ j, U - (2 : ℕ) • loops j ∈ R) :
+    (2 * (n : ℝ))⁻¹ • H T ∈ convexHull ℝ ((fun U => (2 : ℝ)⁻¹ • H U) '' R) :=
+  scaledHomology_mem_convexHull_of_indexed_reversible_loop_decomposition H R hR hFinite T hn
+    (fun U hU => ⟨ℕ, hDecomp U hU⟩)
 
 /-- If all representative homology classes vanish, so does the homology
 of any cycle for which the relaxation conclusion holds. -/
