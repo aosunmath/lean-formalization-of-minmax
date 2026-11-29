@@ -51,6 +51,7 @@ import MinMax.FlatTorus.PlanarRelativeBoundaryLift
 import MinMax.FlatTorus.PlanarMirrorCutoff
 import MinMax.FlatTorus.PlanarPuncturePerimeter
 import MinMax.FlatTorus.PlanarBoundaryLocalization
+import MinMax.FlatTorus.ContinuousGraphBoundary
 import MinMax.FlatTorus.PlanarJordanCrossing
 import MinMax.FlatTorus.PlanarJordanFilling
 import MinMax.FlatTorus.AffineCanonicalFilling

@@ -839,6 +839,112 @@ theorem centeredCornerOrbits_ne :
   · have he := congrArg (fun p : CenteredMirrorSquare => p.1.val) h
     norm_num [centeredSquareHalfTurn, reverseHalfInterval] at he
 
+/-- The two centered-torus classes represented by the two opposite-corner pairs. -/
+def centeredCornerClassA : CenteredCirclePair :=
+  Quotient.mk'' ((0, 0) : UnitAddCircle × UnitAddCircle)
+
+def centeredCornerClassB : CenteredCirclePair :=
+  Quotient.mk'' ((0, ((1 / 2 : ℝ) : UnitAddCircle)) :
+    UnitAddCircle × UnitAddCircle)
+
+/-- Every rectangular corner represents one of the two centered corner classes. -/
+theorem centeredCorner_classification {p : UnitAddCircle × UnitAddCircle}
+    (hp : IsRectangularCorner p) :
+    (Quotient.mk'' p : CenteredCirclePair) = centeredCornerClassA ∨
+      (Quotient.mk'' p : CenteredCirclePair) = centeredCornerClassB := by
+  rcases (isRectangularCorner_iff_four_points p).mp hp with h | h | h | h
+  · exact Or.inl (congrArg Quotient.mk'' h)
+  · exact Or.inr (congrArg Quotient.mk'' h)
+  · right
+    rw [h]
+    apply Quotient.sound
+    right
+    apply Prod.ext
+    · change ((1 / 2 : ℝ) : UnitAddCircle) =
+        0 + ((1 / 2 : ℝ) : UnitAddCircle)
+      rw [zero_add]
+    · change 0 = ((1 / 2 : ℝ) : UnitAddCircle) + ((1 / 2 : ℝ) : UnitAddCircle)
+      rw [unitAddCircle_half_add_half]
+  · left
+    rw [h]
+    apply Quotient.sound
+    right
+    apply Prod.ext <;>
+      change ((1 / 2 : ℝ) : UnitAddCircle) =
+        0 + ((1 / 2 : ℝ) : UnitAddCircle) <;> rw [zero_add]
+
+/-- The two exhaustive centered corner classes are distinct. -/
+theorem centeredCornerClassA_ne_centeredCornerClassB :
+    centeredCornerClassA ≠ centeredCornerClassB := by
+  intro h
+  change Quotient.mk'' ((0, 0) : UnitAddCircle × UnitAddCircle) =
+    Quotient.mk'' ((0, ((1 / 2 : ℝ) : UnitAddCircle)) :
+      UnitAddCircle × UnitAddCircle) at h
+  rcases Quotient.exact h with h | h
+  · apply centeredHalfPeriod_ne_zero
+    exact (congrArg Prod.snd h).symm
+  · apply centeredHalfPeriod_ne_zero
+    simpa [centeredDiagonalShift] using (congrArg Prod.fst h).symm
+
+/-- All four quarter-period cone lifts form one orbit on the centered torus. -/
+theorem centeredConeLifts_one_orbit {p q : UnitAddCircle × UnitAddCircle}
+    (hp : IsCenteredConeLift p) (hq : IsCenteredConeLift q) :
+    MulAction.orbitRel RectangularReflectionGroup CenteredCirclePair
+      (Quotient.mk'' p) (Quotient.mk'' q) := by
+  apply (centeredDoubleReflectionFold_eq_iff _ _).mp
+  change centeredSquareDiskFold (rectangularDoubleReflectionFold p) =
+    centeredSquareDiskFold (rectangularDoubleReflectionFold q)
+  apply congrArg centeredSquareDiskFold
+  apply Prod.ext <;> apply Subtype.ext
+  · exact (isCenteredConeLift_norm p hp).1.trans (isCenteredConeLift_norm q hq).1.symm
+  · exact (isCenteredConeLift_norm p hp).2.trans (isCenteredConeLift_norm q hq).2.symm
+
+private theorem centeredSquareGauge_center_eq_one_iff (p : CenteredMirrorSquare) :
+    centeredSquareGauge (centeredSquareComplex p) = 1 ↔
+      p.1.val = 0 ∨ p.1.val = 1 / 2 ∨ p.2.val = 0 ∨ p.2.val = 1 / 2 := by
+  have hCoord (t : RectangularMirrorInterval) :
+      |4 * t.val - 1| = 1 ↔ t.val = 0 ∨ t.val = 1 / 2 := by
+    have he (x : ℝ) : |x| = 1 ↔ x = -1 ∨ x = 1 := by
+      rw [← abs_one (α := ℝ), abs_eq_abs, abs_one, or_comm]
+    rw [he]
+    constructor <;> rintro (h | h)
+    · exact Or.inl (by linarith)
+    · exact Or.inr (by linarith)
+    · left; linarith
+    · right; linarith
+  have hre : |(centeredSquareComplex p).re| ≤ 1 :=
+    (le_max_left _ _).trans (centeredSquareGauge_center_le_one p)
+  have him : |(centeredSquareComplex p).im| ≤ 1 :=
+    (le_max_right _ _).trans (centeredSquareGauge_center_le_one p)
+  rw [centeredSquareGauge]
+  have hMax : max |(centeredSquareComplex p).re| |(centeredSquareComplex p).im| = 1 ↔
+      |(centeredSquareComplex p).re| = 1 ∨ |(centeredSquareComplex p).im| = 1 := by
+    constructor
+    · intro h
+      rcases le_total |(centeredSquareComplex p).re| |(centeredSquareComplex p).im| with hle | hle
+      · exact Or.inr ((max_eq_right hle).symm.trans h)
+      · exact Or.inl ((max_eq_left hle).symm.trans h)
+    · rintro (h | h)
+      · exact (max_eq_left (h.symm ▸ him)).trans h
+      · exact (max_eq_right (h.symm ▸ hre)).trans h
+  rw [hMax, centeredSquareComplex_re, centeredSquareComplex_im, hCoord, hCoord]
+  tauto
+
+/-- The mirror locus is exactly the preimage of the boundary circle under the disk fold. -/
+theorem norm_centeredDoubleReflectionFold_eq_one_iff
+    (p : UnitAddCircle × UnitAddCircle) :
+    ‖(centeredDoubleReflectionFold (Quotient.mk'' p)).val‖ = 1 ↔
+      (‖p.1‖ = 0 ∨ ‖p.1‖ = 1 / 2) ∨
+      (‖p.2‖ = 0 ∨ ‖p.2‖ = 1 / 2) := by
+  change ‖(centeredSquareDiskFold (rectangularDoubleReflectionFold p)).val‖ = 1 ↔ _
+  rw [show ‖(centeredSquareDiskFold (rectangularDoubleReflectionFold p)).val‖ =
+      centeredSquareGauge (centeredSquareComplex (rectangularDoubleReflectionFold p)) by
+    rw [centeredSquareDiskFold, norm_complexRadialSquare,
+      norm_centeredSquareRadialNormalize],
+    centeredSquareGauge_center_eq_one_iff]
+  change (‖p.1‖ = 0 ∨ ‖p.1‖ = 1 / 2 ∨ ‖p.2‖ = 0 ∨ ‖p.2‖ = 1 / 2) ↔ _
+  tauto
+
 /-- The descended four-element reflection action is effective. -/
 theorem centeredReflection_action_effective (g : RectangularReflectionGroup)
     (hg : ∀ x : CenteredCirclePair, g • x = x) : g = 1 := by

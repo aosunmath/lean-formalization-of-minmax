@@ -14,7 +14,8 @@ namespace MinMax.FlatTorus
 
 open Filter MeasureTheory Metric Set Topology
 
-private theorem smoothTransition_deriv_eq_zero_of_outside {t : ℝ} (ht : t ∉ Icc (0 : ℝ) 1) :
+/-- The transition is locally constant outside its transition interval. -/
+theorem smoothTransition_deriv_eq_zero_of_outside {t : ℝ} (ht : t ∉ Icc (0 : ℝ) 1) :
     deriv Real.smoothTransition t = 0 := by
   rcases lt_or_ge t 0 with h | h
   · have he : Real.smoothTransition =ᶠ[𝓝 t] fun _ => (0 : ℝ) := by
