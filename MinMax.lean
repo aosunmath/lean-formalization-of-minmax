@@ -53,6 +53,7 @@ import MinMax.FlatTorus.PlanarPuncturePerimeter
 import MinMax.FlatTorus.PlanarBoundaryLocalization
 import MinMax.FlatTorus.ContinuousGraphBoundary
 import MinMax.FlatTorus.ContinuousGraphVariation
+import MinMax.FlatTorus.PlaneGraphFlux
 import MinMax.FlatTorus.PlanarJordanCrossing
 import MinMax.FlatTorus.PlanarJordanFilling
 import MinMax.FlatTorus.AffineCanonicalFilling
@@ -85,6 +86,7 @@ import MinMax.FlatTorus.TorusLocalPerimeter
 import MinMax.FlatTorus.TorusLocalBoundaryFromPlanar
 import MinMax.FlatTorus.TorusPlanarDensityCharts
 import MinMax.FlatTorus.TorusPerimeterFromCover
+import MinMax.FlatTorus.TorusLocalTestExtension
 import MinMax.FlatTorus.TorusIndicatorPerimeter
 import MinMax.FlatTorus.QuotientPerimeterBounds
 import MinMax.FlatTorus.MirrorPerimeter
@@ -113,6 +115,8 @@ import MinMax.VolumeSpectrum.SimpleArcMeasure
 import MinMax.FlatTorus.TorusLoopCurrent
 import MinMax.FlatTorus.LipschitzPathGraphCover
 import MinMax.FlatTorus.PlanePathGraphCarriers
+import MinMax.FlatTorus.ProjectedDerivativeVariation
+import MinMax.FlatTorus.ProjectedPathGraphMeasure
 import MinMax.FlatTorus.IndicatorBoundaryCarrier
 import MinMax.FlatTorus.LoopMeasureEvaluation
 import MinMax.FlatTorus.CoherentWindingLifts
@@ -179,6 +183,7 @@ import MinMax.FlatTorus.CenteredDoubleReflectionQuotient
 import MinMax.FlatTorus.RectangularReflectionGlideQuotient
 import MinMax.FlatTorus.ReflectionGlideDisk
 import MinMax.FlatTorus.DoubleSquareSphere
+import MinMax.FlatTorus.RectangularDoubleGlideQuotient
 import MinMax.FlatTorus.SquareRotationLattice
 import MinMax.FlatTorus.SphereRotationQuotient
 import MinMax.FlatTorus.TriangularRotationQuotient

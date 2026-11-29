@@ -415,6 +415,33 @@ private noncomputable def doubleSquareQuotientHomeomorphInversion :
 noncomputable def circlePairInversionQuotientHomeomorphSphere : CirclePairInversionQuotient ≃ₜ sphere (0 : ThreeSpace) 1 :=
   doubleSquareQuotientHomeomorphInversion.symm.trans doubleSquareQuotientHomeomorphSphere
 
+/-- The glide `(x,y) ↦ (x+1/2,-y+1/2)` on a pair of period-one circles. -/
+noncomputable def doubleGlideCirclePair (p : UnitAddCircle × UnitAddCircle) :
+    UnitAddCircle × UnitAddCircle :=
+  (p.1 + ((1 / 2 : ℝ) : UnitAddCircle),
+    -p.2 + ((1 / 2 : ℝ) : UnitAddCircle))
+
+theorem doubleGlideCirclePair_neg (p : UnitAddCircle × UnitAddCircle) :
+    doubleGlideCirclePair (-p) = -doubleGlideCirclePair p := by
+  have hHalf : -((1 / 2 : ℝ) : UnitAddCircle) = ((1 / 2 : ℝ) : UnitAddCircle) :=
+    neg_eq_iff_add_eq_zero.mpr unitAddCircle_half_add_half
+  apply Prod.ext
+  · change -p.1 + ((1 / 2 : ℝ) : UnitAddCircle) =
+      -(p.1 + ((1 / 2 : ℝ) : UnitAddCircle))
+    rw [neg_add, hHalf]
+  · simp [doubleGlideCirclePair, add_comm]
+    simpa [div_eq_mul_inv] using hHalf.symm
+
+@[simp] theorem doubleGlideCirclePair_twice (p : UnitAddCircle × UnitAddCircle) :
+    doubleGlideCirclePair (doubleGlideCirclePair p) = p := by
+  have hHalf : -((1 / 2 : ℝ) : UnitAddCircle) = ((1 / 2 : ℝ) : UnitAddCircle) :=
+    neg_eq_iff_add_eq_zero.mpr unitAddCircle_half_add_half
+  apply Prod.ext
+  · change (p.1 + ((1 / 2 : ℝ) : UnitAddCircle)) +
+      ((1 / 2 : ℝ) : UnitAddCircle) = p.1
+    rw [add_assoc, unitAddCircle_half_add_half, add_zero]
+  · simp [doubleGlideCirclePair, add_assoc]
+
 /-- A quarter turn in the two period coordinates. -/
 def quarterTurnCirclePair (p : UnitAddCircle × UnitAddCircle) : UnitAddCircle × UnitAddCircle :=
   (-p.2, p.1)
@@ -478,6 +505,59 @@ theorem circlePairInversionQuotient_quarterTurn (p : UnitAddCircle × UnitAddCir
       rw [hHeight, hSign, neg_mul]
   rw [← hq, ← hQ, ← hR, circlePairSphere_on_doubleSquare, circlePairSphere_on_doubleSquare, hV,
     norm_swapNegThird, swapNegThird_smul]
+
+/-- The rectangular double glide induces the antipodal map on the inversion
+quotient sphere. -/
+theorem circlePairInversionQuotient_doubleGlide (p : UnitAddCircle × UnitAddCircle) :
+    (circlePairInversionQuotientHomeomorphSphere
+      (Quotient.mk'' (doubleGlideCirclePair p))).val =
+      -(circlePairInversionQuotientHomeomorphSphere (Quotient.mk'' p)).val := by
+  obtain ⟨q, hq⟩ := doubleSquareToInversionQuotient_surjective (Quotient.mk'' p)
+  let negSquareCoordinate (u : Icc (-1 : ℝ) 1) : Icc (-1 : ℝ) 1 :=
+    ⟨-u.val, by constructor <;> linarith [u.property.1, u.property.2]⟩
+  let r : UnitSquare × Bool :=
+    ((negSquareCoordinate q.1.1, negSquareCoordinate q.1.2), !q.2)
+  have hHalf : -((1 / 2 : ℝ) : UnitAddCircle) = ((1 / 2 : ℝ) : UnitAddCircle) :=
+    neg_eq_iff_add_eq_zero.mpr unitAddCircle_half_add_half
+  have hCoordinate (u : Icc (-1 : ℝ) 1) :
+      squareCoordinateToCircle (negSquareCoordinate u) =
+        -squareCoordinateToCircle u + ((1 / 2 : ℝ) : UnitAddCircle) := by
+    change (((-u.val + 1) / 4 : ℝ) : UnitAddCircle) =
+      -(((u.val + 1) / 4 : ℝ) : UnitAddCircle) + ((1 / 2 : ℝ) : UnitAddCircle)
+    rw [← AddCircle.coe_neg, ← AddCircle.coe_add]
+    congr 1
+    ring
+  have hRel : doubleSquareCirclePair q = p ∨ doubleSquareCirclePair q = -p :=
+    Quotient.exact hq
+  have hQ :
+      (Quotient.mk'' (doubleGlideCirclePair (doubleSquareCirclePair q)) :
+          CirclePairInversionQuotient) =
+        Quotient.mk'' (doubleGlideCirclePair p) := by
+    apply Quotient.sound
+    rcases hRel with h | h
+    · exact Or.inl (congrArg doubleGlideCirclePair h)
+    · exact Or.inr ((congrArg doubleGlideCirclePair h).trans
+        (doubleGlideCirclePair_neg p))
+  have hR : doubleSquareToInversionQuotient r =
+      (Quotient.mk'' (doubleGlideCirclePair (doubleSquareCirclePair q)) :
+        CirclePairInversionQuotient) := by
+    apply Quotient.sound
+    apply Or.inr
+    apply Prod.ext
+    · change squareCoordinateToCircle (negSquareCoordinate q.1.1) =
+        -(squareCoordinateToCircle q.1.1 + ((1 / 2 : ℝ) : UnitAddCircle))
+      rw [hCoordinate, neg_add, hHalf]
+    · cases h : q.2 <;>
+        simp [r, doubleSquareCirclePair, doubleGlideCirclePair, circleSheet,
+          h, hCoordinate, add_comm] ;
+        simpa [div_eq_mul_inv] using hHalf.symm
+  have hV : doubleSquareVector r = -doubleSquareVector q := by
+    cases h : q.2 <;> ext i <;> fin_cases i <;>
+      simp [r, negSquareCoordinate, doubleSquareVector, squareSheetSign,
+        squareHeight, h]
+  rw [← hq, ← hQ, ← hR, circlePairSphere_on_doubleSquare,
+    circlePairSphere_on_doubleSquare, hV, norm_neg]
+  exact smul_neg _ _
 
 namespace AffineTorusAction
 

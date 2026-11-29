@@ -33,6 +33,75 @@ theorem projectPlanarDensity_coe_eq_of_injOn_support
     have he := hPi hzS hx hEqual
     exact hz (Subtype.ext ((add_right_cancel (he.trans (zero_add x).symm)) : (z : Plane) = 0))
 
+/-- An indicator on an injective sheet periodizes to the indicator of its image. -/
+theorem projectPlanarDensity_indicator_one_of_injOn (S : Set Plane)
+    (hPi : InjOn (fun x : Plane => (x : Torus basis)) S) :
+    projectPlanarDensity basis (S.indicator fun _ => (1 : ℝ)) =
+      ((fun x : Plane => (x : Torus basis)) '' S).indicator fun _ => (1 : ℝ) := by
+  classical
+  let π (x : Plane) := (x : Torus basis)
+  let f := S.indicator fun _ => (1 : ℝ)
+  have hf : support f ⊆ S := support_indicator_subset
+  funext q
+  by_cases h : q ∈ π '' S
+  · obtain ⟨x, hx, rfl⟩ := h
+    rw [indicator_of_mem (mem_image_of_mem π hx), projectPlanarDensity_coe_eq_of_injOn_support f S hf hPi hx]
+    exact indicator_of_mem hx _
+  · obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective q
+    rw [indicator_of_notMem h, projectPlanarDensity_coe]
+    have hz (z : lattice basis) : S.indicator (fun _ => (1 : ℝ)) ((z : Plane) + x) = 0 := by
+      apply indicator_of_notMem
+      intro hm
+      apply h
+      refine ⟨(z : Plane) + x, hm, ?_⟩
+      change (((z : Plane) + x : Plane) : Torus basis) = (x : Torus basis)
+      rw [QuotientAddGroup.mk_add, (QuotientAddGroup.eq_zero_iff _).mpr z.property, zero_add]
+    simp only [hz, tsum_zero]
+
+/-- The torus covering projection carries planar area on an injective
+Borel sheet to flat area restricted to the projected sheet. -/
+theorem map_volume_restrict_torusProjection_of_injOn (S : Set Plane) (hS : MeasurableSet S)
+    (hFinite : (volume : Measure Plane) S ≠ ⊤)
+    (hPi : InjOn (fun x : Plane => (x : Torus basis)) S) :
+    let π := fun x : Plane => (x : Torus basis)
+    (volume.restrict S).map π = (latticeArea basis).restrict (π '' S) := by
+  let π := fun x : Plane => (x : Torus basis)
+  have hM : Measurable π := QuotientAddGroup.continuous_mk.measurable
+  have hArea (E : Set Plane) (hE : MeasurableSet E) (hES : E ⊆ S) :
+      (latticeArea basis) (π '' E) = volume E := by
+    let _ : StandardBorelSpace E := hE.standardBorel
+    let e : E → Torus basis := fun x => π x.val
+    have he : MeasurableEmbedding e := (hM.comp measurable_subtype_coe).measurableEmbedding
+      (fun x y hxy => Subtype.ext (hPi (hES x.property) (hES y.property) hxy))
+    have hm : MeasurableSet (π '' E) := by
+      have hRange : range e = π '' E := by
+        ext y
+        constructor
+        · rintro ⟨x, rfl⟩
+          exact ⟨x.val, x.property, rfl⟩
+        · rintro ⟨x, hx, rfl⟩
+          exact ⟨⟨x, hx⟩, rfl⟩
+      exact hRange ▸ he.measurableSet_range
+    have hFinE := ne_top_of_le_ne_top hFinite (measure_mono hES)
+    let f := E.indicator fun _ => (1 : ℝ)
+    have hf : Integrable f (volume : Measure Plane) :=
+      (integrable_indicator_iff hE).mpr (integrableOn_const hFinE)
+    have h := integral_projectPlanarDensity_mul basis hf (measurable_const.indicator hE)
+      (1 : C(Torus basis, ℝ))
+    simp only [ContinuousMap.one_apply, mul_one, f,
+      projectPlanarDensity_indicator_one_of_injOn E (hPi.mono hES)] at h
+    change (∫ q, (π '' E).indicator (fun _ => (1 : ℝ)) q ∂latticeArea basis) =
+      ∫ x, E.indicator (fun _ => (1 : ℝ)) x at h
+    simp only [integral_indicator hm, integral_indicator hE, setIntegral_const, smul_eq_mul] at h
+    apply_fun ENNReal.ofReal at h
+    simpa only [mul_one, Measure.real_def, ENNReal.ofReal_toReal hFinE,
+      ENNReal.ofReal_toReal (measure_ne_top (latticeArea basis) (π '' E))] using h
+  apply Measure.ext
+  intro T hT
+  rw [Measure.map_apply hM hT, Measure.restrict_apply (hT.preimage hM), Measure.restrict_apply hT,
+    ← image_preimage_inter]
+  exact (hArea _ ((hT.preimage hM).inter hS) inter_subset_right).symm
+
 /-- A planar cutoff equal to one on a smaller set recovers the torus
 density on the image of that set after periodization. -/
 theorem ae_projectPlanarDensityL1_eq_on_cutoff_chart
