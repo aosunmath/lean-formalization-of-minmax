@@ -23,7 +23,8 @@ open scoped ENNReal NNReal
 
 private noncomputable abbrev loopParameterMeasure : Measure ℝ := volume.restrict (Ioc 0 1)
 
-private noncomputable def pathExtension (F : C(I, Plane)) (t : ℝ) : Plane := F (projIcc 0 1 zero_le_one t)
+/-- Extend a path to the real line by clamping the parameter to the unit interval. -/
+noncomputable def pathExtension (F : C(I, Plane)) (t : ℝ) : Plane := F (projIcc 0 1 zero_le_one t)
 
 private theorem pathExtension_zero (F : C(I, Plane)) : pathExtension F 0 = F 0 := by
   have h : projIcc (0 : ℝ) 1 zero_le_one 0 = (0 : I) := by apply Subtype.ext; simp [projIcc]
@@ -33,7 +34,8 @@ private theorem pathExtension_one (F : C(I, Plane)) : pathExtension F 1 = F 1 :=
   have h : projIcc (0 : ℝ) 1 zero_le_one 1 = (1 : I) := by apply Subtype.ext; simp [projIcc]
   rw [pathExtension, h]
 
-private theorem lipschitzWith_pathExtension {F : C(I, Plane)} {K : ℝ≥0} (hF : LipschitzWith K F) :
+/-- Clamping the real parameter to the unit interval preserves a path's Lipschitz bound. -/
+theorem lipschitzWith_pathExtension {F : C(I, Plane)} {K : ℝ≥0} (hF : LipschitzWith K F) :
     LipschitzWith K (pathExtension F) := by
   change LipschitzWith K ((F : I → Plane) ∘ projIcc 0 1 zero_le_one)
   simpa only [mul_one] using hF.comp (LipschitzWith.projIcc (by norm_num : (0 : ℝ) ≤ 1))
@@ -67,7 +69,8 @@ theorem integrable_planePathVelocity {F : C(I, Plane)} {K : ℝ≥0} (hF : Lipsc
   change IntegrableOn (deriv (fun t => pathExtension F t i)) (Ioc (0 : ℝ) 1)
   exact (absolutelyContinuous_pathExtension_coord hF i).intervalIntegrable_deriv.1
 
-private theorem ae_hasDerivAt_planePathVelocity {F : C(I, Plane)} {K : ℝ≥0} (hF : LipschitzWith K F) :
+/-- The two coordinate velocities give the derivative of the clamped path almost everywhere. -/
+theorem ae_hasDerivAt_planePathVelocity {F : C(I, Plane)} {K : ℝ≥0} (hF : LipschitzWith K F) :
     ∀ᵐ t ∂(volume : Measure ℝ), HasDerivAt (pathExtension F) (planePathVelocity F t) t := by
   filter_upwards [(lipschitzWith_pathExtension hF).ae_differentiableAt (μ := volume)] with t ht
   have hv : deriv (pathExtension F) t = planePathVelocity F t := by
@@ -139,7 +142,8 @@ theorem torusPathVectorMeasure_eq_of_same_source (x y : Plane) {a b : Torus basi
 noncomputable def torusLoopVectorMeasure (x : Plane) (γ : Path (x : Torus basis) (x : Torus basis)) :
     VectorMeasure (Torus basis) Plane := torusPathVectorMeasure x γ rfl
 
-private theorem eVariationOn_pathExtension (F : C(I, Plane)) :
+/-- Clamping the real parameter preserves the variation on the unit interval. -/
+theorem eVariationOn_pathExtension (F : C(I, Plane)) :
     eVariationOn (pathExtension F) (Icc 0 1) = eVariationOn F univ := by
   change eVariationOn ((F : I → Plane) ∘ projIcc 0 1 zero_le_one) (Icc 0 1) = eVariationOn F univ
   rw [eVariationOn.comp_eq_of_monotoneOn F _ ((monotone_projIcc zero_le_one).monotoneOn _)]

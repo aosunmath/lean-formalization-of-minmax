@@ -90,13 +90,13 @@ private theorem dist_le_dist_cumulativeVariation {f : ℝ → Plane} {K : ℝ≥
   · simpa only [dist_comm] using hd y x hyx
 
 set_option maxHeartbeats 550000 in
-/-- A planar curve on the unit interval admits a parametrization with
-Lipschitz constant its length and the same evaluations on continuous forms. -/
-theorem exists_planar_arcLength_parametrization {f v : ℝ → Plane} {K : ℝ≥0}
+/-- A planar curve on the unit interval admits a parametrization with Lipschitz
+constant its length, the same image, and the same action on continuous forms. -/
+theorem exists_planar_arcLength_parametrization_with_range {f v : ℝ → Plane} {K : ℝ≥0}
     (hf : LipschitzWith K f) (hv : ∀ᵐ t ∂(volume : Measure ℝ), HasDerivAt f (v t) t) :
     let L := (eVariationOn f (Icc (0 : ℝ) 1)).toReal
     ∃ g : ℝ → Plane, LipschitzWith L.toNNReal g ∧ g 0 = f 0 ∧ g 1 = f 1 ∧
-      ∀ ω : Plane → Plane →L[ℝ] ℝ, Continuous ω →
+      g '' Icc 0 1 = f '' Icc 0 1 ∧ ∀ ω : Plane → Plane →L[ℝ] ℝ, Continuous ω →
         (∫ t in (0 : ℝ)..1, ω (f t) (v t)) = ∫ t in (0 : ℝ)..1, ω (g t) (deriv g t) := by
   dsimp only
   let L := (eVariationOn f (Icc (0 : ℝ) 1)).toReal
@@ -148,12 +148,39 @@ theorem exists_planar_arcLength_parametrization {f v : ℝ → Plane} {K : ℝ�
   have hG1 : g 1 = f 1 := by
     have h := hfV (right_mem_Icc.mpr (zero_le_one : (0 : ℝ) ≤ 1))
     simpa only [g, Function.comp_apply, W, mul_one, hV1] using h.symm
-  refine ⟨g, hg, hG0, hG1, fun ω hω => ?_⟩
+  have hWImage : W '' Icc 0 1 = Icc 0 L := by
+    rw [hW.continuous.continuousOn.image_Icc_of_monotoneOn zero_le_one (hWm.monotoneOn _)]
+    simp [W]
+  have hrImage : r '' Icc 0 L ⊆ f '' Icc 0 1 := by
+    rintro _ ⟨t, ht, rfl⟩
+    have ht' : t ∈ V '' Icc 0 1 := hImage.symm ▸ ht
+    obtain ⟨a, ha, hVa⟩ := ht'
+    refine ⟨q t, invFunOn_mem ⟨a, ha, hVa⟩, ?_⟩
+    change f (q t) = f (q (projIcc 0 L hL t))
+    rw [projIcc_of_mem hL ht]
+  have hgImage : g '' Icc 0 1 = f '' Icc 0 1 := by
+    change (r ∘ W) '' Icc 0 1 = f '' Icc 0 1
+    rw [Set.image_comp, hWImage]
+    refine subset_antisymm hrImage ?_
+    rintro _ ⟨t, ht, rfl⟩
+    exact ⟨V t, hImage ▸ mem_image_of_mem V ht, (hfV ht).symm⟩
+  refine ⟨g, hg, hG0, hG1, hgImage, fun ω hω => ?_⟩
   have hOriginal := integral_formVelocity_eq_of_monotone_reparam hrLip hVLip hV hfV hv hω
   have hNew := integral_formVelocity_eq_of_monotone_reparam (f := g) hrLip hW hWm (fun _ _ => rfl)
     ((hg.ae_differentiableAt (μ := volume)).mono fun _ ht => ht.hasDerivAt) hω
   rw [hOriginal, hNew, hV0, hV1]
   simp only [W, mul_zero, mul_one]
+
+/-- A planar curve on the unit interval admits a parametrization with
+Lipschitz constant its length and the same evaluations on continuous forms. -/
+theorem exists_planar_arcLength_parametrization {f v : ℝ → Plane} {K : ℝ≥0}
+    (hf : LipschitzWith K f) (hv : ∀ᵐ t ∂(volume : Measure ℝ), HasDerivAt f (v t) t) :
+    let L := (eVariationOn f (Icc (0 : ℝ) 1)).toReal
+    ∃ g : ℝ → Plane, LipschitzWith L.toNNReal g ∧ g 0 = f 0 ∧ g 1 = f 1 ∧
+      ∀ ω : Plane → Plane →L[ℝ] ℝ, Continuous ω →
+        (∫ t in (0 : ℝ)..1, ω (f t) (v t)) = ∫ t in (0 : ℝ)..1, ω (g t) (deriv g t) := by
+  obtain ⟨g, hg, h0, h1, _, hEval⟩ := exists_planar_arcLength_parametrization_with_range hf hv
+  exact ⟨g, hg, h0, h1, hEval⟩
 
 /-- The mass of a planar density with a closed Lipschitz loop as boundary
 is at most the square of the loop length divided by `4π`. -/

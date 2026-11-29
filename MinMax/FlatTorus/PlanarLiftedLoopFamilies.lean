@@ -114,14 +114,18 @@ set_option maxHeartbeats 1000000 in
 /-- A represented loop family admits a planar lift of its canonical
 filling with uniform support and mass bounds. Its planar boundary is a
 vector measure that projects to the represented torus measure. -/
-theorem exists_planarLiftedFilling_of_represents {D : SupportedLoopFamily H} {U : VectorMeasure (Torus basis) Plane}
+theorem exists_planarLiftedFilling_and_loops_of_represents {D : SupportedLoopFamily H} {U : VectorMeasure (Torus basis) Plane}
     (hD : D.Represents U) (hH : (μH[1] : Measure (Torus basis)) H < ∞) (hI : ArcInessential H) :
-    ∃ (u : Lp ℝ 1 (volume : Measure Plane)) (V : VectorMeasure Plane Plane),
+    ∃ (u : Lp ℝ 1 (volume : Measure Plane)) (V : VectorMeasure Plane Plane) (F : D.Index → C(I, Plane)),
       (∀ᵐ p ∂(volume : Measure Plane), ∃ k : ℤ, u p = k) ∧
       ‖u‖ ≤ D.totalLength ^ 2 / (4 * Real.pi) ∧ PlanarVariationBound u D.totalLength ∧
       (∀ᵐ p ∂(volume : Measure Plane), p ∉ closedBall (0 : Plane) (latticeFundamentalRadius basis + D.totalLength) → u p = 0) ∧
       projectPlanarDensityL1 basis u = D.filling hH hI ∧ HasPlanarDensityBoundary u V ∧
-      V.map (fun p : Plane => (p : Torus basis)) = U ∧ V.variation univ ≤ ENNReal.ofReal D.totalLength := by
+      V.map (fun p : Plane => (p : Torus basis)) = U ∧ V.variation univ ≤ ENNReal.ofReal D.totalLength ∧
+      (∀ j, LipschitzWith (D.lipschitzBound j) (F j) ∧ F j 0 = F j 1 ∧
+        range (F j) ⊆ closedBall (0 : Plane) (latticeFundamentalRadius basis + D.totalLength) ∧
+        (eVariationOn (F j) univ).toReal = D.length j ∧ 0 < D.length j) ∧
+      ∀ s : Set Plane, HasSum (fun j => planePathVectorMeasure (F j) s) (V s) := by
   obtain ⟨sec, _, hSec, hSecProj⟩ := exists_measurable_fundamentalDomain_section basis
   let x (j : D.Index) := sec (D.base j)
   have hx (j : D.Index) : (x j : Torus basis) = D.base j := hSecProj _
@@ -139,6 +143,39 @@ theorem exists_planarLiftedFilling_of_represents {D : SupportedLoopFamily H} {U 
     exact ENNReal.ofReal_lt_top
   have hLen (j : D.Index) : (eVariationOn (F j) univ).toReal = D.length j :=
     congrArg ENNReal.toReal (eVariationOn_liftTorusPath basis (x j) (D.loop j) (hx j))
+  have hSimple (j : D.Index) : InjOn (F j) {t : I | 0 < t.val ∧ t.val < 1} := by
+    intro a ha b hb hab
+    apply D.simple j ha hb
+    have h := congrArg (fun p : Plane => (p : Torus basis)) hab
+    rwa [congrFun (liftTorusPath_lifts basis (x j) (D.loop j) (hx j)) a,
+      congrFun (liftTorusPath_lifts basis (x j) (D.loop j) (hx j)) b] at h
+  have hPos (j : D.Index) : 0 < D.length j := by
+    let a : I := ⟨1 / 3, by constructor <;> norm_num⟩
+    let b : I := ⟨2 / 3, by constructor <;> norm_num⟩
+    have hNe : F j a ≠ F j b := fun h => by
+      have he := hSimple j (by dsimp [a]; norm_num) (by dsimp [b]; norm_num) h
+      have hv := congrArg Subtype.val he
+      norm_num [a, b] at hv
+    rw [← hLen j]
+    exact ENNReal.toReal_pos ((edist_pos.mpr hNe).trans_le
+      (eVariationOn.edist_le (F j) (mem_univ a) (mem_univ b))).ne' (hFin j).ne
+  have hBall (j : D.Index) : closedBall (F j 0) (eVariationOn (F j) univ).toReal ⊆
+      closedBall (0 : Plane) (latticeFundamentalRadius basis + D.totalLength) := by
+    intro p hp
+    rw [hLen j] at hp
+    apply mem_closedBall.mpr
+    calc
+      _ ≤ dist p (F j 0) + dist (F j 0) 0 := dist_triangle _ _ _
+      _ ≤ D.length j + latticeFundamentalRadius basis := add_le_add hp (by
+        rw [dist_zero_right, show F j 0 = x j from liftTorusPath_zero basis (x j) (D.loop j) (hx j)]
+        exact hxNorm j)
+      _ ≤ _ := by linarith [D.length_le_totalLength j]
+  have hPathBall (j : D.Index) : range (F j) ⊆ closedBall (0 : Plane)
+      (latticeFundamentalRadius basis + D.totalLength) := by
+    rintro _ ⟨t, rfl⟩
+    apply hBall j
+    have h := ENNReal.toReal_mono (hFin j).ne (eVariationOn.edist_le (F j) (mem_univ t) (mem_univ 0))
+    simpa only [mem_closedBall, edist_dist, ENNReal.toReal_ofReal dist_nonneg] using h
   let f (j : D.Index) := closedPlanePathFilling (hF j) (hFc j)
   let u := ∑' j, f j
   have hfBound (j : D.Index) : ‖f j‖ ≤ (D.length j) ^ 2 / (4 * Real.pi) := by
@@ -147,37 +184,21 @@ theorem exists_planarLiftedFilling_of_represents {D : SupportedLoopFamily H} {U 
     (Summable.of_nonneg_of_le (fun _ => norm_nonneg _) hfBound (D.summable_sq_length.div_const _))).hasSum
   let m (j : D.Index) := planePathVectorMeasure (F j)
   have hMass (j : D.Index) : (m j).variation univ = ENNReal.ofReal (D.length j) := by
-    have hSimple : InjOn (F j) {t : I | 0 < t.val ∧ t.val < 1} := by
-      intro a ha b hb hab
-      apply D.simple j ha hb
-      have h := congrArg (fun p : Plane => (p : Torus basis)) hab
-      rwa [congrFun (liftTorusPath_lifts basis (x j) (D.loop j) (hx j)) a,
-        congrFun (liftTorusPath_lifts basis (x j) (D.loop j) (hx j)) b] at h
     change (planePathVectorMeasure (F j)).variation univ = _
-    rw [variation_planePathVectorMeasure_univ_eq_length_of_injOn (hF j) hSimple,
+    rw [variation_planePathVectorMeasure_univ_eq_length_of_injOn (hF j) (hSimple j),
       ← hLen j, ENNReal.ofReal_toReal (hFin j).ne]
   have hMassSum : (∑' j, (m j).variation univ) = ENNReal.ofReal D.totalLength := by
     simp_rw [hMass]
     exact (ENNReal.ofReal_tsum_of_nonneg D.length_nonneg D.summableLength).symm
   obtain ⟨V, hV, hVvar⟩ := exists_vectorMeasure_hasSum_of_variation_summable m (hMassSum.trans_lt ENNReal.ofReal_lt_top)
-  refine ⟨u, V, ae_integer_of_hasSum_L1 (fun j => (closedPlanePathFilling_spec (hF j) (hFc j)).1) hfSum,
-    D.norm_tsum_le_of_component_filling_bounds _ hfBound, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨u, V, F, ae_integer_of_hasSum_L1 (fun j => (closedPlanePathFilling_spec (hF j) (hFc j)).1) hfSum,
+    D.norm_tsum_le_of_component_filling_bounds _ hfBound, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hV⟩
   · apply planarVariationBound_of_hasSum hfSum (L := D.length) D.summableLength.hasSum
     intro j
     simpa only [hLen] using planarVariationBound_closedPlanePathFilling (hF j) (hFc j)
   · apply ae_zero_outside_of_hasSum hfSum
     intro j
-    have hs (p : Plane) (hp : p ∈ closedBall (F j 0) (eVariationOn (F j) univ).toReal) :
-        p ∈ closedBall (0 : Plane) (latticeFundamentalRadius basis + D.totalLength) := by
-      rw [hLen] at hp
-      apply mem_closedBall.mpr
-      calc
-        _ ≤ dist p (F j 0) + dist (F j 0) 0 := dist_triangle _ _ _
-        _ ≤ D.length j + latticeFundamentalRadius basis := add_le_add hp (by
-          rw [dist_zero_right, show F j 0 = x j from liftTorusPath_zero basis (x j) (D.loop j) (hx j)]
-          exact hxNorm j)
-        _ ≤ _ := by linarith [D.length_le_totalLength j]
-    exact (closedPlanePathFilling_eq_zero_outside (hF j) (hFc j)).mono fun p hp hout => hp (fun hin => hout (hs p hin))
+    exact (closedPlanePathFilling_eq_zero_outside (hF j) (hFc j)).mono fun _ hp hout => hp (fun hin => hout (hBall j hin))
   · have hproj (j : D.Index) : projectPlanarDensityL1 basis (f j) = D.fillingTerm hH hI j :=
       projectedLoopFilling_eq_of_same_source (x j) (D.initialLift j) (D.loop j) (hx j) (D.initialLift_coe j)
         (D.lipschitz j) (D.lipschitz j) (hFc j) (D.closedLift hH hI j)
@@ -200,6 +221,22 @@ theorem exists_planarLiftedFilling_of_represents {D : SupportedLoopFamily H} {U 
     rw [VectorMeasure.map_apply _ hπ hs]
     exact (hV (π ⁻¹' s)).unique (by simpa only [← hmProj, VectorMeasure.map_apply _ hπ hs] using hD s hs)
   · exact (hVvar univ).trans_eq (by rw [Measure.sum_apply _ MeasurableSet.univ, hMassSum])
+  · intro j
+    exact ⟨hF j, hFc j, hPathBall j, hLen j, hPos j⟩
+
+/-- A represented loop family admits a compactly supported planar filling
+and a finite boundary that pushes forward to the represented measure. -/
+theorem exists_planarLiftedFilling_of_represents {D : SupportedLoopFamily H} {U : VectorMeasure (Torus basis) Plane}
+    (hD : D.Represents U) (hH : (μH[1] : Measure (Torus basis)) H < ∞) (hI : ArcInessential H) :
+    ∃ (u : Lp ℝ 1 (volume : Measure Plane)) (V : VectorMeasure Plane Plane),
+      (∀ᵐ p ∂(volume : Measure Plane), ∃ k : ℤ, u p = k) ∧
+      ‖u‖ ≤ D.totalLength ^ 2 / (4 * Real.pi) ∧ PlanarVariationBound u D.totalLength ∧
+      (∀ᵐ p ∂(volume : Measure Plane), p ∉ closedBall (0 : Plane) (latticeFundamentalRadius basis + D.totalLength) → u p = 0) ∧
+      projectPlanarDensityL1 basis u = D.filling hH hI ∧ HasPlanarDensityBoundary u V ∧
+      V.map (fun p : Plane => (p : Torus basis)) = U ∧ V.variation univ ≤ ENNReal.ofReal D.totalLength := by
+  obtain ⟨u, V, _, huI, huMass, huVar, huSupport, huProj, huBd, hVProj, hVMass, _, _⟩ :=
+    exists_planarLiftedFilling_and_loops_of_represents hD hH hI
+  exact ⟨u, V, huI, huMass, huVar, huSupport, huProj, huBd, hVProj, hVMass⟩
 
 /-- Projection preserves the entire variation measure whenever the
 lifted variation is bounded by the mass of the projected measure. -/

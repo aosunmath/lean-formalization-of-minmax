@@ -60,6 +60,7 @@ import MinMax.FlatTorus.ArcInessentialProjection
 import MinMax.FlatTorus.PlaneVectorMeasurePolar
 import MinMax.FlatTorus.PlanarBoundaryMeasure
 import MinMax.FlatTorus.LiftedBoundaryLength
+import MinMax.FlatTorus.PlanarRankedLoopFamilies
 import MinMax.FlatTorus.RepresentativeRelaxation
 import MinMax.FlatTorus.LocalOrbitGeometry
 import MinMax.FlatTorus.ReflectionOrbitGeometry

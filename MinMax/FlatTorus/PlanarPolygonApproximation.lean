@@ -154,7 +154,9 @@ private theorem intervalIntegrable_form_velocity {F v : ℝ → Plane}
       exact ((ω (F r)).le_opNorm (v r)).trans (mul_le_mul_of_nonneg_right (hM _) (norm_nonneg _))
   exact ⟨hint hv.1, hint hv.2⟩
 
-private theorem norm_form_velocity_sub_endpoint_le {F v : ℝ → Plane} {K L : ℝ≥0}
+/-- Replacing a Lipschitz one-form along a path by its value at the first
+endpoint has error quadratic in the interval length. -/
+theorem norm_form_velocity_sub_endpoint_le {F v : ℝ → Plane} {K L : ℝ≥0}
     {ω : Plane → Plane →L[ℝ] ℝ} {s t M : ℝ} (hst : s ≤ t) (hF : LipschitzWith K F)
     (hω : LipschitzWith L ω) (hM : ∀ x, ‖ω x‖ ≤ M)
     (hv : ∀ᵐ r ∂(volume : Measure ℝ), HasDerivAt F (v r) r)
@@ -207,7 +209,9 @@ private theorem norm_segment_eval_sub_endpoint_le {a b : Plane} {L : ℝ≥0}
   simpa only [planeSegmentEval, h0, h1, sub_zero, one_pow, mul_one, coe_nnnorm, F, v] using h
 
 set_option maxHeartbeats 650000 in
-private theorem norm_dyadicPolygonEval_sub_integral_le {F v : ℝ → Plane} {K L : ℝ≥0}
+/-- The dyadic polygon integral approximates the path integral uniformly
+under common Lipschitz bounds for the path and the form. -/
+theorem norm_dyadicPolygonEval_sub_integral_le {F v : ℝ → Plane} {K L : ℝ≥0}
     (hF : LipschitzWith K F) (hv : ∀ᵐ r ∂(volume : Measure ℝ), HasDerivAt F (v r) r)
     (hI : IntervalIntegrable v volume 0 1) {ω : Plane → Plane →L[ℝ] ℝ} {M : ℝ}
     (hω : LipschitzWith L ω) (hM : ∀ x, ‖ω x‖ ≤ M) (n : ℕ) :
