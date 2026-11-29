@@ -35,13 +35,13 @@ def involutionOrbitSetoid {X : Type*} (f : X → X) (hf : Involutive f) : Setoid
         · exact Or.inl (h₁.trans ((congrArg f h₂).trans (hf z)))
 
 /-- A continuous surjection from a compact space to a Hausdorff space
-identifies an involution quotient if its fibers are exactly the orbits. -/
-noncomputable def involutionOrbitHomeomorph {X Y : Type*} [TopologicalSpace X] [CompactSpace X]
-    [TopologicalSpace Y] [T2Space Y] (f : X → X) (hf : Involutive f) (F : X → Y)
-    (hF : Continuous F) (hSurj : Surjective F) (hFibers : ∀ x y, F x = F y ↔ x = y ∨ x = f y) :
-    Quotient (involutionOrbitSetoid f hf) ≃ₜ Y := by
-  let respects (x y : X) (h : (involutionOrbitSetoid f hf).r x y) : F x = F y := (hFibers x y).mpr h
-  let q : Quotient (involutionOrbitSetoid f hf) → Y := Quotient.lift F respects
+identifies a quotient when its fibers are the prescribed equivalence classes. -/
+noncomputable def quotientHomeomorphOfFibers {X Y : Type*} [TopologicalSpace X] [CompactSpace X]
+    [TopologicalSpace Y] [T2Space Y] (s : Setoid X) (F : X → Y)
+    (hF : Continuous F) (hSurj : Surjective F) (hFibers : ∀ x y, F x = F y ↔ s.r x y) :
+    Quotient s ≃ₜ Y := by
+  let respects (x y : X) (h : s.r x y) : F x = F y := (hFibers x y).mpr h
+  let q : Quotient s → Y := Quotient.lift F respects
   have hq : Continuous q := continuous_quot_lift respects hF
   have hBij : Bijective q := by
     constructor
@@ -52,6 +52,14 @@ noncomputable def involutionOrbitHomeomorph {X Y : Type*} [TopologicalSpace X] [
       obtain ⟨x, hx⟩ := hSurj y
       exact ⟨Quotient.mk'' x, hx⟩
   exact Continuous.homeoOfEquivCompactToT2 (f := Equiv.ofBijective q hBij) hq
+
+/-- A continuous surjection whose fibers are involution orbits gives a
+homeomorphism from the compact orbit quotient to its Hausdorff target. -/
+noncomputable def involutionOrbitHomeomorph {X Y : Type*} [TopologicalSpace X] [CompactSpace X]
+    [TopologicalSpace Y] [T2Space Y] (f : X → X) (hf : Involutive f) (F : X → Y)
+    (hF : Continuous F) (hSurj : Surjective F) (hFibers : ∀ x y, F x = F y ↔ x = y ∨ x = f y) :
+    Quotient (involutionOrbitSetoid f hf) ≃ₜ Y :=
+  quotientHomeomorphOfFibers (involutionOrbitSetoid f hf) F hF hSurj hFibers
 
 /-- Equal norm on the period circle means equality up to negation. -/
 theorem unitAddCircle_norm_eq_iff (u v : UnitAddCircle) : ‖u‖ = ‖v‖ ↔ u = v ∨ u = -v := by

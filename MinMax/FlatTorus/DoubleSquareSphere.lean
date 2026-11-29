@@ -402,15 +402,82 @@ private theorem doubleSquareToInversionQuotient_eq_iff (p q : UnitSquare × Bool
           · simpa [circleSheet] using hFix
       · rw [doubleSquareBoundaryFlip, ite_eq_right h]
 
-/-- Simultaneous inversion on a product of two circles gives the two-sphere. -/
-noncomputable def circlePairInversionQuotientHomeomorphSphere : CirclePairInversionQuotient ≃ₜ sphere (0 : ThreeSpace) 1 := by
+private noncomputable def doubleSquareQuotientHomeomorphInversion :
+    Quotient (involutionOrbitSetoid doubleSquareBoundaryFlip involutive_doubleSquareBoundaryFlip) ≃ₜ
+      CirclePairInversionQuotient := by
   letI : T2Space CirclePairInversionQuotient :=
     t2Space_involutionOrbitQuotient (f := fun p : UnitAddCircle × UnitAddCircle => -p) neg_neg continuous_neg
-  let e : Quotient (involutionOrbitSetoid doubleSquareBoundaryFlip involutive_doubleSquareBoundaryFlip) ≃ₜ
-      CirclePairInversionQuotient := involutionOrbitHomeomorph doubleSquareBoundaryFlip involutive_doubleSquareBoundaryFlip
+  exact involutionOrbitHomeomorph doubleSquareBoundaryFlip involutive_doubleSquareBoundaryFlip
     doubleSquareToInversionQuotient (continuous_quot_mk.comp continuous_doubleSquareCirclePair)
     doubleSquareToInversionQuotient_surjective doubleSquareToInversionQuotient_eq_iff
-  exact e.symm.trans doubleSquareQuotientHomeomorphSphere
+
+/-- Simultaneous inversion on a product of two circles gives the two-sphere. -/
+noncomputable def circlePairInversionQuotientHomeomorphSphere : CirclePairInversionQuotient ≃ₜ sphere (0 : ThreeSpace) 1 :=
+  doubleSquareQuotientHomeomorphInversion.symm.trans doubleSquareQuotientHomeomorphSphere
+
+/-- A quarter turn in the two period coordinates. -/
+def quarterTurnCirclePair (p : UnitAddCircle × UnitAddCircle) : UnitAddCircle × UnitAddCircle :=
+  (-p.2, p.1)
+
+theorem quarterTurnCirclePair_neg (p : UnitAddCircle × UnitAddCircle) :
+    quarterTurnCirclePair (-p) = -quarterTurnCirclePair p := by
+  simp [quarterTurnCirclePair]
+
+@[simp] theorem quarterTurnCirclePair_twice (p : UnitAddCircle × UnitAddCircle) :
+    quarterTurnCirclePair (quarterTurnCirclePair p) = -p := rfl
+
+/-- The half-turn about the diagonal axis in the plane of the two squares. -/
+def swapNegThird (p : ThreeSpace) : ThreeSpace := WithLp.toLp 2 ![p 1, p 0, -p 2]
+
+@[simp] theorem norm_swapNegThird (p : ThreeSpace) : ‖swapNegThird p‖ = ‖p‖ := by
+  apply (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp
+  rw [EuclideanSpace.real_norm_sq_eq, EuclideanSpace.real_norm_sq_eq]
+  simp [Fin.sum_univ_three, swapNegThird, add_comm]
+
+private theorem swapNegThird_smul (r : ℝ) (p : ThreeSpace) :
+    swapNegThird (r • p) = r • swapNegThird p := by
+  ext i
+  fin_cases i <;> simp [swapNegThird, PiLp.smul_apply]
+
+private theorem circlePairSphere_on_doubleSquare (p : UnitSquare × Bool) :
+    (circlePairInversionQuotientHomeomorphSphere (doubleSquareToInversionQuotient p)).val =
+      ‖doubleSquareVector p‖⁻¹ • doubleSquareVector p := by
+  change (doubleSquareQuotientHomeomorphSphere (doubleSquareQuotientHomeomorphInversion.symm
+    (doubleSquareQuotientHomeomorphInversion (Quotient.mk'' p)))).val = _
+  rw [Homeomorph.symm_apply_apply]
+  rfl
+
+/-- The quarter turn on the torus induces a half-turn on its inversion quotient sphere. -/
+theorem circlePairInversionQuotient_quarterTurn (p : UnitAddCircle × UnitAddCircle) :
+    (circlePairInversionQuotientHomeomorphSphere (Quotient.mk'' (quarterTurnCirclePair p))).val =
+      swapNegThird (circlePairInversionQuotientHomeomorphSphere (Quotient.mk'' p)).val := by
+  obtain ⟨q, hq⟩ := doubleSquareToInversionQuotient_surjective (Quotient.mk'' p)
+  let r : UnitSquare × Bool := ((q.1.2, q.1.1), !q.2)
+  have hRel : doubleSquareCirclePair q = p ∨ doubleSquareCirclePair q = -p := Quotient.exact hq
+  have hQ : (Quotient.mk'' (quarterTurnCirclePair (doubleSquareCirclePair q)) : CirclePairInversionQuotient) =
+      Quotient.mk'' (quarterTurnCirclePair p) := by
+    apply Quotient.sound
+    rcases hRel with h | h
+    · exact Or.inl (congrArg quarterTurnCirclePair h)
+    · exact Or.inr ((congrArg quarterTurnCirclePair h).trans (quarterTurnCirclePair_neg p))
+  have hR : doubleSquareToInversionQuotient r =
+      (Quotient.mk'' (quarterTurnCirclePair (doubleSquareCirclePair q)) : CirclePairInversionQuotient) := by
+    apply Quotient.sound
+    cases h : q.2
+    · exact Or.inr (by simp [r, doubleSquareCirclePair, quarterTurnCirclePair, circleSheet, h])
+    · exact Or.inl (by simp [r, doubleSquareCirclePair, quarterTurnCirclePair, circleSheet, h])
+  have hV : doubleSquareVector r = swapNegThird (doubleSquareVector q) := by
+    have hHeight : squareHeight r.1 = squareHeight q.1 := by simp [r, squareHeight, max_comm]
+    have hSign : squareSheetSign r.2 = -squareSheetSign q.2 := by
+      cases h : q.2 <;> norm_num [r, squareSheetSign, h]
+    ext i
+    fin_cases i
+    · rfl
+    · rfl
+    · change squareSheetSign r.2 * squareHeight r.1 = -(squareSheetSign q.2 * squareHeight q.1)
+      rw [hHeight, hSign, neg_mul]
+  rw [← hq, ← hQ, ← hR, circlePairSphere_on_doubleSquare, circlePairSphere_on_doubleSquare, hV,
+    norm_swapNegThird, swapNegThird_smul]
 
 namespace AffineTorusAction
 
