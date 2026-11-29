@@ -151,7 +151,7 @@ theorem exists_coherent_lifts_and_cancelling_fillings {basis : LatticeBasis}
       (u : J → Lp ℝ 1 (volume : Measure Plane)),
       Measurable L ∧ (∀ j, L ∘ γ j = liftTorusPath basis (x j) (γ j) (hx j)) ∧
       (∀ j, ∀ᵐ p ∂(volume : Measure Plane), ∃ k : ℤ, u j p = k) ∧
-      (∀ j, ‖u j‖ ≤ (K j : ℝ)^2 / 4) ∧
+      (∀ j, ‖u j‖ ≤ (K j : ℝ)^2 / (4 * Real.pi)) ∧
       (∀ j ω, ContDiff ℝ 1 ω → (∫ p, u j p * planarExteriorDerivativeCoefficient ω p) =
         planePathOneFormEval (liftTorusPath basis (x j) (γ j) (hx j)) ω) ∧
       HasSum (fun j => c j • projectPlanarDensityL1 basis (u j)) 0 := by

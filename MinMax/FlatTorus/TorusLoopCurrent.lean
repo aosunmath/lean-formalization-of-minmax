@@ -1,5 +1,5 @@
 import MinMax.FlatTorus.FourierCurrent
-import MinMax.FlatTorus.PlanarPolygonApproximation
+import MinMax.FlatTorus.PlanarSharpFilling
 import MinMax.FlatTorus.Winding
 import MinMax.VolumeSpectrum.SimpleArcMeasure
 import Mathlib.Analysis.Calculus.Rademacher
@@ -337,11 +337,11 @@ theorem torusLoopWinding_enorm_le_variation (x : Plane) (γ : Path (x : Torus ba
   exact (torusLoopVectorMeasure x γ).enorm_measure_le_variation univ
 
 /-- A closed plane path admits an integer density on its initial-point
-ball whose boundary agrees with the velocity integral. -/
+ball with the sharp mass bound and the velocity integral as boundary. -/
 theorem exists_integralDensity_of_closed_planePath {F : C(I, Plane)} {K : ℝ≥0}
     (hF : LipschitzWith K F) (hclosed : F 0 = F 1) :
     ∃ U : Lp ℝ 1 (volume : Measure Plane), (∀ᵐ p ∂(volume : Measure Plane), ∃ k : ℤ, U p = k) ∧
-      ‖U‖ ≤ (K : ℝ)^2 / 4 ∧
+      ‖U‖ ≤ (K : ℝ)^2 / (4 * Real.pi) ∧
       (∀ᵐ p ∂(volume : Measure Plane), p ∉ Metric.closedBall (F 0) K → U p = 0) ∧
       ∀ ω : Plane → Plane →L[ℝ] ℝ, ContDiff ℝ 1 ω →
         (∫ p, U p * planarExteriorDerivativeCoefficient ω p) =
@@ -349,7 +349,7 @@ theorem exists_integralDensity_of_closed_planePath {F : C(I, Plane)} {K : ℝ≥
   have hc : pathExtension F 0 = pathExtension F 1 := by rwa [pathExtension_zero, pathExtension_one]
   have hInt : IntervalIntegrable (planePathVelocity F) volume 0 1 :=
     ⟨integrable_planePathVelocity hF, by simp⟩
-  obtain ⟨u, hu, hm, hs, hbd⟩ := exists_integral_planar_filling_of_closed_lipschitz
+  obtain ⟨u, hu, hm, hs, hbd⟩ := exists_integral_planar_filling_of_closed_lipschitz_sharp
     (lipschitzWith_pathExtension hF) hc (ae_hasDerivAt_planePathVelocity hF) hInt
   refine ⟨u, hu, hm, ?_, fun ω hω => ?_⟩
   · simpa only [pathExtension_zero] using hs
@@ -362,7 +362,7 @@ theorem exists_integralDensity_of_zero_winding_torusLoop (x : Plane)
     (γ : Path (x : Torus basis) (x : Torus basis)) {K : ℝ≥0} (hγ : LipschitzWith K γ)
     (hw : torusLoopWinding basis x γ = 0) :
     ∃ U : Lp ℝ 1 (latticeArea basis), (∀ᵐ q ∂latticeArea basis, ∃ k : ℤ, U q = k) ∧
-      ‖U‖ ≤ (K : ℝ)^2 / 4 ∧
+      ‖U‖ ≤ (K : ℝ)^2 / (4 * Real.pi) ∧
       ∀ ω : ContinuousOneForm basis, ContDiff ℝ 1 (fun p : Plane => ω (p : Torus basis)) →
         (∫ q, U q * exteriorDerivativeCoefficient ω q ∂latticeArea basis) =
           ∫ t, ω (γ.extend t) (planePathVelocity (liftTorusLoop basis x γ) t) ∂loopParameterMeasure := by

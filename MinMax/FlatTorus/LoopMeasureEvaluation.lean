@@ -346,7 +346,7 @@ theorem exists_integer_fillings_of_coherent_torus_cancellation
     (hZero : ∀ s : Set (Torus basis), MeasurableSet s →
       HasSum (fun j => (c j • torusLoopVectorMeasure (x j) (γ j)) s) 0) :
     ∃ u : J → Lp ℝ 1 (volume : Measure Plane), (∀ j, ∀ᵐ p ∂(volume : Measure Plane), ∃ k : ℤ, u j p = k) ∧
-      (∀ j, ‖u j‖ ≤ (K j : ℝ)^2 / 4) ∧
+      (∀ j, ‖u j‖ ≤ (K j : ℝ)^2 / (4 * Real.pi)) ∧
       (∀ j ω, ContDiff ℝ 1 ω →
         (∫ p, u j p * planarExteriorDerivativeCoefficient ω p) =
           planePathOneFormEval (liftTorusLoop basis (x j) (γ j)) ω) ∧
@@ -358,7 +358,7 @@ theorem exists_integer_fillings_of_coherent_torus_cancellation
     (lipschitzWith_liftTorusLoop basis (x j) (γ j) (hγ j)) (hclosed j)
   refine ⟨u, hu, hm, hbd, ?_⟩
   have hMass : Summable fun j => ‖c j • u j‖ := by
-    apply Summable.of_nonneg_of_le (fun _ => norm_nonneg _) _ (hLipschitz.div_const 4)
+    apply Summable.of_nonneg_of_le (fun _ => norm_nonneg _) _ (hLipschitz.div_const (4 * Real.pi))
     intro j
     rw [norm_smul, Real.norm_eq_abs, mul_div_assoc]
     exact mul_le_mul_of_nonneg_left (hm j) (abs_nonneg _)

@@ -27,6 +27,7 @@ import MinMax.FlatTorus.PlanarTriangleFilling
 import MinMax.FlatTorus.PlanarPolygonApproximation
 import MinMax.FlatTorus.PlanarFourierSweep
 import MinMax.FlatTorus.PlanarLipschitzEnergy
+import MinMax.FlatTorus.PlanarSharpFilling
 import MinMax.FlatTorus.FourierPerimeter
 import MinMax.FlatTorus.FourierNoConcentration
 import MinMax.FlatTorus.FourierPerimeterSupport
