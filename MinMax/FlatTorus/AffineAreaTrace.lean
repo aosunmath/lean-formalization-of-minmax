@@ -55,7 +55,7 @@ private theorem testDerivative_pullbackOneForm (g : G) (ω : SmoothTorusOneForm 
     ((hasFDerivAt_testDerivative ω.property (A.linear g p + t)).comp p hY)
   exact congrArg (fun D : Plane →L[ℝ] Plane →L[ℝ] ℝ => D v w) hF.fderiv
 
-private theorem parallelogramDet_of_linear_images (L : Plane →ₗ[ℝ] Plane) :
+theorem parallelogramDet_of_linear_images (L : Plane →ₗ[ℝ] Plane) :
     parallelogramDet (L (coordinateVector 0)) (L (coordinateVector 1)) = LinearMap.det L := by
   let b := (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis
   rw [← LinearMap.det_toMatrix b, Matrix.det_fin_two, parallelogramDet]
@@ -137,14 +137,14 @@ theorem linear_primal_direction_of_frequency_eigenvalue (g : G) (z : Plane) (s :
   apply injective_frequencyDirection
   rw [hMap, h, frequencyDirection_smul, smul_smul, mul_comm]
 
-private theorem translatedReferenceLoopEval_pullback (g : G) (z : Plane) (ω : ContinuousOneForm basis) :
+theorem translatedReferenceLoopEval_pullback (g : G) (z : Plane) (ω : ContinuousOneForm basis) :
     translatedReferenceLoopEval 0 z (A.pullbackOneForm g ω) = A.affineReferenceLoopEval g z ω := by
   simp only [translatedReferenceLoopEval, affineReferenceLoopEval, pullbackOneForm, pullbackCovector,
     ContinuousMap.coe_mk, zero_add, ContinuousLinearMap.flip_apply, ContinuousLinearMap.compL_apply,
     ContinuousLinearMap.comp_apply]
   rfl
 
-private theorem parity_signed_add_even (n m : ℤ) (s : ℝ) (hs : s = 1 ∨ s = -1) :
+theorem parity_signed_add_even (n m : ℤ) (s : ℝ) (hs : s = 1 ∨ s = -1) :
     ∃ j : ℤ, s * (n : ℝ) + 2 * (m : ℝ) = j ∧
       densityParityValue (j : ℝ) = densityParityValue (n : ℝ) := by
   rcases hs with rfl | rfl

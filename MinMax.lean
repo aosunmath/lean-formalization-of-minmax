@@ -31,6 +31,8 @@ import MinMax.VolumeSpectrum.FillingSection
 import MinMax.FlatTorus.AreaPhase
 import MinMax.FlatTorus.TorusAreaTrace
 import MinMax.FlatTorus.AffineAreaTrace
+import MinMax.FlatTorus.AffineVectorMeasure
+import MinMax.FlatTorus.AffineDensityRepresentatives
 import MinMax.FlatTorus.FourierFilling
 import MinMax.FlatTorus.FourierVariation
 import MinMax.FlatTorus.FourierDerivative
@@ -39,6 +41,7 @@ import MinMax.FlatTorus.TorusBoundaryKernel
 import MinMax.FlatTorus.PlanarBoundaryKernel
 import MinMax.FlatTorus.PlanarLocalDensity
 import MinMax.FlatTorus.PlanarJordanDensity
+import MinMax.FlatTorus.PlanarAffineBoundary
 import MinMax.FlatTorus.PlanarTriangleFilling
 import MinMax.FlatTorus.PlanarPolygonApproximation
 import MinMax.FlatTorus.PlanarFourierSweep

@@ -174,7 +174,7 @@ noncomputable def affineReferenceLoopEval (g : G) (z : Plane) (ω : ContinuousOn
   let _ := A.torusMulAction
   exact ∫ u in (0 : ℝ)..1, ω (g • (((u • z : Plane) : Torus basis))) (A.linear g z)
 
-private theorem affineReferenceLoopEval_eq_translated (g : G) {t : Plane}
+theorem affineReferenceLoopEval_eq_translated (g : G) {t : Plane}
     (ht : (t : Torus basis) = A.translation g) (z : Plane) (ω : ContinuousOneForm basis) :
     A.affineReferenceLoopEval g z ω = translatedReferenceLoopEval t (A.linear g z) ω := by
   let _ := A.torusMulAction
