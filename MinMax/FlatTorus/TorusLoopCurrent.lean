@@ -1,10 +1,12 @@
 import MinMax.FlatTorus.FourierCurrent
 import MinMax.FlatTorus.Winding
+import MinMax.VolumeSpectrum.LipschitzArcLength
 import Mathlib.Analysis.Calculus.Rademacher
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 import Mathlib.MeasureTheory.VectorMeasure.Variation.Basic
 import Mathlib.MeasureTheory.VectorMeasure.WithDensity
+import Mathlib.MeasureTheory.VectorMeasure.WithDensityVec
 
 /-!
 # The current of a Lipschitz torus loop
@@ -77,6 +79,120 @@ noncomputable def planePathVectorMeasure (F : C(I, Plane)) : VectorMeasure Plane
 noncomputable def torusLoopVectorMeasure (x : Plane) (γ : Path (x : Torus basis) (x : Torus basis)) :
     VectorMeasure (Torus basis) Plane :=
   (loopParameterMeasure.withDensityᵥ (planePathVelocity (liftTorusLoop basis x γ))).map γ.extend
+
+/-- Integrating the speed of a Lipschitz plane path gives its arc length. -/
+theorem ofReal_integral_planePathVelocity_norm_eq_length {F : C(I, Plane)}
+    {K : ℝ≥0} (hF : LipschitzWith K F) :
+    ENNReal.ofReal (∫ t, ‖planePathVelocity F t‖ ∂loopParameterMeasure) =
+      eVariationOn F univ := by
+  have hvi : IntervalIntegrable (planePathVelocity F) volume 0 1 :=
+    ⟨integrable_planePathVelocity hF, by simp⟩
+  rw [← intervalIntegral.integral_of_le zero_le_one,
+    ofReal_integral_speed_eq_variation (lipschitzWith_pathExtension hF) zero_le_one
+      (ae_hasDerivAt_planePathVelocity hF) hvi]
+  change eVariationOn ((F : I → Plane) ∘ projIcc 0 1 zero_le_one) (Icc 0 1) = eVariationOn F univ
+  rw [eVariationOn.comp_eq_of_monotoneOn F _ ((monotone_projIcc zero_le_one).monotoneOn _)]
+  congr 1
+  apply eq_univ_of_forall
+  intro t
+  exact ⟨t.val, t.property, projIcc_of_mem zero_le_one t.property⟩
+
+private theorem variation_velocity_univ_eq_length {F : C(I, Plane)} {K : ℝ≥0}
+    (hF : LipschitzWith K F) :
+    (loopParameterMeasure.withDensityᵥ (planePathVelocity F)).variation univ =
+      eVariationOn F univ := by
+  have hInt := integrable_planePathVelocity hF
+  rw [Measure.variation_withDensityᵥ hInt, withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
+    ← ofReal_integral_norm_eq_lintegral_enorm hInt, ofReal_integral_planePathVelocity_norm_eq_length hF]
+
+private theorem variation_map_velocity_univ_le_length {X : Type*} [MeasurableSpace X]
+    {F : C(I, Plane)} {K : ℝ≥0} (hF : LipschitzWith K F) {p : ℝ → X} (hp : Measurable p) :
+    ((loopParameterMeasure.withDensityᵥ (planePathVelocity F)).map p).variation univ ≤
+      eVariationOn F univ := by
+  calc
+    _ ≤ ((loopParameterMeasure.withDensityᵥ (planePathVelocity F)).variation.map p) univ :=
+      VectorMeasure.variation_map_le univ
+    _ = eVariationOn F univ := by
+      rw [Measure.map_apply hp MeasurableSet.univ, preimage_univ, variation_velocity_univ_eq_length hF]
+
+private theorem variation_map_velocity_univ_eq_length_of_injOn {X : Type*} [MeasurableSpace X]
+    [MeasurableSpace.CountablySeparated X] {F : C(I, Plane)} {K : ℝ≥0} (hF : LipschitzWith K F)
+    {p : ℝ → X} (hp : Measurable p) (hinj : InjOn p (Ioo 0 1)) :
+    ((loopParameterMeasure.withDensityᵥ (planePathVelocity F)).map p).variation univ =
+      eVariationOn F univ := by
+  let D := Ioo (0 : ℝ) 1
+  have hD : MeasurableSet D := measurableSet_Ioo
+  let : StandardBorelSpace D := hD.standardBorel
+  let c : D → ℝ := Subtype.val
+  let μ := Measure.comap c (volume : Measure ℝ)
+  have hc : MeasurableEmbedding c := MeasurableEmbedding.subtype_coe hD
+  have hpres : MeasurePreserving c μ loopParameterMeasure := by
+    rw [loopParameterMeasure, ← restrict_Ioo_eq_restrict_Ioc]
+    exact measurePreserving_subtype_coe hD
+  have hpc : MeasurableEmbedding (p ∘ c) := (hp.comp hc.measurable).measurableEmbedding
+    (fun x y hxy => Subtype.ext (hinj x.property y.property hxy))
+  let ν := μ.withDensityᵥ (planePathVelocity F ∘ c)
+  have hInt := integrable_planePathVelocity hF
+  have hsrc : ν.map c = loopParameterMeasure.withDensityᵥ (planePathVelocity F) := by
+    apply VectorMeasure.ext
+    intro s hs
+    rw [VectorMeasure.map_apply _ hc.measurable hs,
+      withDensityᵥ_apply (hpres.integrable_comp_of_integrable hInt) (hc.measurable hs),
+      withDensityᵥ_apply hInt hs, ← integral_indicator (hc.measurable hs), ← integral_indicator hs]
+    simpa only [← indicator_comp_right, Function.comp_def] using
+      hpres.integral_comp hc (s.indicator (planePathVelocity F))
+  have hmap : (ν.map c).map p = ν.map (p ∘ c) := by
+    apply VectorMeasure.ext
+    intro s hs
+    rw [VectorMeasure.map_apply _ hp hs, VectorMeasure.map_apply _ hc.measurable (hp hs),
+      VectorMeasure.map_apply _ hpc.measurable hs]
+    rfl
+  rw [← hsrc, hmap, hpc.variation_map, Measure.map_apply hpc.measurable MeasurableSet.univ, preimage_univ,
+    ← preimage_univ (f := c), ← Measure.map_apply hc.measurable MeasurableSet.univ,
+    ← hc.variation_map, hsrc, variation_velocity_univ_eq_length hF]
+
+/-- The plane path current has mass at most the path's arc length. -/
+theorem variation_planePathVectorMeasure_univ_le_length {F : C(I, Plane)}
+    {K : ℝ≥0} (hF : LipschitzWith K F) :
+    (planePathVectorMeasure F).variation univ ≤ eVariationOn F univ :=
+  variation_map_velocity_univ_le_length hF (F.continuous.comp continuous_projIcc).measurable
+
+/-- The torus loop current has mass at most the arc length of the loop. -/
+theorem variation_torusLoopVectorMeasure_univ_le_length (x : Plane)
+    (γ : Path (x : Torus basis) (x : Torus basis)) {K : ℝ≥0} (hγ : LipschitzWith K γ) :
+    (torusLoopVectorMeasure x γ).variation univ ≤ eVariationOn γ univ := by
+  have hF := lipschitzWith_liftTorusLoop basis x γ hγ
+  have h := variation_map_velocity_univ_le_length hF γ.extend.continuous.measurable
+  exact h.trans (eVariationOn_liftTorusLoop basis x γ).le
+
+/-- A simple plane path, possibly closed at its endpoints, has mass equal to its length. -/
+theorem variation_planePathVectorMeasure_univ_eq_length_of_injOn {F : C(I, Plane)}
+    {K : ℝ≥0} (hF : LipschitzWith K F)
+    (hinj : InjOn F {t : I | 0 < t.val ∧ t.val < 1}) :
+    (planePathVectorMeasure F).variation univ = eVariationOn F univ := by
+  apply variation_map_velocity_univ_eq_length_of_injOn hF
+    (F.continuous.comp continuous_projIcc).measurable
+  intro s hs t ht hst
+  have hs' := projIcc_of_mem zero_le_one (Ioo_subset_Icc_self hs)
+  have ht' := projIcc_of_mem zero_le_one (Ioo_subset_Icc_self ht)
+  have he := hinj (show projIcc 0 1 zero_le_one s ∈ _ from hs' ▸ hs)
+    (show projIcc 0 1 zero_le_one t ∈ _ from ht' ▸ ht) hst
+  rwa [hs', ht', Subtype.mk.injEq] at he
+
+/-- A simple Lipschitz torus loop has mass equal to its length. -/
+theorem variation_torusLoopVectorMeasure_univ_eq_length_of_injOn (x : Plane)
+    (γ : Path (x : Torus basis) (x : Torus basis)) {K : ℝ≥0} (hγ : LipschitzWith K γ)
+    (hinj : InjOn γ {t : I | 0 < t.val ∧ t.val < 1}) :
+    (torusLoopVectorMeasure x γ).variation univ = eVariationOn γ univ := by
+  have hF := lipschitzWith_liftTorusLoop basis x γ hγ
+  rw [← eVariationOn_liftTorusLoop basis x γ]
+  apply variation_map_velocity_univ_eq_length_of_injOn hF γ.extend.continuous.measurable
+  intro s hs t ht hst
+  have hs' := projIcc_of_mem zero_le_one (Ioo_subset_Icc_self hs)
+  have ht' := projIcc_of_mem zero_le_one (Ioo_subset_Icc_self ht)
+  have he := hinj (show projIcc 0 1 zero_le_one s ∈ _ from hs' ▸ hs)
+    (show projIcc 0 1 zero_le_one t ∈ _ from ht' ▸ ht) hst
+  rwa [hs', ht', Subtype.mk.injEq] at he
 
 /-- Integrating the loop velocity yields exactly its lifted lattice winding. -/
 theorem torusLoopVectorMeasure_univ (x : Plane) (γ : Path (x : Torus basis) (x : Torus basis))
