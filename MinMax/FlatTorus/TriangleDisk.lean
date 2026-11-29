@@ -262,6 +262,29 @@ private theorem exists_triangleRadialNormalize_eq (w : ℂ) (hw : ‖w‖ ≤ 1)
     rw [triangleRadialNormalize, hG, norm_smul, Real.norm_eq_abs, abs_of_pos hr₀, smul_smul,
       div_mul_eq_mul_div, mul_comm ‖w‖ r, div_self (mul_ne_zero hr₀.ne' (norm_ne_zero_iff.mpr hn)), one_smul]
 
+/-- Barycentric coordinates followed by radial normalization identify
+the closed triangle with the disk. -/
+def periodTriangleHomeomorphDisk : PeriodTriangle ≃ₜ closedBall (0 : ℂ) 1 := by
+  let f (p : PeriodTriangle) : closedBall (0 : ℂ) 1 :=
+    ⟨triangleRadialNormalize (triangleCenter p), mem_closedBall_zero_iff.mpr (by
+      rw [norm_triangleRadialNormalize]
+      exact triangleGauge_center_le_one p)⟩
+  have hInj : Injective f := fun p q h => triangleCenter_injective
+    (triangleRadialNormalize_injective (congrArg Subtype.val h))
+  have hSurj : Surjective f := by
+    intro z
+    obtain ⟨p, hp⟩ := exists_triangleRadialNormalize_eq z.val (mem_closedBall_zero_iff.mp z.property)
+    exact ⟨p, Subtype.ext hp⟩
+  have hCont : Continuous f :=
+    (continuous_triangleRadialNormalize.comp continuous_triangleCenter).subtype_mk _
+  exact Continuous.homeoOfEquivCompactToT2 (f := Equiv.ofBijective f ⟨hInj, hSurj⟩) hCont
+
+/-- Radial normalization carries the triangle edges exactly to the circle. -/
+theorem norm_periodTriangleHomeomorphDisk_eq_one_iff (p : PeriodTriangle) :
+    ‖(periodTriangleHomeomorphDisk p).val‖ = 1 ↔ p.OnBoundary := by
+  change ‖triangleRadialNormalize (triangleCenter p)‖ = 1 ↔ _
+  rw [norm_triangleRadialNormalize, triangleGauge_center_eq_one_iff]
+
 private theorem triangleRadialNormalize_rotate (p : PeriodTriangle) :
     triangleRadialNormalize (triangleCenter p.rotate) =
       thirdRoot * triangleRadialNormalize (triangleCenter p) := by

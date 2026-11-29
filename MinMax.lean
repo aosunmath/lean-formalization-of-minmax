@@ -193,6 +193,8 @@ import MinMax.FlatTorus.RectangularReflectionGlideQuotient
 import MinMax.FlatTorus.ReflectionGlideDisk
 import MinMax.FlatTorus.DoubleSquareSphere
 import MinMax.FlatTorus.RectangularDoubleGlideQuotient
+import MinMax.FlatTorus.SquareDihedralMirrorQuotient
+import MinMax.FlatTorus.SquareDihedralDisk
 import MinMax.FlatTorus.SquareRotationLattice
 import MinMax.FlatTorus.SphereRotationQuotient
 import MinMax.FlatTorus.TriangularRotationQuotient
