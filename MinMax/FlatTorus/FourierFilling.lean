@@ -1,6 +1,6 @@
 import MinMax.FlatTorus.NodalSets
 import MinMax.VolumeSpectrum.NegativeFilling
-import MinMax.VolumeSpectrum.ProjectiveObstruction
+import MinMax.VolumeSpectrum.IndicatorCover
 
 /-!
 # The Fourier family of fillings
@@ -146,5 +146,30 @@ theorem exists_fourierFilling_on_sphere {p : ℕ} (hp : p + 1 ≤ P.latticePoint
   rw [A.map_neg]
   exact negativeFilling_neg (latticeArea basis) _
     (P.latticeArea_realNodal_eq_zero (A f.val) (hnonzero f))
+
+/-- The Fourier filling family pulls the complement cover back to the
+antipodal cover of the parameter projective space. -/
+theorem exists_fourierFilling_projective_pullback {p : ℕ} (hp : p + 1 ≤ P.latticePointCount) :
+    let E := EuclideanSpace ℝ (Fin (p + 1))
+    let μ := latticeArea basis
+    ∃ A : E →ₗ[ℝ] P.continuousRealFourierSpace,
+      Function.Injective A ∧
+      ∃ b : C(EquivariantSphere.AntipodalQuotient E, IndicatorFilling.ComplementQuotient μ),
+        ∃ e : EquivariantSphere.UnitSphere E ≃ₜ
+            {z : EquivariantSphere.AntipodalQuotient E × IndicatorFilling μ //
+              b z.1 = IndicatorFilling.project μ z.2},
+          (∀ v, (e v).val.1 = EquivariantSphere.projectivize v) ∧
+          ∀ v, (e v).val.2.val = negativeFilling μ (A v.val).val := by
+  intro E μ
+  have hμ : μ univ ≠ 0 := by
+    change latticeArea basis univ ≠ 0
+    rw [latticeArea_univ, ENNReal.ofReal_ne_zero_iff]
+    exact abs_pos.mpr (signedLatticeArea_ne_zero basis)
+  obtain ⟨A, hA, Φ, hΦ, hodd⟩ := P.exists_fourierFilling_on_sphere hp
+  have h01 (v : EquivariantSphere.UnitSphere E) : ∀ᵐ x ∂μ, Φ v x = 0 ∨ Φ v x = 1 := by
+    rw [hΦ]
+    exact (negativeIndicatorFilling μ (A v.val).val).property
+  obtain ⟨b, e, hproj, he⟩ := IndicatorFilling.exists_projective_pullback μ hμ Φ h01 hodd
+  exact ⟨A, hA, b, e, hproj, fun v => (he v).trans (hΦ v)⟩
 
 end MinMax.FlatTorus.LatticePolygon

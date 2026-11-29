@@ -46,6 +46,40 @@ abbrev AntipodalQuotient (E : Type*) [NormedAddCommGroup E] := Quotient (antipod
 /-- The antipodal quotient map from the unit sphere. -/
 def projectivize (v : UnitSphere E) : AntipodalQuotient E := Quotient.mk'' v
 
+theorem continuous_antipode : Continuous (antipode : UnitSphere E → UnitSphere E) :=
+  (continuous_neg.comp continuous_subtype_val).subtype_mk (fun v =>
+    (norm_neg v.val).trans v.property)
+
+theorem projectivize_eq_iff {v w : UnitSphere E} :
+    projectivize v = projectivize w ↔ v = w ∨ v = antipode w :=
+  Quotient.eq''
+
+theorem isOpenQuotientMap_projectivize : IsOpenQuotientMap (projectivize : UnitSphere E → _) := by
+  refine ⟨Quotient.mk_surjective, continuous_quotient_mk', ?_⟩
+  intro u hu
+  apply isQuotientMap_quotient_mk'.isOpen_preimage.mp
+  change IsOpen (projectivize ⁻¹' (projectivize '' u))
+  have heq : projectivize ⁻¹' (projectivize '' u) = u ∪ antipode ⁻¹' u := by
+    ext v
+    constructor
+    · rintro ⟨w, hw, he⟩
+      rcases projectivize_eq_iff.mp he with rfl | hwv
+      · exact Or.inl hw
+      · right
+        change antipode v ∈ u
+        exact hwv ▸ hw
+    · rintro (hv | hv)
+      · exact ⟨v, hv, rfl⟩
+      · exact ⟨antipode v, hv, projectivize_eq_iff.mpr (Or.inr rfl)⟩
+  rw [heq]
+  exact hu.union (hu.preimage continuous_antipode)
+
+instance : T2Space (AntipodalQuotient E) := by
+  apply (t2Space_iff_of_isOpenQuotientMap isOpenQuotientMap_projectivize).mpr
+  simpa only [projectivize_eq_iff, ← Set.ofPred_or, Function.comp_apply] using
+    (isClosed_eq continuous_fst continuous_snd).union
+      (isClosed_eq continuous_fst (continuous_antipode.comp continuous_snd))
+
 /-- An odd unit map descends to the base and identifies the original double
 cover with the pullback of the projective quotient map. -/
 theorem exists_projective_pullback [NormedSpace ℝ E] {X Y : Type*}

@@ -241,5 +241,38 @@ theorem exists_affineQuotientFourierFilling_on_sphere [Fintype G]
   rw [A.finrank_realInvariantFourierSpace P]
   exact hp
 
+/-- The affine quotient construction also pulls the complement cover back
+to the antipodal cover, at the compatible orbit threshold. -/
+theorem exists_affineQuotientFourierFilling_projective_pullback [Fintype G]
+    (P : @InvariantPolygon G basis _ A.frequencyMulAction) {p : ℕ}
+    (hp : letI := A.frequencyMulAction; p + 1 ≤ P.orbitCount A.frequencyPhase) :
+    letI := A.frequencyMulAction
+    letI := A.torusMulAction
+    let E := EuclideanSpace ℝ (Fin (p + 1))
+    let μ := torusOrbitArea G basis
+    ∃ L : E →ₗ[ℝ] P.realInvariantFourierSpace,
+      Function.Injective L ∧
+      ∃ b : C(EquivariantSphere.AntipodalQuotient E, IndicatorFilling.ComplementQuotient μ),
+        ∃ e : EquivariantSphere.UnitSphere E ≃ₜ
+            {z : EquivariantSphere.AntipodalQuotient E × IndicatorFilling μ //
+              b z.1 = IndicatorFilling.project μ z.2},
+          (∀ v, (e v).val.1 = EquivariantSphere.projectivize v) ∧
+          ∀ v, (e v).val.2.val = negativeFilling μ (P.toContinuousQuotientReal (L v.val)) := by
+  let := A.frequencyMulAction
+  let := A.torusMulAction
+  let E := EuclideanSpace ℝ (Fin (p + 1))
+  let μ := torusOrbitArea G basis
+  have hμ : μ univ ≠ 0 := by
+    change torusOrbitArea G basis univ ≠ 0
+    rw [torusOrbitArea_univ, ENNReal.ofReal_ne_zero_iff]
+    exact div_pos (abs_pos.mpr (signedLatticeArea_ne_zero basis))
+      (Nat.cast_pos.mpr (Nat.card_pos (α := G)))
+  obtain ⟨L, hL, Φ, hΦ, hodd⟩ := A.exists_affineQuotientFourierFilling_on_sphere P hp
+  have h01 (v : EquivariantSphere.UnitSphere E) : ∀ᵐ x ∂μ, Φ v x = 0 ∨ Φ v x = 1 := by
+    rw [hΦ]
+    exact (negativeIndicatorFilling μ (P.toContinuousQuotientReal (L v.val))).property
+  obtain ⟨b, e, hproj, he⟩ := IndicatorFilling.exists_projective_pullback μ hμ Φ h01 hodd
+  exact ⟨L, hL, b, e, hproj, fun v => (he v).trans (hΦ v)⟩
+
 end AffineTorusAction
 end MinMax.FlatTorus
