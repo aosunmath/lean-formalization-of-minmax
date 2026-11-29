@@ -69,6 +69,38 @@ theorem coeFn_areaProbabilityDensity (u : Lp ℝ 1 (latticeArea basis)) :
     (⇑(areaProbabilityDensity basis u) : Torus basis → ℝ) =ᵐ[latticeProbability basis] u :=
   areaProbabilityDensityFun_ae u
 
+/-- Regard a normalized Haar density as a flat-area density with the same values. -/
+noncomputable def probabilityAreaDensity (v : Lp ℝ 1 (latticeProbability basis)) :
+    Lp ℝ 1 (latticeArea basis) :=
+  ((Lp.memLp v).smul_measure ENNReal.ofReal_ne_top).toLp v
+
+theorem coeFn_probabilityAreaDensity (v : Lp ℝ 1 (latticeProbability basis)) :
+    (⇑(probabilityAreaDensity v) : Torus basis → ℝ) =ᵐ[latticeArea basis] v :=
+  MemLp.coeFn_toLp _
+
+@[simp] theorem areaProbabilityDensity_probabilityAreaDensity (v : Lp ℝ 1 (latticeProbability basis)) :
+    areaProbabilityDensity basis (probabilityAreaDensity v) = v := by
+  apply Lp.ext
+  exact (coeFn_areaProbabilityDensity _).trans
+    ((coeFn_probabilityAreaDensity v).filter_mono (ae_latticeArea_eq_probability basis).ge)
+
+/-- The transfer to normalized area is injective since both measures have the same null sets. -/
+theorem areaProbabilityDensity_injective (basis : LatticeBasis) :
+    Function.Injective (areaProbabilityDensity basis) := by
+  intro u v h
+  apply Lp.ext
+  apply Filter.EventuallyEq.filter_mono ?_ (ae_latticeArea_eq_probability basis).le
+  exact (coeFn_areaProbabilityDensity u).symm.trans (h ▸ coeFn_areaProbabilityDensity v)
+
+@[simp] theorem probabilityAreaDensity_areaProbabilityDensity (u : Lp ℝ 1 (latticeArea basis)) :
+    probabilityAreaDensity (areaProbabilityDensity basis u) = u :=
+  areaProbabilityDensity_injective basis (areaProbabilityDensity_probabilityAreaDensity _)
+
+@[simp] theorem probabilityAreaDensity_zero :
+    probabilityAreaDensity (0 : Lp ℝ 1 (latticeProbability basis)) = 0 := by
+  apply areaProbabilityDensity_injective basis
+  simp
+
 /-- Taking parity commutes with the change of area normalization. -/
 theorem areaProbabilityDensity_densityParity (u : Lp ℝ 1 (latticeArea basis)) :
     areaProbabilityDensity basis (densityParity u) = densityParity (areaProbabilityDensity basis u) := by
@@ -108,6 +140,19 @@ theorem norm_areaProbabilityDensity (u : Lp ℝ 1 (latticeArea basis)) :
     congr 1
     exact integral_congr_ae ((coeFn_areaProbabilityDensity u).mono fun _ hx => congrArg norm hx.symm)
   rw [h, mul_comm]
+
+/-- Transferring to flat area multiplies distances by the cell area. -/
+theorem lipschitzWith_probabilityAreaDensity (basis : LatticeBasis) :
+    LipschitzWith ⟨|signedLatticeArea basis|, abs_nonneg _⟩
+      (probabilityAreaDensity (basis := basis)) := by
+  apply LipschitzWith.of_dist_le_mul
+  intro v w
+  rw [dist_eq_norm, dist_eq_norm]
+  have h := norm_areaProbabilityDensity (probabilityAreaDensity v - probabilityAreaDensity w)
+  rw [map_sub, areaProbabilityDensity_probabilityAreaDensity,
+    areaProbabilityDensity_probabilityAreaDensity] at h
+  have he := (eq_div_iff (latticeArea_scale_pos basis).ne').mp h
+  exact le_of_eq (he.symm.trans (mul_comm _ _))
 
 theorem continuous_areaProbabilityDensity (basis : LatticeBasis) : Continuous (areaProbabilityDensity basis) := by
   let N := (areaProbabilityDensity basis).mkContinuous |signedLatticeArea basis|⁻¹ fun u => by

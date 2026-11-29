@@ -44,6 +44,7 @@ import MinMax.FlatTorus.FourierGraphBoundary
 import MinMax.FlatTorus.FourierBoundaryDecomposition
 import MinMax.FlatTorus.FourierDetection
 import MinMax.FlatTorus.FourierDensitySweepout
+import MinMax.FlatTorus.TorusDensityClosedGraph
 import MinMax.FlatTorus.CrystallographicRestriction
 import MinMax.FlatTorus.TranslationQuotient
 import MinMax.FlatTorus.CyclicRotationStrata

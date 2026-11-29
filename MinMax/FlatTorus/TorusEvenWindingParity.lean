@@ -130,6 +130,20 @@ private theorem shiftedReferenceMeasure_eval (z : lattice basis) (r : ℝ) (ω :
     vectorMeasureOneFormEval_smul, vectorMeasureOneFormEval_smul, translatedLoopMeasure_eval, translatedLoopMeasure_eval]
   ring
 
+/-- The reference action at an even lattice label is represented by a
+finite sum of two oriented basis-loop measures. -/
+theorem exists_vectorMeasure_latticeReference_of_even (z : lattice basis) :
+    ∃ R : VectorMeasure (Torus basis) Plane, IsFiniteMeasure R.variation ∧
+      ∀ ω : ContinuousOneForm basis,
+        vectorMeasureOneFormEval R ω = latticeReferenceEval ((2 : ℝ) • (z : Plane)) ω := by
+  refine ⟨shiftedReferenceMeasure z 0, inferInstance, fun ω => ?_⟩
+  have hRepr (i : Fin 2) : (((basis.restrictScalars ℤ).repr z i : ℤ) : ℝ) =
+      basis.repr (z : Plane) i :=
+    basis.restrictScalars_repr_apply ℤ z i
+  rw [shiftedReferenceMeasure_eval, latticeReferenceEval, map_smul]
+  simp only [Finsupp.smul_apply, smul_eq_mul, zero_add, zero_smul, hRepr]
+  ring
+
 private theorem shiftedReferenceMeasure_variation_compl_zero (z : lattice basis) (r : ℝ) :
     (shiftedReferenceMeasure z r).variation (axesSupport (basis := basis) (r : UnitAddCircle))ᶜ = 0 := by
   have hS := (isClosed_axesSupport (basis := basis) (r : UnitAddCircle)).measurableSet
