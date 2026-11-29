@@ -416,19 +416,17 @@ private theorem exists_rebased_affine_reflection_parallel_shift (g : G) (c : Pla
   abel
 
 set_option maxHeartbeats 850000 in
-/-- After shifting the origin, a reversing involution is represented by
-a reflection with either zero or one half of a horizontal period as its translation. -/
-theorem exists_rebased_affine_reflection_involution (g : G)
-    (hg : LinearMap.det (A.linear g).toLinearMap < 0) (hgg : g * g = 1) :
+/-- After shifting the origin, a reversing involution has translation
+zero or one horizontal half-period in the supplied reflection coordinates. -/
+theorem exists_rebased_affine_reflection_involution_of_periods (g : G)
+    (c : Plane ≃ₗᵢ[ℝ] ℂ) (hc : ∀ p, c (A.linear g p) = conj (c p)) (a : ℝ)
+    (hPeriod : ∀ t : ℝ, complexAxis c 1 t ∈ lattice basis ↔ ∃ n : ℤ, t = (n : ℝ) * a)
+    (hgg : g * g = 1) :
     letI := A.torusMulAction
-    ∃ (c : Plane ≃ₗᵢ[ℝ] ℂ) (a : ℝ) (x : Plane) (r : ℝ),
-      (∀ p, c (A.linear g p) = conj (c p)) ∧ a ≠ 0 ∧
-      (∀ t : ℝ, complexAxis c 1 t ∈ lattice basis ↔ ∃ n : ℤ, t = (n : ℝ) * a) ∧ (r = 0 ∨ r = a / 2) ∧
-      ∀ y : Plane, g • ((x + y : Plane) : Torus basis) =
+    ∃ (x : Plane) (r : ℝ), (r = 0 ∨ r = a / 2) ∧ ∀ y : Plane,
+      g • ((x + y : Plane) : Torus basis) =
         ((x + A.linear g y + complexAxis c 1 r : Plane) : Torus basis) := by
   let _ := A.torusMulAction
-  obtain ⟨c, hc⟩ := exists_complexCoordinates_reversing (A.linear g) hg
-  obtain ⟨a, ha, hPeriod⟩ := A.exists_horizontal_axis_period g c hc
   obtain ⟨x, s, hAct⟩ := A.exists_rebased_affine_reflection_parallel_shift g c hc
   let u := complexAxis c 1
   have hZero : g • (x : Torus basis) = ((x + u s : Plane) : Torus basis) := by
@@ -454,13 +452,29 @@ theorem exists_rebased_affine_reflection_involution (g : G)
     rw [eq_half_integer_mul_of_double_eq hn]
     dsimp [r]
     ring
-  refine ⟨c, a, x, r, hc, ha, hPeriod, hR, fun y => ?_⟩
+  refine ⟨x, r, hR, fun y => ?_⟩
   rw [hAct y]
   apply QuotientAddGroup.eq_iff_sub_mem.mpr
   change (x + A.linear g y + u s) - (x + A.linear g y + u r) ∈ lattice basis
   rw [hs, map_add, show x + A.linear g y + (u (((n / 2 : ℤ) : ℝ) * a) + u r) -
     (x + A.linear g y + u r) = u (((n / 2 : ℤ) : ℝ) * a) by abel]
   exact (hPeriod _).mpr ⟨n / 2, rfl⟩
+
+/-- After shifting the origin, a reversing involution is represented by
+a reflection with either zero or one half of a horizontal period as its translation. -/
+theorem exists_rebased_affine_reflection_involution (g : G)
+    (hg : LinearMap.det (A.linear g).toLinearMap < 0) (hgg : g * g = 1) :
+    letI := A.torusMulAction
+    ∃ (c : Plane ≃ₗᵢ[ℝ] ℂ) (a : ℝ) (x : Plane) (r : ℝ),
+      (∀ p, c (A.linear g p) = conj (c p)) ∧ a ≠ 0 ∧
+      (∀ t : ℝ, complexAxis c 1 t ∈ lattice basis ↔ ∃ n : ℤ, t = (n : ℝ) * a) ∧ (r = 0 ∨ r = a / 2) ∧
+      ∀ y : Plane, g • ((x + y : Plane) : Torus basis) =
+        ((x + A.linear g y + complexAxis c 1 r : Plane) : Torus basis) := by
+  let _ := A.torusMulAction
+  obtain ⟨c, hc⟩ := exists_complexCoordinates_reversing (A.linear g) hg
+  obtain ⟨a, ha, hPeriod⟩ := A.exists_horizontal_axis_period g c hc
+  obtain ⟨x, r, hR, hAct⟩ := A.exists_rebased_affine_reflection_involution_of_periods g c hc a hPeriod hgg
+  exact ⟨c, a, x, r, hc, ha, hPeriod, hR, hAct⟩
 
 set_option maxHeartbeats 650000 in
 /-- A reversing affine torus isometry has no fixed points, or its fixed

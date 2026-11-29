@@ -171,6 +171,14 @@ theorem exists_rectangularTorusCoordinates {basis : LatticeBasis} (c : Plane ≃
     exact congrArg (fun p : Plane => (p : Torus basis)) (complexAxis_add_coordinates c p)
   exact ⟨Continuous.homeoOfEquivCompactToT2 (f := Equiv.ofBijective F ⟨hInj, hSurj⟩) hF, hEval⟩
 
+/-- Reflection of the second circle with translation on the first. -/
+def circleReflectionWithShift (d : UnitAddCircle) (p : UnitAddCircle × UnitAddCircle) :
+    UnitAddCircle × UnitAddCircle := (p.1 + d, -p.2)
+
+theorem involutive_circleReflectionWithShift {d : UnitAddCircle} (hd : d + d = 0) :
+    Involutive (circleReflectionWithShift d) := fun p =>
+  Prod.ext (by change (p.1 + d) + d = p.1; rw [add_assoc, hd, add_zero]) (neg_neg p.2)
+
 namespace AffineTorusAction
 
 open scoped ComplexConjugate
@@ -178,15 +186,18 @@ open scoped ComplexConjugate
 variable {G : Type*} [Group G] {basis : LatticeBasis} (A : AffineTorusAction G basis)
 
 set_option maxHeartbeats 1250000 in
-/-- The quotient of a rectangular torus by a reflection with fixed points
-is homeomorphic to an annulus. -/
-theorem exists_rectangularReflectionQuotientHomeomorphAnnulus (g : G) (hG : ∀ k : G, k = 1 ∨ k = g)
+/-- A rectangular affine reflection quotient is identified with its
+product-circle action, including the horizontal shift. -/
+theorem exists_rectangularAffineReflectionQuotientHomeomorph (g : G) (hG : ∀ k : G, k = 1 ∨ k = g)
     (c : Plane ≃ₗᵢ[ℝ] ℂ) (hc : ∀ p, c (A.linear g p) = conj (c p)) {a b : ℝ} (ha : a ≠ 0) (hb : b ≠ 0)
     (hLattice : ∀ p : Plane, p ∈ lattice basis ↔
       ∃ m n : ℤ, (c p).re = (m : ℝ) * a ∧ (c p).im = (n : ℝ) * b)
-    (x : Plane) (hx : letI := A.torusMulAction; g • (x : Torus basis) = (x : Torus basis)) :
+    (x : Plane) (d : ℝ) (hd : (d : UnitAddCircle) + (d : UnitAddCircle) = 0)
+    (hShift : letI := A.torusMulAction; ∀ y : Plane, g • ((x + y : Plane) : Torus basis) =
+      ((x + A.linear g y + complexAxis c 1 (d * a) : Plane) : Torus basis)) :
     letI := A.torusMulAction
-    Nonempty (TorusOrbit G basis ≃ₜ UnitAddCircle × Icc (0 : ℝ) (1 / 2)) := by
+    Nonempty (TorusOrbit G basis ≃ₜ Quotient (involutionOrbitSetoid (circleReflectionWithShift (d : UnitAddCircle))
+      (involutive_circleReflectionWithShift hd))) := by
   let _ := A.torusMulAction
   obtain ⟨e, he⟩ := exists_rectangularTorusCoordinates c ha hb hLattice
   let u := complexAxis c 1
@@ -204,22 +215,20 @@ theorem exists_rectangularReflectionQuotientHomeomorphAnnulus (g : G) (hG : ∀ 
     apply c.injective
     rw [hc, map_neg, show c (v r) = r • Complex.I from complexAxis_coordinates c Complex.I r]
     simp [Complex.real_smul]
-  have hShift (y : Plane) : g • ((x + y : Plane) : Torus basis) = ((x + A.linear g y : Plane) : Torus basis) := by
-    change A.linearTorus g ((x + y : Plane) : Torus basis) + A.translation g = _
-    change A.linearTorus g (x : Torus basis) + A.translation g = (x : Torus basis) at hx
-    rw [QuotientAddGroup.mk_add, map_add,
-      show A.linearTorus g (x : Torus basis) + A.linearTorus g (y : Torus basis) + A.translation g =
-        (A.linearTorus g (x : Torus basis) + A.translation g) + A.linearTorus g (y : Torus basis) by abel,
-      hx, linearTorus, mapTorus_coe, ← QuotientAddGroup.mk_add]
-    rfl
-  let R (p : UnitAddCircle × UnitAddCircle) := (p.1, -p.2)
-  have hR : Involutive R := fun p => Prod.ext rfl (neg_neg p.2)
+  let R := circleReflectionWithShift (d : UnitAddCircle)
+  have hR : Involutive R := involutive_circleReflectionWithShift hd
   have hAction (p : UnitAddCircle × UnitAddCircle) : E (R p) = g • E p := by
     rcases p with ⟨s, t⟩
     obtain ⟨r, rfl⟩ := QuotientAddGroup.mk_surjective s
     obtain ⟨q, rfl⟩ := QuotientAddGroup.mk_surjective t
-    change E ((r : UnitAddCircle), -(q : UnitAddCircle)) = g • E ((r : UnitAddCircle), (q : UnitAddCircle))
-    rw [← AddCircle.coe_neg, hE, hE, hShift, map_add, hU, hV, neg_mul, map_neg]
+    change E ((r : UnitAddCircle) + (d : UnitAddCircle), -(q : UnitAddCircle)) =
+      g • E ((r : UnitAddCircle), (q : UnitAddCircle))
+    rw [← AddCircle.coe_add, ← AddCircle.coe_neg, hE, hE, hShift]
+    apply congrArg (fun p : Plane => (p : Torus basis))
+    change x + (u ((r + d) * a) + v ((-q) * b)) =
+      x + A.linear g (u (r * a) + v (q * b)) + u (d * a)
+    simp only [add_mul, neg_mul, map_add, map_neg, hU, hV]
+    abel
   have hOrbits : Quotient (involutionOrbitSetoid R hR) ≃ₜ TorusOrbit G basis := by
     apply Homeomorph.Quotient.congr E
     intro p q
@@ -233,7 +242,38 @@ theorem exists_rectangularReflectionQuotientHomeomorphAnnulus (g : G) (hG : ∀ 
       rcases hG k with rfl | rfl
       · exact Or.inl (E.injective (by simpa only [one_smul] using hk.symm))
       · exact Or.inr (E.injective (hk.symm.trans (hAction q).symm))
-  exact ⟨hOrbits.symm.trans circleReflectionQuotientHomeomorphAnnulus⟩
+  exact ⟨hOrbits.symm⟩
+
+/-- The quotient of a rectangular torus by a reflection with fixed points
+is homeomorphic to an annulus. -/
+theorem exists_rectangularReflectionQuotientHomeomorphAnnulus (g : G) (hG : ∀ k : G, k = 1 ∨ k = g)
+    (c : Plane ≃ₗᵢ[ℝ] ℂ) (hc : ∀ p, c (A.linear g p) = conj (c p)) {a b : ℝ} (ha : a ≠ 0) (hb : b ≠ 0)
+    (hLattice : ∀ p : Plane, p ∈ lattice basis ↔
+      ∃ m n : ℤ, (c p).re = (m : ℝ) * a ∧ (c p).im = (n : ℝ) * b)
+    (x : Plane) (hx : letI := A.torusMulAction; g • (x : Torus basis) = (x : Torus basis)) :
+    letI := A.torusMulAction
+    Nonempty (TorusOrbit G basis ≃ₜ UnitAddCircle × Icc (0 : ℝ) (1 / 2)) := by
+  let _ := A.torusMulAction
+  have hShift (y : Plane) : g • ((x + y : Plane) : Torus basis) = ((x + A.linear g y : Plane) : Torus basis) := by
+    change A.linearTorus g ((x + y : Plane) : Torus basis) + A.translation g = _
+    change A.linearTorus g (x : Torus basis) + A.translation g = (x : Torus basis) at hx
+    rw [QuotientAddGroup.mk_add, map_add,
+      show A.linearTorus g (x : Torus basis) + A.linearTorus g (y : Torus basis) + A.translation g =
+        (A.linearTorus g (x : Torus basis) + A.translation g) + A.linearTorus g (y : Torus basis) by abel,
+      hx, linearTorus, mapTorus_coe, ← QuotientAddGroup.mk_add]
+    rfl
+  have hd : ((0 : ℝ) : UnitAddCircle) + ((0 : ℝ) : UnitAddCircle) = 0 := by simp
+  obtain ⟨e⟩ := A.exists_rectangularAffineReflectionQuotientHomeomorph g hG c hc ha hb hLattice x 0 hd
+    (fun y => by simpa only [zero_mul, map_zero, add_zero] using hShift y)
+  have h : Quotient (involutionOrbitSetoid (circleReflectionWithShift ((0 : ℝ) : UnitAddCircle))
+        (involutive_circleReflectionWithShift hd)) ≃ₜ
+      Quotient (involutionOrbitSetoid (fun p : UnitAddCircle × UnitAddCircle => (p.1, -p.2))
+        (fun p => Prod.ext rfl (neg_neg p.2))) := by
+    apply Homeomorph.Quotient.congrRight
+    intro p q
+    change (p = q ∨ p = (((q.1 + ((0 : ℝ) : UnitAddCircle)), -q.2))) ↔ (p = q ∨ p = (q.1, -q.2))
+    simp
+  exact ⟨e.trans (h.trans circleReflectionQuotientHomeomorphAnnulus)⟩
 
 end AffineTorusAction
 
