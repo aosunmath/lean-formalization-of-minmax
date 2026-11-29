@@ -20,3 +20,4 @@ import MinMax.FlatTorus.FourierVariation
 import MinMax.FlatTorus.FourierDerivative
 import MinMax.FlatTorus.FourierPerimeter
 import MinMax.FlatTorus.FourierNoConcentration
+import MinMax.FlatTorus.QuotientFilling
