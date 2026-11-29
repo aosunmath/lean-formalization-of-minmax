@@ -15,28 +15,24 @@ open scoped ENNReal NNReal
 
 variable {basis : LatticeBasis}
 
-/-- A torus loop and its straight reference through the same point
-differ by the distributional boundary of an integer density. -/
-theorem exists_integralDensity_torusLoop_sub_translatedReference (x : Plane) {a : Torus basis}
-    (γ : Path a a) (hx : (x : Torus basis) = a) {K : ℝ≥0} (hγ : LipschitzWith K γ) :
+/-- A torus path and the projected straight chord of its lift differ by
+the distributional boundary of an integer density. -/
+theorem exists_integralDensity_torusPath_sub_chord (x : Plane) {a b : Torus basis}
+    (γ : Path a b) (hx : (x : Torus basis) = a) {K : ℝ≥0} (hγ : LipschitzWith K γ) :
     let F := liftTorusPath basis x γ hx
     let z := F 1 - x
-    z ∈ lattice basis ∧
-      ∃ U : Lp ℝ 1 (latticeArea basis), (∀ᵐ q ∂latticeArea basis, ∃ k : ℤ, U q = k) ∧
-        ‖U‖ ≤ (eVariationOn γ univ).toReal ^ 2 / 4 ∧
-        ∀ ω : ContinuousOneForm basis, ContDiff ℝ 1 (fun p : Plane => ω (p : Torus basis)) →
-          (∫ q, U q * exteriorDerivativeCoefficient ω q ∂latticeArea basis) =
-            vectorMeasureOneFormEval (torusPathVectorMeasure x γ hx) ω - translatedReferenceLoopEval x z ω := by
+    ∃ U : Lp ℝ 1 (latticeArea basis), (∀ᵐ q ∂latticeArea basis, ∃ k : ℤ, U q = k) ∧
+      ‖U‖ ≤ (eVariationOn γ univ).toReal ^ 2 / 4 ∧
+      ∀ ω : ContinuousOneForm basis, ContDiff ℝ 1 (fun p : Plane => ω (p : Torus basis)) →
+        (∫ q, U q * exteriorDerivativeCoefficient ω q ∂latticeArea basis) =
+          vectorMeasureOneFormEval (torusPathVectorMeasure x γ hx) ω - translatedReferenceLoopEval x z ω := by
   let F := liftTorusPath basis x γ hx
-  let z := F 1 - x
   have hF := lipschitzWith_liftTorusPath basis x γ hx hγ
-  have hz : z ∈ lattice basis := QuotientAddGroup.eq_iff_sub_mem.mp
-    ((coe_liftTorusPath_one basis x γ hx).trans hx.symm)
   obtain ⟨u, hi, hm, _, hb⟩ := exists_integral_planar_filling_of_path_sub_chord_length
     (lipschitzWith_pathExtension hF) (ae_hasDerivAt_planePathVelocity hF)
   have hm' : ‖u‖ ≤ (eVariationOn γ univ).toReal ^ 2 / 4 := by
     simpa only [eVariationOn_pathExtension, F, eVariationOn_liftTorusPath] using hm
-  refine ⟨hz, projectPlanarDensityL1 basis u, ae_projectPlanarDensityL1_integer basis u hi,
+  refine ⟨projectPlanarDensityL1 basis u, ae_projectPlanarDensityL1_integer basis u hi,
     (norm_projectPlanarDensityL1_le basis u).trans hm', ?_⟩
   intro ω hω
   let ω₀ (p : Plane) := ω (p : Torus basis)
@@ -55,6 +51,21 @@ theorem exists_integralDensity_torusLoop_sub_translatedReference (x : Plane) {a 
   exact integral_congr_ae (Filter.Eventually.of_forall fun t =>
     congrArg (fun q : Torus basis => ω q (planePathVelocity F t))
       (congrFun (liftTorusPath_lifts basis x γ hx) (projIcc 0 1 zero_le_one t)))
+
+/-- A torus loop and its straight reference through the same point
+differ by the distributional boundary of an integer density. -/
+theorem exists_integralDensity_torusLoop_sub_translatedReference (x : Plane) {a : Torus basis}
+    (γ : Path a a) (hx : (x : Torus basis) = a) {K : ℝ≥0} (hγ : LipschitzWith K γ) :
+    let F := liftTorusPath basis x γ hx
+    let z := F 1 - x
+    z ∈ lattice basis ∧
+      ∃ U : Lp ℝ 1 (latticeArea basis), (∀ᵐ q ∂latticeArea basis, ∃ k : ℤ, U q = k) ∧
+        ‖U‖ ≤ (eVariationOn γ univ).toReal ^ 2 / 4 ∧
+        ∀ ω : ContinuousOneForm basis, ContDiff ℝ 1 (fun p : Plane => ω (p : Torus basis)) →
+          (∫ q, U q * exteriorDerivativeCoefficient ω q ∂latticeArea basis) =
+            vectorMeasureOneFormEval (torusPathVectorMeasure x γ hx) ω - translatedReferenceLoopEval x z ω :=
+  ⟨QuotientAddGroup.eq_iff_sub_mem.mp ((coe_liftTorusPath_one basis x γ hx).trans hx.symm),
+    exists_integralDensity_torusPath_sub_chord x γ hx hγ⟩
 
 /-- Moving a straight reference loop to the origin changes it by an
 integer boundary of mass at most the product of displacement and length. -/

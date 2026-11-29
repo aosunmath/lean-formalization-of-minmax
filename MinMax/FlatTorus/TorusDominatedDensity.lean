@@ -103,6 +103,27 @@ theorem exists_signed_density_of_variation_le_of_collinear
   rw [withDensityᵥ_apply hI hA, withDensityᵥ_apply hhI hA]
   exact setIntegral_rnDeriv_smul hAC hA
 
+/-- A signed coefficient of a vector measure carried by a measurable set
+vanishes almost everywhere off that set. -/
+theorem ae_signedDensity_eq_zero_off_of_variation_carried
+    {T : VectorMeasure (Torus basis) Plane} {μ : Measure (Torus basis)}
+    {s : Torus basis → ℝ} {g : Torus basis → Plane} (hs : Measurable s) (hg : Measurable g)
+    (hgN : ∀ z, ‖g z‖ = 1) (hI : Integrable (fun z => s z • g z) μ)
+    (hT : μ.withDensityᵥ (fun z => s z • g z) = T)
+    {D : Set (Torus basis)} (hD : MeasurableSet D) (hZero : T.variation Dᶜ = 0) :
+    ∀ᵐ z ∂μ, z ∉ D → s z = 0 := by
+  rw [← hT, Measure.variation_withDensityᵥ hI, withDensity_apply _ hD.compl] at hZero
+  have hCoeff : Measurable (fun z => ‖s z • g z‖ₑ) := (hs.smul hg).enorm
+  have hNull := (lintegral_eq_zero_iff hCoeff).mp hZero
+  apply (ae_restrict_iff' hD.compl).mp
+  filter_upwards [hNull] with z hz
+  have h : s z • g z = 0 := enorm_eq_zero.mp hz
+  apply (smul_eq_zero.mp h).resolve_right
+  intro hgz
+  have hNorm := hgN z
+  rw [hgz, norm_zero] at hNorm
+  exact zero_ne_one hNorm
+
 /-- The polar directions of two mass-additively decomposed measures are
 collinear almost everywhere for the dominated measure. -/
 theorem SupportedLoopFamily.ae_parallelogramDet_polar_eq_zero_of_mass_additive

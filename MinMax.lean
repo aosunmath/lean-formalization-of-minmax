@@ -109,6 +109,8 @@ import MinMax.FlatTorus.TorusLoopPolarTangents
 import MinMax.FlatTorus.TorusResidualLoopRestrictions
 import MinMax.FlatTorus.TorusDominatedDensity
 import MinMax.FlatTorus.TorusDensityRelaxation
+import MinMax.FlatTorus.TorusArcCycleDensity
+import MinMax.FlatTorus.TorusDensityInessentiality
 import MinMax.FlatTorus.TorusLoopFlatCompactness
 import MinMax.FlatTorus.TorusRankedLoopClosure
 import MinMax.FlatTorus.TorusSimpleLoopDecomposition

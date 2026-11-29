@@ -49,6 +49,52 @@ theorem HasTorusRelativeDensity.nsmul_sub
     simp only [latticeReferenceEval, map_sub, map_smul, Finsupp.sub_apply, Finsupp.smul_apply, smul_eq_mul]
     ring
 
+/-- Integral relative densities add along with their cycle measures. -/
+theorem HasTorusRelativeDensity.add
+    {U T : VectorMeasure (Torus basis) Plane} [IsFiniteMeasure U.variation] [IsFiniteMeasure T.variation]
+    {u v : Lp ℝ 1 (latticeArea basis)} (hu : HasTorusRelativeDensity U u)
+    (hv : HasTorusRelativeDensity T v) : HasTorusRelativeDensity (U + T) (u + v) := by
+  constructor
+  · filter_upwards [hu.1, hv.1, Lp.coeFn_add u v] with q ⟨i, hi⟩ ⟨j, hj⟩ hq
+    exact ⟨i + j, by rw [hq, Pi.add_apply, hi, hj, Int.cast_add]⟩
+  · intro ω hω
+    rw [map_add, hu.2 ω hω, hv.2 ω hω,
+      vectorMeasureOneFormEval_add _ _ ω.continuous.measurable ω.norm_coe_le_norm,
+      add_apply, latticeReferenceEval_add]
+    ring
+
+/-- A finite sum of finite measures with integral relative densities has
+the sum of those densities as its relative density. -/
+theorem HasTorusRelativeDensity.finset_sum {ι : Type*} (J : Finset ι)
+    (U : ι → VectorMeasure (Torus basis) Plane) (u : ι → Lp ℝ 1 (latticeArea basis))
+    [∀ j, IsFiniteMeasure (U j).variation] (h : ∀ j, HasTorusRelativeDensity (U j) (u j)) :
+    HasTorusRelativeDensity (∑ j ∈ J, U j) (∑ j ∈ J, u j) := by
+  classical
+  induction J using Finset.induction_on with
+  | empty =>
+    simp only [Finset.sum_empty]
+    refine ⟨?_, fun ω _ => ?_⟩
+    · filter_upwards [Lp.coeFn_zero ℝ 1 (latticeArea basis)] with q hq
+      exact ⟨0, by simpa only [Pi.zero_apply, Int.cast_zero] using hq⟩
+    · simp [latticeReferenceEval, vectorMeasureOneFormEval_zero]
+  | insert j J hj ih =>
+    let : IsFiniteMeasure (∑ i ∈ J, U i).variation :=
+      isFiniteMeasure_of_le _ (VectorMeasure.variation_finsetSum_le J U)
+    rw [Finset.sum_insert hj, Finset.sum_insert hj]
+    exact (h j).add ih
+
+/-- Every closed Lipschitz torus path has its lattice label and an integral
+density relative to the linear lattice reference of that label. -/
+theorem exists_latticeLabel_and_relativeDensity_of_torusPath (x : Plane) {a : Torus basis}
+    (γ : Path a a) (hx : (x : Torus basis) = a) {K : ℝ≥0} (hγ : LipschitzWith K γ) :
+    ∃ z : lattice basis, torusPathVectorMeasure x γ hx univ = (z : Plane) ∧
+      ∃ u, HasTorusRelativeDensity (torusPathVectorMeasure x γ hx) u := by
+  have hz := (exists_integralDensity_torusLoop_sub_translatedReference x γ hx hγ).1
+  obtain ⟨_, _, H⟩ := exists_uniform_integralDensity_torusLoop_sub_latticeReference basis
+  obtain ⟨u, hInt, _, hTrace⟩ := H x γ hx hγ
+  refine ⟨⟨liftTorusPath basis x γ hx 1 - x, hz⟩, ?_, u, hInt, hTrace⟩
+  exact torusPathVectorMeasure_univ x γ hx hγ
+
 /-- The scaled lattice label of a dominated relative cycle belongs to the
 polygon of mass-attaining representatives of the reference density parity. -/
 theorem scaledHomology_mem_torusDensity_associatedPolygon
