@@ -182,6 +182,28 @@ theorem exists_planar_arcLength_parametrization {f v : ℝ → Plane} {K : ℝ�
   obtain ⟨g, hg, h0, h1, _, hEval⟩ := exists_planar_arcLength_parametrization_with_range hf hv
   exact ⟨g, hg, h0, h1, hEval⟩
 
+/-- An oriented path minus its endpoint chord bounds an integer planar
+density with a bound in terms of the path's arc length. -/
+theorem exists_integral_planar_filling_of_path_sub_chord_length {F v : ℝ → Plane} {K : ℝ≥0}
+    (hF : LipschitzWith K F)
+    (hv : ∀ᵐ t ∂(volume : Measure ℝ), HasDerivAt F (v t) t) :
+    let L := (eVariationOn F (Icc (0 : ℝ) 1)).toReal
+    ∃ U : Lp ℝ 1 (volume : Measure Plane), (∀ᵐ x ∂(volume : Measure Plane), ∃ k : ℤ, U x = k) ∧
+      ‖U‖ ≤ L ^ 2 / 4 ∧
+      (∀ᵐ x ∂(volume : Measure Plane), x ∉ closedBall (F 0) L → U x = 0) ∧
+      ∀ ω : Plane → Plane →L[ℝ] ℝ, ContDiff ℝ 1 ω →
+        (∫ x, U x * planarExteriorDerivativeCoefficient ω x) =
+          (∫ t in (0 : ℝ)..1, ω (F t) (v t)) - planeSegmentEval (F 0) (F 1) ω := by
+  obtain ⟨g, hg, h₀, h₁, he⟩ := exists_planar_arcLength_parametrization hF hv
+  have hgd : ∀ᵐ t ∂(volume : Measure ℝ), HasDerivAt g (deriv g t) t :=
+    (hg.ae_differentiableAt (μ := volume)).mono fun _ ht => ht.hasDerivAt
+  obtain ⟨U, hInt, hMass, hSupport, hBoundary⟩ := exists_integral_planar_filling_of_path_sub_chord hg hgd
+    (intervalIntegrable_deriv_of_lipschitz hg 0 1)
+  refine ⟨U, hInt, ?_, ?_, fun ω hω => ?_⟩
+  · simpa only [Real.coe_toNNReal _ ENNReal.toReal_nonneg] using hMass
+  · simpa only [Real.coe_toNNReal _ ENNReal.toReal_nonneg, h₀] using hSupport
+  · rw [hBoundary ω hω, h₀, h₁, he ω hω.continuous]
+
 /-- The mass of a planar density with a closed Lipschitz loop as boundary
 is at most the square of the loop length divided by `4π`. -/
 theorem norm_planarDensity_le_sq_length_of_boundary {F v : ℝ → Plane} {K : ℝ≥0}

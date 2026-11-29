@@ -1,5 +1,4 @@
 import Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.NNReal
-import Mathlib.MeasureTheory.Function.LpSpace.ContinuousFunctions
 import Mathlib.MeasureTheory.VectorMeasure.Integral
 import Mathlib.MeasureTheory.VectorMeasure.Variation.SignedMeasure
 import Mathlib.Algebra.Order.Group.Pointwise.CompleteLattice
@@ -16,7 +15,7 @@ gives the signed measure.
 
 namespace MinMax
 
-open Set TopologicalSpace MeasureTheory CompactlySupportedContinuousMap
+open Filter Set TopologicalSpace MeasureTheory CompactlySupportedContinuousMap
 open scoped CompactlySupported NNReal Pointwise
 
 variable {X : Type*} [TopologicalSpace X] [CompactSpace X]
@@ -313,20 +312,6 @@ private theorem integrable_continuous_signedMeasure (μ : SignedMeasure X) (f : 
   exact f.continuous.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
 
 omit [T2Space X] in
-/-- Integration against a signed measure is continuous in the uniform norm. -/
-theorem continuous_integral_signedMeasure (μ : SignedMeasure X) :
-    Continuous fun f : C(X, ℝ) => ∫ᵛ x, f x ∂<•μ := by
-  let : IsFiniteMeasure μ.variation := by
-    rw [← μ.totalVariation_eq_variation]
-    infer_instance
-  let L := ContinuousMap.toLp (E := ℝ) 1 μ.variation ℝ
-  have h : Continuous fun f : C(X, ℝ) => ∫ᵛ x, L f x ∂<•μ :=
-    VectorMeasure.continuous_integral.comp L.continuous
-  convert h using 1
-  funext f
-  exact VectorMeasure.integral_congr_ae (ContinuousMap.coeFn_toLp μ.variation f).symm
-
-omit [T2Space X] in
 private theorem integral_signedMeasure_jordan (μ : SignedMeasure X) (f : C(X, ℝ)) :
     ∫ᵛ x, f x ∂<•μ =
       (∫ x, f x ∂μ.toJordanDecomposition.posPart) -
@@ -336,6 +321,49 @@ private theorem integral_signedMeasure_jordan (μ : SignedMeasure X) (f : C(X, �
     VectorMeasure.integral_sub_vectorMeasure
       (integrable_continuous_signedMeasure _ f) (integrable_continuous_signedMeasure _ f)]
   simp only [VectorMeasure.integral_toSignedMeasure]
+
+omit [T2Space X] in
+private theorem norm_integral_signedMeasure_le (μ : SignedMeasure X) (f : C(X, ℝ)) :
+    ‖∫ᵛ x, f x ∂<•μ‖ ≤ μ.variation.real univ * ‖f‖ := by
+  let j := μ.toJordanDecomposition
+  rw [integral_signedMeasure_jordan]
+  have hPos : ‖∫ x, f x ∂j.posPart‖ ≤ ‖f‖ * j.posPart.real univ :=
+    norm_integral_le_of_norm_le_const (Eventually.of_forall f.norm_coe_le_norm)
+  have hNeg : ‖∫ x, f x ∂j.negPart‖ ≤ ‖f‖ * j.negPart.real univ :=
+    norm_integral_le_of_norm_le_const (Eventually.of_forall f.norm_coe_le_norm)
+  calc
+    _ ≤ ‖∫ x, f x ∂j.posPart‖ + ‖∫ x, f x ∂j.negPart‖ := norm_sub_le _ _
+    _ ≤ ‖f‖ * j.posPart.real univ + ‖f‖ * j.negPart.real univ := add_le_add hPos hNeg
+    _ = _ := by
+      rw [← mul_add, ← measureReal_add_apply, mul_comm, ← μ.totalVariation_eq_variation]
+      rfl
+
+omit [T2Space X] in
+private noncomputable def signedMeasureIntegrationLinear (μ : SignedMeasure X) : C(X, ℝ) →ₗ[ℝ] ℝ where
+  toFun f := ∫ᵛ x, f x ∂<•μ
+  map_add' f g := VectorMeasure.integral_fun_add (integrable_continuous_signedMeasure μ f)
+    (integrable_continuous_signedMeasure μ g)
+  map_smul' r f := VectorMeasure.integral_fun_smul μ _ r f
+
+omit [T2Space X] in
+/-- Integration against a signed measure as a bounded linear functional on continuous functions. -/
+noncomputable def signedMeasureIntegration (μ : SignedMeasure X) : C(X, ℝ) →L[ℝ] ℝ :=
+  (signedMeasureIntegrationLinear μ).mkContinuous (μ.variation.real univ) (norm_integral_signedMeasure_le μ)
+
+omit [T2Space X] in
+@[simp] theorem signedMeasureIntegration_apply (μ : SignedMeasure X) (f : C(X, ℝ)) :
+    signedMeasureIntegration μ f = ∫ᵛ x, f x ∂<•μ := rfl
+
+omit [T2Space X] in
+theorem norm_signedMeasureIntegration_le (μ : SignedMeasure X) :
+    ‖signedMeasureIntegration μ‖ ≤ μ.variation.real univ :=
+  LinearMap.mkContinuous_norm_le _ measureReal_nonneg (norm_integral_signedMeasure_le μ)
+
+omit [T2Space X] in
+/-- Integration against a signed measure is continuous in the uniform norm. -/
+theorem continuous_integral_signedMeasure (μ : SignedMeasure X) :
+    Continuous fun f : C(X, ℝ) => ∫ᵛ x, f x ∂<•μ :=
+  (signedMeasureIntegration μ).continuous
 
 /-- Finite signed measures on a compact metrizable space are determined by
 their integrals against continuous real functions. -/

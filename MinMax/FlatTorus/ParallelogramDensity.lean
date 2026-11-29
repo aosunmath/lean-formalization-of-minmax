@@ -149,21 +149,26 @@ theorem exists_planarDensity_of_affine_image (a t z : Plane) (K : Set (ℝ × �
   obtain ⟨f, hf, hfi, hfs, hz, hb, hm, _, he⟩ := exists_supported_planarDensity_of_affine_image a t z K hK hKb
   exact ⟨f, hf, hfi, hfs, hz, hb, hm, he⟩
 
-/-- The oriented projected parallelogram is represented by integration
-against an integrable integer density on the flat torus. -/
-theorem exists_projectedParallelogram_density (t z : Plane) :
+/-- The oriented projected parallelogram is represented by an integer
+torus density of mass at most the area of the planar parallelogram. -/
+theorem exists_projectedParallelogram_density_with_mass_bound (t z : Plane) :
     ∃ f : Torus basis → ℝ,
       Measurable f ∧ Integrable f (latticeArea basis) ∧ (∀ q, ∃ n : ℤ, f q = n) ∧
+        (∫ q, ‖f q‖ ∂latticeArea basis) ≤ |parallelogramDet t z| ∧
         ∀ ψ : C(Torus basis, ℝ), projectedParallelogramEval t z ψ =
           ∫ q, f q * ψ q ∂latticeArea basis := by
   let K : Set (ℝ × ℝ) := Ioc 0 1 ×ˢ Ioc 0 1
   have hK : Bornology.IsBounded K := (isCompact_Icc.prod isCompact_Icc).isBounded.subset
     (prod_mono Ioc_subset_Icc_self Ioc_subset_Icc_self)
-  obtain ⟨F, hF, hFint, hFc, hFintZ, hFbound, _, hEval⟩ :=
+  obtain ⟨F, hF, hFint, hFc, hFintZ, hFbound, hMass, hEval⟩ :=
     exists_planarDensity_of_affine_image 0 t z K (measurableSet_Ioc.prod measurableSet_Ioc) hK
+  have hKarea : (volume K).toReal = 1 := by
+    simp [K, Measure.volume_eq_prod, Measure.prod_prod, Real.volume_Ioc]
   refine ⟨projectPlanarDensity basis F, measurable_projectPlanarDensity basis hF,
     integrable_projectPlanarDensity basis hF hFc hFbound, projectPlanarDensity_integer basis hFc hFintZ,
+    (integral_norm_projectPlanarDensity_le_of_integrable basis hF hFint).trans_eq ?_,
     fun ψ => ?_⟩
+  · rw [hMass, hKarea, mul_one]
   rw [integral_projectPlanarDensity_mul basis hFint hF, hEval]
   simp only [zero_add, projectedParallelogramEval, intervalIntegral.integral_of_le zero_le_one, K,
     Measure.volume_eq_prod, ← Measure.prod_restrict]
@@ -179,6 +184,16 @@ theorem exists_projectedParallelogram_density (t z : Plane) :
     rw [norm_mul]
     exact mul_le_mul_of_nonneg_left (ψ.norm_coe_le_norm _) (norm_nonneg _)
   exact (integral_prod g hInt).symm
+
+/-- The projected parallelogram pairs with continuous tests through an
+integrable integer density on the flat torus. -/
+theorem exists_projectedParallelogram_density (t z : Plane) :
+    ∃ f : Torus basis → ℝ,
+      Measurable f ∧ Integrable f (latticeArea basis) ∧ (∀ q, ∃ n : ℤ, f q = n) ∧
+        ∀ ψ : C(Torus basis, ℝ), projectedParallelogramEval t z ψ =
+          ∫ q, f q * ψ q ∂latticeArea basis := by
+  obtain ⟨f, hf, hInt, hZ, _, hEval⟩ := exists_projectedParallelogram_density_with_mass_bound (basis := basis) t z
+  exact ⟨f, hf, hInt, hZ, hEval⟩
 
 namespace AffineTorusAction
 

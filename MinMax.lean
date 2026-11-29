@@ -63,6 +63,9 @@ import MinMax.FlatTorus.LiftedBoundaryLength
 import MinMax.FlatTorus.PlanarRankedLoopFamilies
 import MinMax.FlatTorus.CanonicalFillingContinuity
 import MinMax.FlatTorus.TorusVectorMeasureMass
+import MinMax.FlatTorus.TorusVectorMeasureCompactness
+import MinMax.FlatTorus.TorusDensityFlatCompactness
+import MinMax.FlatTorus.TorusReferenceFilling
 import MinMax.FlatTorus.RepresentativeRelaxation
 import MinMax.FlatTorus.LocalOrbitGeometry
 import MinMax.FlatTorus.ReflectionOrbitGeometry

@@ -291,9 +291,11 @@ private theorem boundary_eq_of_ae_supported_in_closedBall {F v : ℝ → Plane}
     (hU : ∀ᵐ x ∂(volume : Measure Plane), x ∉ closedBall x₀ R → U x = 0)
     (hF : ∀ r ∈ Icc (0 : ℝ) 1, F r ∈ closedBall x₀ R)
     (hbd : ∀ ω : Plane → Plane →L[ℝ] ℝ, ContDiff ℝ 1 ω → HasCompactSupport ω →
-      (∫ x, U x * planarExteriorDerivativeCoefficient ω x) = ∫ r in (0 : ℝ)..1, ω (F r) (v r))
+      (∫ x, U x * planarExteriorDerivativeCoefficient ω x) =
+        (∫ r in (0 : ℝ)..1, ω (F r) (v r)) - planeSegmentEval (F 0) (F 1) ω)
     (ω : Plane → Plane →L[ℝ] ℝ) (hω : ContDiff ℝ 1 ω) :
-    (∫ x, U x * planarExteriorDerivativeCoefficient ω x) = ∫ r in (0 : ℝ)..1, ω (F r) (v r) := by
+    (∫ x, U x * planarExteriorDerivativeCoefficient ω x) =
+      (∫ r in (0 : ℝ)..1, ω (F r) (v r)) - planeSegmentEval (F 0) (F 1) ω := by
   have hInner : closedBall x₀ (R + 1) ⊆ ball x₀ (R + 2) := fun _ hx =>
     mem_ball.mpr ((mem_closedBall.mp hx).trans_lt (by linarith))
   obtain ⟨ρ, hρ, _, hρsupp, hρone⟩ :=
@@ -326,22 +328,35 @@ private theorem boundary_eq_of_ae_supported_in_closedBall {F v : ℝ → Plane}
     intro r hr
     exact congrArg (fun A : Plane →L[ℝ] ℝ => A (v r))
       (hVal _ (closedBall_subset_closedBall (by linarith) (hF r hr)))
-  rw [← hArea, ← hLine]
+  have hSeg : planeSegmentEval (F 0) (F 1) η = planeSegmentEval (F 0) (F 1) ω := by
+    apply intervalIntegral.integral_congr
+    rw [uIcc_of_le zero_le_one]
+    intro r hr
+    have hMem : F 0 + r • (F 1 - F 0) ∈ closedBall x₀ R := by
+      have hEq : F 0 + r • (F 1 - F 0) = (1 - r) • F 0 + r • F 1 := by
+        rw [smul_sub, sub_smul, one_smul]
+        abel
+      rw [hEq]
+      exact convex_closedBall x₀ R (hF 0 ⟨le_rfl, zero_le_one⟩) (hF 1 ⟨zero_le_one, le_rfl⟩)
+        (sub_nonneg.mpr hr.2) hr.1 (sub_add_cancel _ _)
+    exact congrArg (fun A : Plane →L[ℝ] ℝ => A (F 1 - F 0))
+      (hVal _ (closedBall_subset_closedBall (by linarith) hMem))
+  rw [← hArea, ← hLine, ← hSeg]
   exact hbd η hη hηs
 
 set_option maxHeartbeats 650000 in
-/-- Every closed Lipschitz plane path has an integrable integer density
-whose distributional boundary is the oriented path. The mass bound uses
-the Lipschitz constant on the unit parameter interval. -/
-theorem exists_integral_planar_filling_of_closed_lipschitz {F v : ℝ → Plane} {K : ℝ≥0}
-    (hF : LipschitzWith K F) (hclosed : F 0 = F 1)
+/-- A Lipschitz plane path and its endpoint chord bound an integrable
+integer density, with a mass bound quadratic in the Lipschitz constant. -/
+theorem exists_integral_planar_filling_of_path_sub_chord {F v : ℝ → Plane} {K : ℝ≥0}
+    (hF : LipschitzWith K F)
     (hv : ∀ᵐ r ∂(volume : Measure ℝ), HasDerivAt F (v r) r)
     (hI : IntervalIntegrable v volume 0 1) :
     ∃ U : Lp ℝ 1 (volume : Measure Plane), (∀ᵐ x ∂(volume : Measure Plane), ∃ k : ℤ, U x = k) ∧
       ‖U‖ ≤ (K : ℝ)^2 / 4 ∧
       (∀ᵐ x ∂(volume : Measure Plane), x ∉ closedBall (F 0) K → U x = 0) ∧
       ∀ ω : Plane → Plane →L[ℝ] ℝ, ContDiff ℝ 1 ω →
-        (∫ x, U x * planarExteriorDerivativeCoefficient ω x) = ∫ r in (0 : ℝ)..1, ω (F r) (v r) := by
+        (∫ x, U x * planarExteriorDerivativeCoefficient ω x) =
+          (∫ r in (0 : ℝ)..1, ω (F r) (v r)) - planeSegmentEval (F 0) (F 1) ω := by
   classical
   choose u huInt huMass huSupport huBoundary using exists_dyadic_polygon_filling_increment hF
   let B (n : ℕ) : ℝ := (K : ℝ)^2 / 8 * (1 / 2 : ℝ)^n
@@ -383,15 +398,34 @@ theorem exists_integral_planar_filling_of_closed_lipschitz {F v : ℝ → Plane}
     have hc := continuous_planarExteriorDerivativeCoefficient hω
     obtain ⟨C, hC⟩ := (hasCompactSupport_planarExteriorDerivativeCoefficient hωs).exists_bound_of_continuous hc
     let Λ := integralAgainstBoundedTest volume ψ hc.aestronglyMeasurable (Eventually.of_forall hC)
-    have hApprox : Tendsto (fun n => dyadicPolygonEval F n ω) atTop (𝓝 (Λ U)) := by
+    have hBase : dyadicPolygonEval F 0 ω = planeSegmentEval (F 0) (F 1) ω := by
+      simp [dyadicPolygonEval, dyadicVertex]
+    have hApprox : Tendsto (fun n => dyadicPolygonEval F n ω - planeSegmentEval (F 0) (F 1) ω)
+        atTop (𝓝 (Λ U)) := by
       have h := (hs.hasSum.mapL Λ).tendsto_sum_nat
-      have hBase : dyadicPolygonEval F 0 ω = 0 := by simp [dyadicPolygonEval, dyadicVertex, hclosed]
-      have hTel (m : ℕ) : (∑ n ∈ Finset.range m, Λ (u n)) = dyadicPolygonEval F m ω := by
+      have hTel (m : ℕ) : (∑ n ∈ Finset.range m, Λ (u n)) =
+          dyadicPolygonEval F m ω - planeSegmentEval (F 0) (F 1) ω := by
         calc
           _ = ∑ n ∈ Finset.range m, (dyadicPolygonEval F (n + 1) ω - dyadicPolygonEval F n ω) :=
             Finset.sum_congr rfl (fun n _ => huBoundary n ω hω hωs)
-          _ = _ := by rw [Finset.sum_range_sub (fun n => dyadicPolygonEval F n ω), hBase, sub_zero]
+          _ = _ := by rw [Finset.sum_range_sub (fun n => dyadicPolygonEval F n ω), hBase]
       simpa only [hTel] using h
-    exact tendsto_nhds_unique hApprox (tendsto_dyadicPolygonEval hF hv hI hω hωs)
+    exact tendsto_nhds_unique hApprox ((tendsto_dyadicPolygonEval hF hv hI hω hωs).sub_const _)
+
+/-- Every closed Lipschitz plane path has an integrable integer density
+whose distributional boundary is the oriented path. The mass bound uses
+the Lipschitz constant on the unit parameter interval. -/
+theorem exists_integral_planar_filling_of_closed_lipschitz {F v : ℝ → Plane} {K : ℝ≥0}
+    (hF : LipschitzWith K F) (hclosed : F 0 = F 1)
+    (hv : ∀ᵐ r ∂(volume : Measure ℝ), HasDerivAt F (v r) r)
+    (hI : IntervalIntegrable v volume 0 1) :
+    ∃ U : Lp ℝ 1 (volume : Measure Plane), (∀ᵐ x ∂(volume : Measure Plane), ∃ k : ℤ, U x = k) ∧
+      ‖U‖ ≤ (K : ℝ)^2 / 4 ∧
+      (∀ᵐ x ∂(volume : Measure Plane), x ∉ closedBall (F 0) K → U x = 0) ∧
+      ∀ ω : Plane → Plane →L[ℝ] ℝ, ContDiff ℝ 1 ω →
+        (∫ x, U x * planarExteriorDerivativeCoefficient ω x) = ∫ r in (0 : ℝ)..1, ω (F r) (v r) := by
+  obtain ⟨U, hInt, hMass, hSupport, hBd⟩ := exists_integral_planar_filling_of_path_sub_chord hF hv hI
+  exact ⟨U, hInt, hMass, hSupport, fun ω hω => by
+    simpa only [hclosed, planeSegmentEval_self, sub_zero] using hBd ω hω⟩
 
 end MinMax.FlatTorus
