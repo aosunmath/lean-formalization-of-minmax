@@ -42,6 +42,9 @@ import MinMax.FlatTorus.PlanarBoundaryKernel
 import MinMax.FlatTorus.PlanarLocalDensity
 import MinMax.FlatTorus.PlanarJordanDensity
 import MinMax.FlatTorus.PlanarAffineBoundary
+import MinMax.FlatTorus.PlanarJordanCrossing
+import MinMax.FlatTorus.PlanarJordanFilling
+import MinMax.FlatTorus.AffineCanonicalFilling
 import MinMax.FlatTorus.PlanarTriangleFilling
 import MinMax.FlatTorus.PlanarPolygonApproximation
 import MinMax.FlatTorus.PlanarFourierSweep

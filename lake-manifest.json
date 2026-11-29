@@ -3,6 +3,18 @@
   "packagesDir": ".lake/packages",
   "packages": [
     {
+      "url": "https://github.com/rkirov/jordan_pick.git",
+      "type": "git",
+      "subDir": null,
+      "scope": "",
+      "rev": "78e5de36e9594d7d75109cd8c36a4cf77e681e6a",
+      "name": "jordan_pick",
+      "manifestFile": "lake-manifest.json",
+      "inputRev": "78e5de36e9594d7d75109cd8c36a4cf77e681e6a",
+      "inherited": false,
+      "configFile": "lakefile.toml"
+    },
+    {
       "url": "https://github.com/leanprover-community/mathlib4.git",
       "type": "git",
       "subDir": null,
