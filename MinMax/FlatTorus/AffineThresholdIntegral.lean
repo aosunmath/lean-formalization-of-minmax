@@ -20,6 +20,10 @@ private theorem intervalIntegrable_floor_sub (a l r : ℝ) :
   change (⌊a - t⌋ : ℝ) ≤ (⌊a - s⌋ : ℝ)
   exact_mod_cast Int.floor_mono (sub_le_sub_left h a)
 
+theorem intervalIntegrable_abs_floor_sub_difference (a b l r : ℝ) :
+    IntervalIntegrable (fun s : ℝ => |(⌊a - s⌋ : ℝ) - (⌊b - s⌋ : ℝ)|) volume l r :=
+  ((intervalIntegrable_floor_sub a l r).sub (intervalIntegrable_floor_sub b l r)).abs
+
 /-- The mean of the integer thresholds of a real height over one period. -/
 theorem integral_floor_sub_unit (a : ℝ) : (∫ s in (0 : ℝ)..1, (⌊a - s⌋ : ℝ)) = a - 1 := by
   let k : ℤ := ⌊a⌋
