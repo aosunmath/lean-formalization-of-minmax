@@ -1,0 +1,342 @@
+import MinMax.FlatTorus.ReflectionOrbitGeometry
+import MinMax.FlatTorus.TorusFixedPoints
+import Mathlib.Topology.Algebra.Order.ArchimedeanDiscrete
+
+/-!
+# Fixed loci of affine reflections on a flat torus
+
+The lattice on the transverse axis is cyclic. Each fixed lift differs
+from a horizontal line by an integer or half-integer transverse period.
+-/
+
+namespace MinMax.FlatTorus
+
+open Function Metric Set Topology
+open scoped ComplexConjugate
+
+private instance : Fact (0 < (1 : ℝ)) := ⟨one_pos⟩
+
+/-- The real line through a vector in complex plane coordinates. -/
+noncomputable def complexAxis (c : Plane ≃ₗᵢ[ℝ] ℂ) (u : ℂ) : ℝ →ₗ[ℝ] Plane where
+  toFun t := c.symm (t • u)
+  map_add' s t := by rw [add_smul, map_add]
+  map_smul' s t := by simp only [RingHom.id_apply, ← map_smul, smul_assoc]
+
+private theorem complexAxis_coordinates (c : Plane ≃ₗᵢ[ℝ] ℂ) (u : ℂ) (t : ℝ) :
+    c (complexAxis c u t) = t • u := c.apply_symm_apply _
+
+private theorem isometry_complexAxis (c : Plane ≃ₗᵢ[ℝ] ℂ) {u : ℂ} (hu : ‖u‖ = 1) :
+    Isometry (complexAxis c u) := by
+  apply Isometry.of_dist_eq
+  intro s t
+  rw [dist_eq_norm, dist_eq_norm, ← map_sub]
+  change ‖c.symm ((s - t) • u)‖ = ‖s - t‖
+  rw [c.symm.norm_map, norm_smul, hu, mul_one]
+
+private theorem exists_axis_lattice_period (basis : LatticeBasis) (e : ℝ →ₗ[ℝ] Plane) (he : Isometry e) :
+    ∃ a : ℝ, ∀ t : ℝ, e t ∈ lattice basis ↔ ∃ n : ℤ, t = (n : ℝ) * a := by
+  let W := (lattice basis).toAddSubgroup.comap e.toAddMonoidHom
+  let f : W → (lattice basis).toAddSubgroup := fun t => ⟨e t.val, t.property⟩
+  have hf : Isometry f := Isometry.of_dist_eq (fun s t => he.dist_eq s.val t.val)
+  let : DiscreteTopology W := hf.isEmbedding.discreteTopology
+  obtain ⟨a, ha⟩ := (W.isAddCyclic_iff_exists_zmultiples_eq_top).mp
+    (AddSubgroup.discrete_iff_addCyclic.mpr (inferInstance : DiscreteTopology W))
+  refine ⟨a, fun t => ?_⟩
+  change t ∈ W ↔ _
+  rw [← ha, AddSubgroup.mem_zmultiples_iff]
+  simp only [zsmul_eq_mul, eq_comm]
+
+private theorem exists_circleParameter_of_axis_period (basis : LatticeBasis) (e : ℝ →ₗ[ℝ] Plane)
+    {a : ℝ} (ha : a ≠ 0) (hPeriod : ∀ t : ℝ, e t ∈ lattice basis ↔ ∃ n : ℤ, t = (n : ℝ) * a) :
+    ∃ φ : UnitAddCircle →+ Torus basis, Continuous φ ∧ Injective φ ∧ ∀ x : Plane,
+      range (fun t => (x : Torus basis) + φ t) = range (fun t : ℝ => ((x + e t : Plane) : Torus basis)) := by
+  let w : lattice basis := ⟨e a, (hPeriod a).mpr ⟨1, by simp⟩⟩
+  let φ := latticeLine basis w
+  have hMul (t : ℝ) : t • (w : Plane) = e (t * a) := by
+    change t • e a = e (t * a)
+    rw [← map_smul, smul_eq_mul]
+  have hEval (t : ℝ) : φ (t : UnitAddCircle) = (e (t * a) : Torus basis) := by
+    rw [show φ (t : UnitAddCircle) = latticeLine basis w (t : UnitAddCircle) from rfl, latticeLine_coe, hMul]
+  refine ⟨φ, continuous_latticeLine basis w, ?_, ?_⟩
+  · apply (injective_iff_map_eq_zero φ).mpr
+    intro t ht
+    obtain ⟨s, rfl⟩ := QuotientAddGroup.mk_surjective t
+    rw [hEval] at ht
+    obtain ⟨n, hn⟩ := (hPeriod (s * a)).mp ((QuotientAddGroup.eq_zero_iff _).mp ht)
+    have hN : s = (n : ℝ) := mul_right_cancel₀ ha hn
+    exact (AddCircle.coe_eq_zero_iff (1 : ℝ)).mpr ⟨n, by simpa only [zsmul_eq_mul, mul_one] using hN.symm⟩
+  · intro x
+    ext p
+    constructor
+    · rintro ⟨t, rfl⟩
+      obtain ⟨s, rfl⟩ := QuotientAddGroup.mk_surjective t
+      refine ⟨s * a, ?_⟩
+      change ((x + e (s * a) : Plane) : Torus basis) = (x : Torus basis) + φ (s : UnitAddCircle)
+      rw [hEval, QuotientAddGroup.mk_add]
+    · rintro ⟨t, rfl⟩
+      refine ⟨(t / a : ℝ), ?_⟩
+      change (x : Torus basis) + φ ((t / a : ℝ) : UnitAddCircle) = ((x + e t : Plane) : Torus basis)
+      rw [hEval, div_mul_cancel₀ _ ha, QuotientAddGroup.mk_add]
+
+private theorem translated_circle_ranges_eq_or_disjoint {T : Type*} [AddCommGroup T]
+    (φ : UnitAddCircle →+ T) (a b : T) :
+    range (fun t => a + φ t) = range (fun t => b + φ t) ∨
+      Disjoint (range (fun t => a + φ t)) (range (fun t => b + φ t)) := by
+  by_cases h : Disjoint (range (fun t => a + φ t)) (range (fun t => b + φ t))
+  · exact Or.inr h
+  · obtain ⟨p, ⟨s, hs⟩, ⟨t, ht⟩⟩ := not_disjoint_iff.mp h
+    have he : a + φ s = b + φ t := hs.trans ht.symm
+    apply Or.inl
+    ext p
+    constructor
+    · rintro ⟨r, rfl⟩
+      refine ⟨t + (r - s), ?_⟩
+      change b + φ (t + (r - s)) = a + φ r
+      rw [map_add, map_sub, ← add_assoc, ← he]
+      abel
+    · rintro ⟨r, rfl⟩
+      refine ⟨s + (r - t), ?_⟩
+      change a + φ (s + (r - t)) = b + φ r
+      rw [map_add, map_sub, ← add_assoc, he]
+      abel
+
+namespace AffineTorusAction
+
+variable {G : Type*} [Group G] {basis : LatticeBasis} (A : AffineTorusAction G basis)
+
+private theorem sub_reversing_eq_complexAxis (g : G) (c : Plane ≃ₗᵢ[ℝ] ℂ)
+    (hc : ∀ p, c (A.linear g p) = conj (c p)) (p : Plane) :
+    p - A.linear g p = complexAxis c Complex.I (2 * (c p).im) := by
+  apply c.injective
+  rw [map_sub, hc, complexAxis_coordinates]
+  apply Complex.ext
+  · simp [Complex.sub_re]
+  · simp [Complex.sub_im]
+    ring
+
+/-- In reflection coordinates, the fixed set is nonempty exactly when
+the translation lies in the projection of the transverse axis. -/
+theorem reversing_fixedSet_nonempty_iff_translation (g : G) (c : Plane ≃ₗᵢ[ℝ] ℂ)
+    (hc : ∀ p, c (A.linear g p) = conj (c p)) :
+    letI := A.torusMulAction
+    ({p : Torus basis | g • p = p} : Set (Torus basis)).Nonempty ↔
+      A.translation g ∈ range (fun r : ℝ => (complexAxis c Complex.I r : Torus basis)) := by
+  let _ := A.torusMulAction
+  have hFix (p : Plane) : g • (p : Torus basis) = (p : Torus basis) ↔
+      ((p - A.linear g p : Plane) : Torus basis) = A.translation g := by
+    change A.linearTorus g (p : Torus basis) + A.translation g = (p : Torus basis) ↔ _
+    rw [linearTorus, mapTorus_coe, QuotientAddGroup.mk_sub, sub_eq_iff_eq_add]
+    change (A.linear g p : Torus basis) + A.translation g = (p : Torus basis) ↔
+      (p : Torus basis) = A.translation g + (A.linear g p : Torus basis)
+    rw [add_comm (A.translation g)]
+    exact eq_comm
+  constructor
+  · rintro ⟨q, hq⟩
+    obtain ⟨p, rfl⟩ := QuotientAddGroup.mk_surjective q
+    refine ⟨2 * (c p).im, ?_⟩
+    have h := (hFix p).mp hq
+    rwa [A.sub_reversing_eq_complexAxis g c hc p] at h
+  · rintro ⟨r, hr⟩
+    let p := complexAxis c Complex.I (r / 2)
+    refine ⟨(p : Torus basis), (hFix p).mpr ?_⟩
+    have hp : (c p).im = r / 2 := by
+      change (c (complexAxis c Complex.I (r / 2))).im = r / 2
+      rw [complexAxis_coordinates]
+      simp
+    rw [A.sub_reversing_eq_complexAxis g c hc p, hp, show 2 * (r / 2) = r by ring]
+    exact hr
+
+private theorem fixed_add_iff_sub_linear_mem_lattice (g : G) (x y : Plane)
+    (h : letI := A.torusMulAction; g • (x : Torus basis) = (x : Torus basis)) :
+    letI := A.torusMulAction
+    g • ((x + y : Plane) : Torus basis) = ((x + y : Plane) : Torus basis) ↔ y - A.linear g y ∈ lattice basis := by
+  let _ := A.torusMulAction
+  change A.linearTorus g (↑(x + y) : Torus basis) + A.translation g = (↑(x + y) : Torus basis) ↔ _
+  change A.linearTorus g (x : Torus basis) + A.translation g = (x : Torus basis) at h
+  rw [QuotientAddGroup.mk_add, map_add, show A.linearTorus g (x : Torus basis) + A.linearTorus g (y : Torus basis) +
+    A.translation g = (A.linearTorus g (x : Torus basis) + A.translation g) + A.linearTorus g (y : Torus basis) by abel,
+    h, add_left_cancel_iff, linearTorus, mapTorus_coe]
+  exact eq_comm.trans QuotientAddGroup.eq_iff_sub_mem
+
+set_option maxHeartbeats 750000 in
+/-- The nonempty fixed set of a reversing affine torus isometry is the
+union of the projections of two parallel lines a half-period apart. -/
+theorem exists_reversing_fixedSet_eq_parallelLineImages (g : G)
+    (hg : LinearMap.det (A.linear g).toLinearMap < 0) (x : Plane)
+    (hx : letI := A.torusMulAction; g • (x : Torus basis) = (x : Torus basis)) :
+    letI := A.torusMulAction
+    ∃ (c : Plane ≃ₗᵢ[ℝ] ℂ) (a : ℝ), (∀ p, c (A.linear g p) = conj (c p)) ∧
+      {p : Torus basis | g • p = p} =
+        range (fun r : ℝ => ((x + complexAxis c 1 r : Plane) : Torus basis)) ∪
+          range (fun r : ℝ => ((x + complexAxis c 1 r + complexAxis c Complex.I (a / 2) : Plane) : Torus basis)) := by
+  let _ := A.torusMulAction
+  obtain ⟨c, hc⟩ := exists_complexCoordinates_reversing (A.linear g) hg
+  let u := complexAxis c 1
+  let v := complexAxis c Complex.I
+  obtain ⟨a, ha⟩ := exists_axis_lattice_period basis v (isometry_complexAxis c Complex.norm_I)
+  have hu (r : ℝ) : c (u r) = r • (1 : ℂ) := complexAxis_coordinates c 1 r
+  have hv (s : ℝ) : c (v s) = s • Complex.I := complexAxis_coordinates c Complex.I s
+  have hD (y : Plane) : y - A.linear g y = v (2 * (c y).im) := A.sub_reversing_eq_complexAxis g c hc y
+  have hIm (r s : ℝ) : (c (u r + v s)).im = s := by
+    rw [map_add, hu, hv]
+    simp [Complex.add_im]
+  have hSum (y : Plane) : u (c y).re + v (c y).im = y := by
+    apply c.injective
+    rw [map_add, hu, hv]
+    simpa only [Complex.real_smul, mul_one] using Complex.re_add_im (c y)
+  refine ⟨c, a, hc, ?_⟩
+  ext p
+  constructor
+  · intro hp
+    obtain ⟨y, rfl⟩ := QuotientAddGroup.mk_surjective p
+    let z := y - x
+    have hy : x + z = y := by dsimp [z]; abel
+    have hfix : g • ((x + z : Plane) : Torus basis) = ((x + z : Plane) : Torus basis) := by
+      rwa [hy]
+    have hz := (A.fixed_add_iff_sub_linear_mem_lattice g x z hx).mp hfix
+    rw [hD] at hz
+    let r := (c z).re
+    let s := (c z).im
+    obtain ⟨n, hn⟩ := (ha (2 * s)).mp hz
+    let k := n / 2
+    have hDec : (n : ℝ) = 2 * (k : ℝ) + ((n % 2 : ℤ) : ℝ) := by
+      exact_mod_cast (show n = 2 * k + n % 2 by dsimp [k]; omega)
+    have hS : s = (k : ℝ) * a + ((n % 2 : ℤ) : ℝ) * (a / 2) := by
+      calc
+        s = (2 * s) / 2 := by ring
+        _ = _ := by rw [hn, hDec]; ring
+    have hBase : y = x + u r + v s := by
+      rw [add_assoc, show u r + v s = z from hSum z, hy]
+    have hModulo : (y : Torus basis) = (↑(x + u r + v (((n % 2 : ℤ) : ℝ) * (a / 2))) : Torus basis) := by
+      apply QuotientAddGroup.eq_iff_sub_mem.mpr
+      rw [hBase, hS, map_add]
+      rw [show x + u r + (v ((k : ℝ) * a) + v (((n % 2 : ℤ) : ℝ) * (a / 2))) -
+        (x + u r + v (((n % 2 : ℤ) : ℝ) * (a / 2))) = v ((k : ℝ) * a) by abel]
+      exact (ha _).mpr ⟨k, rfl⟩
+    rcases Int.emod_two_eq_zero_or_one n with hEven | hOdd
+    · refine Or.inl ⟨r, ?_⟩
+      simpa only [hEven, Int.cast_zero, zero_mul, map_zero, add_zero] using hModulo.symm
+    · refine Or.inr ⟨r, ?_⟩
+      simpa only [hOdd, Int.cast_one, one_mul] using hModulo.symm
+  · rintro (⟨r, rfl⟩ | ⟨r, rfl⟩)
+    · apply (A.fixed_add_iff_sub_linear_mem_lattice g x (u r) hx).mpr
+      rw [hD, hu]
+      simp
+    · change g • ((x + u r + v (a / 2) : Plane) : Torus basis) =
+        ((x + u r + v (a / 2) : Plane) : Torus basis)
+      rw [add_assoc]
+      apply (A.fixed_add_iff_sub_linear_mem_lattice g x (u r + v (a / 2)) hx).mpr
+      rw [hD, hIm, show 2 * (a / 2) = a by ring]
+      exact (ha a).mpr ⟨1, by simp⟩
+
+private theorem exists_horizontal_axis_period (g : G) (c : Plane ≃ₗᵢ[ℝ] ℂ)
+    (hc : ∀ p, c (A.linear g p) = conj (c p)) :
+    ∃ a : ℝ, a ≠ 0 ∧ ∀ t : ℝ, complexAxis c 1 t ∈ lattice basis ↔ ∃ n : ℤ, t = (n : ℝ) * a := by
+  obtain ⟨a, ha⟩ := exists_axis_lattice_period basis (complexAxis c 1) (isometry_complexAxis c norm_one)
+  let r : Plane →ₗ[ℝ] ℝ := Complex.reCLM.toLinearMap.comp c.toLinearMap
+  have h : ∃ i, r (basis i) ≠ 0 := by
+    by_contra! h
+    have hz : r = 0 := basis.ext fun i => h i
+    have he := LinearMap.congr_fun hz (c.symm 1)
+    change (c (c.symm 1)).re = 0 at he
+    simp at he
+  obtain ⟨i, hi⟩ := h
+  let z := latticeBasisVector basis i
+  have he : (z : Plane) + A.linear g (z : Plane) = complexAxis c 1 (2 * r (z : Plane)) := by
+    apply c.injective
+    rw [map_add, hc, complexAxis_coordinates]
+    change c (z : Plane) + conj (c (z : Plane)) = (2 * (c (z : Plane)).re) • (1 : ℂ)
+    apply Complex.ext
+    · simp [Complex.add_re]
+      ring
+    · simp
+  have hz : complexAxis c 1 (2 * r (z : Plane)) ∈ lattice basis :=
+    he ▸ (lattice basis).add_mem z.property (A.lattice_mem g z)
+  obtain ⟨n, hn⟩ := (ha _).mp hz
+  refine ⟨a, ?_, ha⟩
+  intro hzero
+  rw [hzero, mul_zero, mul_eq_zero] at hn
+  exact hn.elim (by norm_num) hi
+
+set_option maxHeartbeats 650000 in
+/-- A reversing affine torus isometry has no fixed points, or its fixed
+set is the union of two embedded circle images that coincide or are disjoint. -/
+theorem reversing_fixedSet_empty_or_circleImages (g : G)
+    (hg : LinearMap.det (A.linear g).toLinearMap < 0) :
+    letI := A.torusMulAction
+    let S := {p : Torus basis | g • p = p}
+    S = ∅ ∨ ∃ (φ : UnitAddCircle →+ Torus basis) (a b : Torus basis), Continuous φ ∧ Injective φ ∧
+      S = range (fun t => a + φ t) ∪ range (fun t => b + φ t) ∧
+      (range (fun t => a + φ t) = range (fun t => b + φ t) ∨
+        Disjoint (range (fun t => a + φ t)) (range (fun t => b + φ t))) := by
+  let _ := A.torusMulAction
+  let S := {p : Torus basis | g • p = p}
+  rcases S.eq_empty_or_nonempty with he | ⟨p, hp⟩
+  · exact Or.inl he
+  · obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective p
+    obtain ⟨c, a, hc, hS⟩ := A.exists_reversing_fixedSet_eq_parallelLineImages g hg x hp
+    obtain ⟨t, ht, hPeriod⟩ := A.exists_horizontal_axis_period g c hc
+    obtain ⟨φ, hCont, hInj, hImage⟩ := exists_circleParameter_of_axis_period basis (complexAxis c 1) ht hPeriod
+    let y := x + complexAxis c Complex.I (a / 2)
+    refine Or.inr ⟨φ, (x : Torus basis), (y : Torus basis), hCont, hInj, ?_,
+      translated_circle_ranges_eq_or_disjoint φ _ _⟩
+    rw [hImage x, hImage y]
+    change S = _
+    rw [show S = _ from hS]
+    have hTranslate (r : ℝ) : x + complexAxis c 1 r + complexAxis c Complex.I (a / 2) =
+        y + complexAxis c 1 r := by dsimp [y]; abel
+    simp_rw [hTranslate]
+
+set_option maxHeartbeats 750000 in
+/-- The fixed locus of a reversing affine isometry is empty, a circle,
+or the disjoint union of two circles. -/
+theorem reversing_fixedSet_topology (g : G) (hg : LinearMap.det (A.linear g).toLinearMap < 0) :
+    letI := A.torusMulAction
+    let S := {p : Torus basis | g • p = p}
+    S = ∅ ∨ Nonempty (UnitAddCircle ≃ₜ S) ∨ Nonempty (UnitAddCircle ⊕ UnitAddCircle ≃ₜ S) := by
+  let _ := A.torusMulAction
+  let S := {p : Torus basis | g • p = p}
+  rcases A.reversing_fixedSet_empty_or_circleImages g hg with he | ⟨φ, a, b, hc, hi, hS, hDisj⟩
+  · exact Or.inl he
+  let f (t : UnitAddCircle) := a + φ t
+  let h (t : UnitAddCircle) := b + φ t
+  have hf : Continuous f := continuous_const.add hc
+  have hh : Continuous h := continuous_const.add hc
+  have hfi : Injective f := fun _ _ he => hi (add_left_cancel he)
+  have hhi : Injective h := fun _ _ he => hi (add_left_cancel he)
+  have hS' : S = range f ∪ range h := hS
+  let F (t : UnitAddCircle) : S := ⟨f t, hS'.symm ▸ Or.inl (mem_range_self t)⟩
+  let H (t : UnitAddCircle) : S := ⟨h t, hS'.symm ▸ Or.inr (mem_range_self t)⟩
+  have hFC : Continuous F := hf.subtype_mk _
+  have hHC : Continuous H := hh.subtype_mk _
+  apply Or.inr
+  rcases hDisj with he | hd
+  · have hEq : S = range f := hS'.trans (by rw [← show range f = range h from he, union_self])
+    have hBij : Bijective F := by
+      refine ⟨fun _ _ h => hfi (congrArg Subtype.val h), ?_⟩
+      intro p
+      obtain ⟨t, ht⟩ := (hEq ▸ p.property : p.val ∈ range f)
+      exact ⟨t, Subtype.ext ht⟩
+    exact Or.inl ⟨Continuous.homeoOfEquivCompactToT2 (f := Equiv.ofBijective F hBij) hFC⟩
+  · let E : UnitAddCircle ⊕ UnitAddCircle → S := Sum.elim F H
+    have hE : Continuous E := continuous_sumElim.mpr ⟨hFC, hHC⟩
+    have hNo (s t : UnitAddCircle) : f s ≠ h t := by
+      intro he
+      exact Set.disjoint_left.mp hd (mem_range_self s) ⟨t, he.symm⟩
+    have hEi : Injective E := by
+      intro s t he
+      rcases s with s | s <;> rcases t with t | t
+      · exact congrArg Sum.inl (hfi (congrArg Subtype.val he))
+      · exact (hNo s t (congrArg Subtype.val he)).elim
+      · exact (hNo t s (congrArg Subtype.val he).symm).elim
+      · exact congrArg Sum.inr (hhi (congrArg Subtype.val he))
+    have hEs : Surjective E := by
+      intro p
+      rcases (hS' ▸ p.property : p.val ∈ range f ∪ range h) with ⟨t, ht⟩ | ⟨t, ht⟩
+      · exact ⟨.inl t, Subtype.ext ht⟩
+      · exact ⟨.inr t, Subtype.ext ht⟩
+    exact Or.inr ⟨Continuous.homeoOfEquivCompactToT2 (f := Equiv.ofBijective E ⟨hEi, hEs⟩) hE⟩
+
+end AffineTorusAction
+
+end MinMax.FlatTorus
