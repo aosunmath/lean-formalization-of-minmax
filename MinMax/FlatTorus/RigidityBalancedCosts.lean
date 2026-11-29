@@ -318,4 +318,89 @@ theorem shearResidueCost_eq_sInf_pairCosts {A x : ℝ} (hA : 0 < A) (hx : x ∈ 
   obtain ⟨k', l', hkl', hIndex, rfl⟩ := hc
   exact (shearResidueCost_le_balancedShearCost hIndex).trans (balancedShearCost_le_pairCost hA hx hkl')
 
+/-- The projection onto the horizontal line bounds the cost from below. -/
+theorem linear_le_shearPairCost (A x : ℝ) (k l : ℤ) :
+    (2 * ((k - l : ℤ) : ℝ) - 2) / 3 ≤ shearPairCost A x k l := by
+  have hk := (le_abs_self (x + (k : ℝ))).trans (abs_le_shearLength A _)
+  have hl := (neg_le_abs (x + (l : ℝ))).trans (abs_le_shearLength A _)
+  unfold shearPairCost
+  push_cast
+  linarith only [hk, hl]
+
+/-- Each residue-class cost is attained by an ordered pair of integer indices. -/
+theorem exists_shearPairCost_eq_shearResidueCost (A x : ℝ) (j : Fin 3) :
+    ∃ k l : ℤ, l ≤ k ∧ (k - l).toNat % 3 = j.val ∧ shearPairCost A x k l = shearResidueCost A x j := by
+  obtain ⟨n, hn, hMin⟩ := exists_min_balancedShearCost A x j
+  obtain ⟨k, l, hkl, hSep, hCost⟩ := exists_pairCost_eq_balancedShearCost A x n
+  exact ⟨k, l, hkl, hSep.symm ▸ hn, hCost.trans (shearResidueCost_eq_of_min hn hMin).symm⟩
+
+theorem shearResidueCost_le_pairCost {A x : ℝ} (hA : 0 < A) (hx : x ∈ Icc 0 (1 / 2))
+    {j : Fin 3} {k l : ℤ} (hkl : l ≤ k) (hMod : (k - l).toNat % 3 = j.val) :
+    shearResidueCost A x j ≤ shearPairCost A x k l :=
+  (shearResidueCost_le_balancedShearCost hMod).trans (balancedShearCost_le_pairCost hA hx hkl)
+
+private theorem shearLength_add_one_le (A s : ℝ) : shearLength A (s + 1) ≤ shearLength A s + 1 := by
+  apply (sq_le_sq₀ (shearLength_nonneg _ _) (add_nonneg (shearLength_nonneg _ _) zero_le_one)).mp
+  have hs := (le_abs_self s).trans (abs_le_shearLength A s)
+  have hSq : shearLength A s ^ 2 = s ^ 2 + A ^ 2 := Real.sq_sqrt (by positivity)
+  rw [show shearLength A (s + 1) ^ 2 = (s + 1) ^ 2 + A ^ 2 from Real.sq_sqrt (by positivity)]
+  nlinarith only [hs, hSq]
+
+/-- Increasing the allowed separation by one costs at most two thirds. -/
+theorem shearResidueCost_add_one_le {A x : ℝ} (hA : 0 < A) (hx : x ∈ Icc 0 (1 / 2)) (j : Fin 3) :
+    shearResidueCost A x (j + 1) ≤ shearResidueCost A x j + 2 / 3 := by
+  obtain ⟨k, l, hkl, hMod, hCost⟩ := exists_shearPairCost_eq_shearResidueCost A x j
+  have hSep : (k + 1 - l).toNat = (k - l).toNat + 1 := by omega
+  have hMod' : (k + 1 - l).toNat % 3 = (j + 1).val := by
+    rw [hSep, Nat.add_mod, hMod]
+    rfl
+  refine (shearResidueCost_le_pairCost hA hx (by omega) hMod').trans ?_
+  rw [← hCost]
+  have hStep := shearLength_add_one_le A (x + k)
+  simp only [shearPairCost, Int.cast_sub, Int.cast_add, Int.cast_one]
+  rw [← add_assoc x (k : ℝ) 1]
+  linarith only [hStep]
+
+private theorem shearLength_le_height_add_square_div {A : ℝ} (hA : 0 < A) (s : ℝ) :
+    shearLength A s ≤ A + s ^ 2 / (2 * A) := by
+  apply (sq_le_sq₀ (shearLength_nonneg _ _) (by positivity)).mp
+  rw [show shearLength A s ^ 2 = s ^ 2 + A ^ 2 from Real.sq_sqrt (by positivity),
+    show (A + s ^ 2 / (2 * A)) ^ 2 = s ^ 2 + A ^ 2 + (s ^ 2 / (2 * A)) ^ 2 by
+      field_simp
+      ring]
+  exact le_add_of_nonneg_right (sq_nonneg _)
+
+/-- On an elongated torus, all three residue lines start below `2 A - 1/2`. -/
+theorem shearResidueCost_lt_two_height_sub_half {A x : ℝ} (hA : 5 / 3 < A) (hx : x ∈ Icc 0 (1 / 2))
+    (j : Fin 3) : shearResidueCost A x j < 2 * A - 1 / 2 := by
+  have hApos : 0 < A := by linarith
+  have hDen : 0 < 2 * A := by positivity
+  have hxSq := (sq_le_sq₀ hx.1 (by norm_num : (0 : ℝ) ≤ 1 / 2)).mpr hx.2
+  have hmid : x ^ 2 + (x - 1) ^ 2 ≤ 1 := by
+    nlinarith only [mul_nonneg hx.1 (show 0 ≤ 1 - x by linarith [hx.2])]
+  have hOuter : (x + 1) ^ 2 + (x - 1) ^ 2 ≤ 5 / 2 := by nlinarith only [hxSq]
+  have hPair (k l : ℤ) : shearPairCost A x k l ≤
+      2 * A + ((x + k) ^ 2 + (x + l) ^ 2) / (2 * A) - (((k - l : ℤ) : ℝ) + 2) / 3 := by
+    have hk := shearLength_le_height_add_square_div hApos (x + k)
+    have hl := shearLength_le_height_add_square_div hApos (x + l)
+    unfold shearPairCost
+    rw [add_div ((x + (k : ℝ)) ^ 2) ((x + (l : ℝ)) ^ 2) (2 * A)]
+    linarith only [hk, hl]
+  fin_cases j
+  · refine (shearResidueCost_le_pairCost hApos hx (k := 0) (l := 0) (by norm_num) (by decide)).trans_lt ?_
+    refine (hPair 0 0).trans_lt ?_
+    norm_num
+    have hFrac : (x ^ 2 + x ^ 2) / (2 * A) < 1 / 6 := (div_lt_iff₀ hDen).mpr (by linarith)
+    linarith only [hFrac]
+  · refine (shearResidueCost_le_pairCost hApos hx (k := 0) (l := -1) (by norm_num) (by decide)).trans_lt ?_
+    refine (hPair 0 (-1)).trans_lt ?_
+    norm_num [← sub_eq_add_neg]
+    have hFrac : (x ^ 2 + (x - 1) ^ 2) / (2 * A) < 1 / 2 := (div_lt_iff₀ hDen).mpr (by linarith)
+    linarith only [hFrac]
+  · refine (shearResidueCost_le_pairCost hApos hx (k := 1) (l := -1) (by norm_num) (by decide)).trans_lt ?_
+    refine (hPair 1 (-1)).trans_lt ?_
+    norm_num [← sub_eq_add_neg]
+    have hFrac : ((x + 1) ^ 2 + (x - 1) ^ 2) / (2 * A) < 5 / 6 := (div_lt_iff₀ hDen).mpr (by linarith)
+    linarith only [hFrac]
+
 end MinMax.FlatTorus

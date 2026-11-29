@@ -130,6 +130,30 @@ private theorem sectionProject_eq_self (F : Torus basis → Plane)
     injective_fundamentalDomain_project basis (hq (x : Torus basis))
   exact congrArg Subtype.val he
 
+/-- The Borel representative in the half-open fundamental parallelogram. -/
+noncomputable def torusFractionalLift : Torus basis → Plane :=
+  (exists_measurable_fundamentalDomain_section basis).choose
+
+theorem measurable_torusFractionalLift : Measurable (torusFractionalLift basis) :=
+  (exists_measurable_fundamentalDomain_section basis).choose_spec.1
+
+theorem torusFractionalLift_mem_fundamentalDomain (q : Torus basis) :
+    torusFractionalLift basis q ∈ ZSpan.fundamentalDomain basis :=
+  (exists_measurable_fundamentalDomain_section basis).choose_spec.2.1 q
+
+@[simp] theorem coe_torusFractionalLift (q : Torus basis) : (torusFractionalLift basis q : Torus basis) = q :=
+  (exists_measurable_fundamentalDomain_section basis).choose_spec.2.2 q
+
+theorem torusFractionalLift_coe (x : Plane) :
+    torusFractionalLift basis (x : Torus basis) = ZSpan.fract basis x := by
+  rw [← quotient_fract basis x]
+  exact sectionProject_eq_self basis _ (torusFractionalLift_mem_fundamentalDomain basis)
+    (coe_torusFractionalLift basis) (ZSpan.fract_mem_fundamentalDomain basis x)
+
+theorem torusFractionalLift_coe_of_mem_fundamentalDomain {x : Plane}
+    (hx : x ∈ ZSpan.fundamentalDomain basis) : torusFractionalLift basis (x : Torus basis) = x :=
+  sectionProject_eq_self basis _ (torusFractionalLift_mem_fundamentalDomain basis) (coe_torusFractionalLift basis) hx
+
 private theorem measurePreserving_fundamentalDomain_section (F : Torus basis → Plane) (hF : Measurable F)
     (hD : ∀ q, F q ∈ ZSpan.fundamentalDomain basis) (hq : ∀ q, (F q : Torus basis) = q) :
     MeasurePreserving F (latticeArea basis) (volume.restrict (ZSpan.fundamentalDomain basis)) := by

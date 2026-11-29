@@ -1,6 +1,7 @@
 import MinMax.FlatTorus.Spectrum
 import MinMax.FlatTorus.Systole
 import MinMax.FlatTorus.RigidityBalancedCosts
+import MinMax.FlatTorus.RigidityFivePoints
 import MinMax.FlatTorus.RigidityParityLengths
 import MinMax.FlatTorus.RigidityTwoDirections
 import MinMax.FlatTorus.QuotientSpectrum
@@ -82,6 +83,8 @@ import MinMax.FlatTorus.TorusParityMass
 import MinMax.FlatTorus.TorusParityFlatLimits
 import MinMax.FlatTorus.TorusParityAreaCocycle
 import MinMax.FlatTorus.TorusReferenceFilling
+import MinMax.FlatTorus.TorusLatticeSawtooth
+import MinMax.FlatTorus.TorusAffineHeight
 import MinMax.FlatTorus.TorusLoopFlatCompactness
 import MinMax.FlatTorus.TorusRankedLoopClosure
 import MinMax.FlatTorus.TorusSimpleLoopDecomposition
