@@ -20,7 +20,7 @@ open Filter MeasureTheory Set
 
 variable {basis : LatticeBasis} (P : LatticePolygon basis)
 
-private theorem integrable_negativeIndicator_mul {X : Type*} [TopologicalSpace X]
+theorem integrable_negativeIndicator_mul {X : Type*} [TopologicalSpace X]
     [CompactSpace X] [MeasurableSpace X] [BorelSpace X] {μ : Measure X} [IsFiniteMeasure μ]
     {f g : X → ℝ} (hf : Continuous f) (hg : Continuous g) :
     Integrable (fun x => negativeIndicator f x * g x) μ := by
