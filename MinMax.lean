@@ -27,4 +27,5 @@ import MinMax.FlatTorus.FourierPolynomial
 import MinMax.FlatTorus.FourierRectifiability
 import MinMax.FlatTorus.FourierDetection
 import MinMax.FlatTorus.CrystallographicRestriction
+import MinMax.FlatTorus.TranslationQuotient
 import MinMax.VolumeSpectrum.LipschitzZeroSets
