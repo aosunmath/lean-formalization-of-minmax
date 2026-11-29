@@ -1,5 +1,6 @@
 import MinMax.FlatTorus.Fourier
 import Mathlib.Data.Int.GCD
+import Mathlib.LinearAlgebra.Basis.Fin
 import Mathlib.LinearAlgebra.Pi
 
 /-!
@@ -150,5 +151,23 @@ theorem exists_pos_integer_smul_primitive {z : lattice basis} (hz : z ≠ 0) :
       rw [he₀, ← ha]
     · change (d : ℤ) * E e 1 = n
       rw [he₁, ← hb]
+
+/-- A primitive lattice vector extends to an ordered basis presenting the
+same lattice, with determinant one in the original coordinates. -/
+theorem exists_same_lattice_basis_of_primitive (z : lattice basis) (hz : IsPrimitiveLatticeVector z) :
+    ∃ B : LatticeBasis, lattice B = lattice basis ∧ B 0 = (z : Plane) ∧ detInBasis basis z (B 1) = 1 := by
+  obtain ⟨L, hLz, hDet, hGrid⟩ := exists_primitive_latticeCoordinates z hz
+  let B := (Module.Basis.finTwoProd ℝ).map L.symm
+  have hB₀ : B 0 = L.symm (1, 0) := by simp [B]
+  have hB₁ : B 1 = L.symm (0, 1) := by simp [B]
+  have hRepr₀ (p : Plane) : B.repr p 0 = (L p).1 := rfl
+  have hRepr₁ (p : Plane) : B.repr p 1 = (L p).2 := rfl
+  refine ⟨B, ?_, ?_, ?_⟩
+  · ext p
+    rw [mem_lattice_iff_integer_repr (basis := B), hGrid, hRepr₀, hRepr₁]
+    exact ⟨fun ⟨i, j, hi, hj⟩ => ⟨i, j, Prod.ext hi hj⟩,
+      fun ⟨i, j, h⟩ => ⟨i, j, congrArg Prod.fst h, congrArg Prod.snd h⟩⟩
+  · rw [hB₀, ← hLz, LinearEquiv.symm_apply_apply]
+  · rw [hB₁, ← hDet, LinearEquiv.apply_symm_apply]
 
 end MinMax.FlatTorus

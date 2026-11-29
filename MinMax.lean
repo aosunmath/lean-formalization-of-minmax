@@ -9,6 +9,10 @@ import MinMax.FlatTorus.RigidityZonotopeComparison
 import MinMax.FlatTorus.LatticeZonotope
 import MinMax.FlatTorus.LatticeZonotopeCount
 import MinMax.FlatTorus.LatticePolygonZonotope
+import MinMax.FlatTorus.LatticeShortestBasis
+import MinMax.FlatTorus.PolygonWidthSimilarity
+import MinMax.FlatTorus.LatticeReduction
+import MinMax.FlatTorus.PolygonWidthDiskUpper
 import MinMax.FlatTorus.QuotientSpectrum
 import MinMax.FlatTorus.Fourier
 import MinMax.FlatTorus.TrigonometricZeros
