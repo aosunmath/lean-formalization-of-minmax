@@ -2,6 +2,7 @@ import MinMax.FlatTorus.IndicatorBoundaryMultiplicityOne
 import MinMax.FlatTorus.QuotientBoundaryCarrier
 import MinMax.FlatTorus.QuotientDensityLiftObstruction
 import MinMax.FlatTorus.TorusDensityPerimeter
+import MinMax.VolumeSpectrum.CoverPullback
 
 /-!
 # Polygon lower bounds from finite-perimeter indicator families
@@ -44,6 +45,32 @@ theorem exists_polygonWidth_le_perimeter_of_indicator_detection
   obtain ⟨x, hx⟩ := exists_polygonWidth_le_mass_of_torusDensity_detection π hπ n hDetect
     f hClass E hE hComp W hW hm' S hS hCarrier
   exact ⟨x, (hMass x).symm ▸ hx⟩
+
+/-- The lower bound uses the complement cover pulled back along the family
+of filling classes. The continuous equivariant lift is supplied by that cover. -/
+theorem exists_polygonWidth_le_perimeter_of_complement_detection
+    {X : Type*} [TopologicalSpace X] [CompactSpace X] [T2Space X] [PseudoMetrizableSpace X]
+    (n : ℕ) (f : X → IndicatorFilling (latticeArea basis))
+    (hClass : Continuous fun x => IndicatorFilling.project (latticeArea basis) (f x))
+    (hFinite : ∀ x, torusAreaDensityPerimeter (f x).val ≠ ∞)
+    (hm : Continuous fun x => (torusAreaDensityPerimeter (f x).val).toReal) :
+    let μ := latticeArea basis
+    let hμ : μ univ ≠ 0 := by
+      rw [latticeArea_univ, ENNReal.ofReal_ne_zero_iff]
+      exact abs_pos.mpr (signedLatticeArea_ne_zero basis)
+    ∀ _ : ProjectiveSignSimplices.DetectsCoverPower
+      (IndicatorFilling.isAddQuotientCoveringMap_project μ hμ) n ⟨_, hClass⟩,
+    ∃ x, polygonWidth basis (n + 1) ≤ torusAreaDensityPerimeter (f x).val := by
+  intro μ hμ hDetect
+  let b : C(X, IndicatorFilling.ComplementQuotient μ) := ⟨_, hClass⟩
+  let q := IndicatorFilling.isAddQuotientCoveringMap_project μ hμ
+  let _ := CoverPullback.compactSpace b q
+  exact exists_polygonWidth_le_perimeter_of_indicator_detection (CoverPullback.project b q)
+    (CoverPullback.isAddQuotientCoveringMap_project b q) n
+    (CoverPullback.detectsCoverPower_project b q hDetect) f hClass (CoverPullback.lift b q)
+    (CoverPullback.lift_spec b q) (fun z =>
+      (CoverPullback.lift_vadd b q 1 z).trans
+        (IndicatorFilling.vadd_eq_complement_of_ne_zero μ (by decide) _)) hFinite hm
 
 namespace AffineTorusAction
 
@@ -104,6 +131,38 @@ theorem exists_quotientPolygonWidth_le_perimeter_of_indicator_detection
   obtain ⟨x, hx⟩ := A.exists_quotientPolygonWidth_le_quotientBoundaryMeasure_of_detection
     π hπ n hDetect f hClass E hE hComp W hW hCont S hS hCarrier
   exact ⟨x, hQuot x ▸ hx⟩
+
+/-- The quotient lower bound uses the pullback of the complement cover on
+the orbit-space fillings. -/
+theorem exists_quotientPolygonWidth_le_perimeter_of_complement_detection
+    {X : Type*} [TopologicalSpace X] [CompactSpace X] [T2Space X] [PseudoMetrizableSpace X]
+    (n : ℕ) :
+    letI := A.torusMulAction
+    let μ := torusOrbitArea G basis
+    let hμ : μ univ ≠ 0 := by
+      rw [torusOrbitArea_univ, ENNReal.ofReal_ne_zero_iff]
+      exact div_pos (abs_pos.mpr (signedLatticeArea_ne_zero basis))
+        (Nat.cast_pos.mpr (Nat.card_pos (α := G)))
+    ∀ (f : X → IndicatorFilling μ)
+      (hClass : Continuous fun x => IndicatorFilling.project μ (f x))
+      (_ : ProjectiveSignSimplices.DetectsCoverPower
+        (IndicatorFilling.isAddQuotientCoveringMap_project μ hμ) n ⟨_, hClass⟩)
+      (_ : ∀ x, torusAreaDensityPerimeter (liftTorusOrbitFilling (f x)).val ≠ ∞)
+      (_ : Continuous fun x => (torusAreaDensityPerimeter (liftTorusOrbitFilling (f x)).val).toReal),
+    letI := A.frequencyMulAction
+    ∃ x, quotientPolygonWidth A.frequencyPhase (n + 1) ≤
+      torusAreaDensityPerimeter (liftTorusOrbitFilling (f x)).val / (Nat.card G : ℝ≥0∞) := by
+  let _ := A.torusMulAction
+  intro μ hμ f hClass hDetect hFinite hm
+  let b : C(X, IndicatorFilling.ComplementQuotient μ) := ⟨_, hClass⟩
+  let q := IndicatorFilling.isAddQuotientCoveringMap_project μ hμ
+  let _ := CoverPullback.compactSpace b q
+  exact A.exists_quotientPolygonWidth_le_perimeter_of_indicator_detection (CoverPullback.project b q)
+    (CoverPullback.isAddQuotientCoveringMap_project b q) n
+    (CoverPullback.detectsCoverPower_project b q hDetect) f hClass (CoverPullback.lift b q)
+    (CoverPullback.lift_spec b q) (fun z =>
+      (CoverPullback.lift_vadd b q 1 z).trans
+        (IndicatorFilling.vadd_eq_complement_of_ne_zero μ (by decide) _)) hFinite hm
 
 end AffineTorusAction
 
