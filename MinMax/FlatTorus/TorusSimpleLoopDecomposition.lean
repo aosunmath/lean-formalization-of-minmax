@@ -166,14 +166,14 @@ private theorem rankedTorus_min_component_simple {R : ℝ≥0} (V : VectorMeasur
     (fun i => (hY i).2) V hR (hYLength.trans hF.2.1) hYEval
   exact (hZCost.trans_lt hYCost).not_ge ((isMinOn_iff.mp hMin) Z hZ)
 
-private def projectedPlanarLoop {F : C(I, Plane)} (hF : F 1 - F 0 ∈ lattice basis) :
+def projectedPlanarLoop {F : C(I, Plane)} (hF : F 1 - F 0 ∈ lattice basis) :
     Path (F 0 : Torus basis) (F 0 : Torus basis) where
   toFun t := (F t : Torus basis)
   continuous_toFun := QuotientAddGroup.continuous_mk.comp F.continuous
   source' := rfl
   target' := QuotientAddGroup.eq_iff_sub_mem.mpr hF
 
-private theorem lipschitzWith_projectedPlanarLoop {F : C(I, Plane)} (hDisp : F 1 - F 0 ∈ lattice basis)
+theorem lipschitzWith_projectedPlanarLoop {F : C(I, Plane)} (hDisp : F 1 - F 0 ∈ lattice basis)
     {K : ℝ≥0} (hF : LipschitzWith K F) : LipschitzWith K (projectedPlanarLoop hDisp) := by
   apply LipschitzWith.of_dist_le_mul
   intro s t
@@ -182,7 +182,7 @@ private theorem lipschitzWith_projectedPlanarLoop {F : C(I, Plane)} (hDisp : F 1
   rw [dist_eq_norm, dist_eq_norm, ← QuotientAddGroup.mk_sub]
   exact QuotientAddGroup.norm_mk_le_norm
 
-private theorem projectedPlanePathMeasure_eq_loop {F : C(I, Plane)} (hDisp : F 1 - F 0 ∈ lattice basis) :
+theorem projectedPlanePathMeasure_eq_loop {F : C(I, Plane)} (hDisp : F 1 - F 0 ∈ lattice basis) :
     projectedPlanePathMeasure (basis := basis) F = torusPathVectorMeasure (F 0) (projectedPlanarLoop hDisp) rfl := by
   let γ := projectedPlanarLoop hDisp
   have h : F = liftTorusPath basis (F 0) γ rfl :=

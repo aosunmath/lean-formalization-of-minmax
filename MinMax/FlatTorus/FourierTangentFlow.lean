@@ -76,6 +76,11 @@ theorem norm_fourierTangentField_of_level (f : P.continuousRealFourierSpace) {s 
   intro hn
   simp [tangentDenominatorSq, hq, hn] at hPos
 
+theorem fourierTangentField_eq_normalized_rotation_of_level (f : P.continuousRealFourierSpace)
+    {s : ℝ} {q : Torus basis} (hq : f.val q = s) :
+    fourierTangentField f s q = (‖fourierGradient f q‖)⁻¹ • clockwiseQuarterTurn (fourierGradient f q) := by
+  simp [fourierTangentField, tangentDenominatorSq, hq, Real.sqrt_sq (norm_nonneg _)]
+
 set_option maxHeartbeats 500000 in
 theorem contDiff_fourierTangentField (f : P.continuousRealFourierSpace) {s : ℝ}
     (hs : IsRegularFourierLevel f s) :
@@ -100,6 +105,11 @@ theorem contDiff_fourierTangentField (f : P.continuousRealFourierSpace) {s : ℝ
     have hp := tangentDenominatorSq_pos f hs (x : Torus basis)
     exact ((Real.contDiffAt_sqrt hp.ne').comp x hDen.contDiffAt).inv (Real.sqrt_pos_of_pos hp).ne'
   exact hInv.smul hRot
+
+theorem continuous_fourierTangentField (f : P.continuousRealFourierSpace) {s : ℝ}
+    (hs : IsRegularFourierLevel f s) : Continuous (fourierTangentField f s) :=
+  (QuotientAddGroup.isQuotientMap_mk (lattice basis).toAddSubgroup).continuous_iff.mpr
+    (contDiff_fourierTangentField f hs).continuous
 
 /-- Smooth periodic lifts have a global Lipschitz bound, by compactness of the derivative on the torus. -/
 theorem exists_lipschitzWith_periodicLift {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]

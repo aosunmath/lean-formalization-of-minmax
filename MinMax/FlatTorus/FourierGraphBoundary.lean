@@ -30,7 +30,7 @@ theorem latticePlaneLift_coe (basis : LatticeBasis) (swapAxes : Bool) (z : ℝ �
   congr 1
   cases swapAxes <;> simp [latticePlaneLift, latticeAxisOrder, add_comm]
 
-private noncomputable def orientedLatticeArea (basis : LatticeBasis) (swapAxes : Bool) : ℝ :=
+noncomputable def orientedLatticeArea (basis : LatticeBasis) (swapAxes : Bool) : ℝ :=
   if swapAxes then -signedLatticeArea basis else signedLatticeArea basis
 
 private theorem abs_orientedLatticeArea (basis : LatticeBasis) (swapAxes : Bool) :
@@ -110,10 +110,15 @@ private theorem injOn_latticeGraphChart {basis : LatticeBasis} (swapAxes : Bool)
     realLatticeCoordinates basis (latticeAxisOrder swapAxes (e y))
   rwa [← latticePlaneLift_coe, ← latticePlaneLift_coe]
 
+/-- Signed multiplicity of a boundary graph, determined by its oriented lattice chart
+and the two sides of the negative sublevel. -/
+noncomputable def latticeGraphBoundaryMultiplicity (basis : LatticeBasis) (sw above below : Bool) : ℤ :=
+  (if 0 < orientedLatticeArea basis sw then 1 else -1) * ((above.toNat : ℤ) - below.toNat)
+
 /-- For a graph box where each side lies entirely inside or outside the
 negative sublevel, the distributional boundary on forms supported in the
 box is integration along the graph with multiplicity `-1`, `0`, or `1`. -/
-theorem LatticePolygon.fourierBoundaryCurrent_eq_localGraphIntegral {basis : LatticeBasis}
+theorem LatticePolygon.fourierBoundaryCurrent_eq_localGraphIntegral_with_orientation {basis : LatticeBasis}
     (P : LatticePolygon basis) (f : P.continuousRealFourierSpace) (swapAxes : Bool)
     {g : ℝ → ℝ} (hgm : Measurable g) {a b u v t : ℝ} (huv : u ≤ v) (ht : 0 ≤ t)
     (hg : ∀ x ∈ Icc u v, ContDiffAt ℝ 2 g x)
@@ -123,7 +128,8 @@ theorem LatticePolygon.fourierBoundaryCurrent_eq_localGraphIntegral {basis : Lat
       (f.val (latticeGraphChart basis swapAxes g z) < 0 ↔ above = true))
     (hBelow : ∀ z ∈ Icc (u, -t) (v, 0), z.2 < 0 →
       (f.val (latticeGraphChart basis swapAxes g z) < 0 ↔ below = true)) :
-    ∃ m : ℤ, (-1 ≤ m ∧ m ≤ 1) ∧ ∀ (ω : ContinuousOneForm basis),
+    let m := latticeGraphBoundaryMultiplicity basis swapAxes above below
+    (-1 ≤ m ∧ m ≤ 1) ∧ ∀ (ω : ContinuousOneForm basis),
       ContDiff ℝ 1 (fun y : Plane => ω (y : Torus basis)) →
       tsupport (fun y => ω y) ⊆ latticeGraphChart basis swapAxes g '' (Ioo u v ×ˢ Ioo (-t) t) →
       P.fourierBoundaryCurrent f ω = (m : ℝ) * ∫ x in u..v,
@@ -137,7 +143,8 @@ theorem LatticePolygon.fourierBoundaryCurrent_eq_localGraphIntegral {basis : Lat
   let I : Set (ℝ × ℝ) := Ioo u v ×ˢ Ioo (-t) t
   let d := orientedLatticeArea basis swapAxes
   let σ : ℤ := if 0 < d then 1 else -1
-  let m : ℤ := σ * ((above.toNat : ℤ) - below.toNat)
+  let m := latticeGraphBoundaryMultiplicity basis swapAxes above below
+  have hmSig : m = σ * ((above.toNat : ℤ) - below.toNat) := rfl
   have hd : d ≠ 0 := by
     cases swapAxes <;> simp [d, orientedLatticeArea, signedLatticeArea_ne_zero]
   have horient : (σ : ℝ) * d = |signedLatticeArea basis| := by
@@ -147,8 +154,10 @@ theorem LatticePolygon.fourierBoundaryCurrent_eq_localGraphIntegral {basis : Lat
     · simp [σ, h, abs_of_pos h]
     · have hdneg := lt_of_le_of_ne (le_of_not_gt h) hd
       simp [σ, h, abs_of_neg hdneg]
-  refine ⟨m, ?_, fun ω hω hsupp => ?_⟩
-  · cases above <;> cases below <;> by_cases h : 0 < d <;> norm_num [m, σ, h]
+  refine ⟨?_, fun ω hω hsupp => ?_⟩
+  · change -1 ≤ m ∧ m ≤ 1
+    rw [hmSig]
+    cases above <;> cases below <;> by_cases h : 0 < d <;> norm_num [σ, h]
   have hQ : Q = q ∘ e := funext fun z => latticePlaneLift_coe basis swapAxes (e z)
   have hQS (z : ℝ × ℝ) : Q z = (H z : Torus basis) := rfl
   have hIS : I ⊆ S := fun z hz => ⟨⟨hz.1.1.le, hz.2.1.le⟩, ⟨hz.1.2.le, hz.2.2.le⟩⟩
@@ -232,7 +241,26 @@ theorem LatticePolygon.fourierBoundaryCurrent_eq_localGraphIntegral {basis : Lat
     ((above.toNat : ℝ) - below.toNat) * ∫ x in u..v, A (x, 0) at hstokes
   change P.fourierBoundaryCurrent f ω = (m : ℝ) * ∫ x in u..v, ω (Q (x, 0)) (L (1, deriv g x))
   rw [hbnd, ← horient, mul_assoc, ← hexterior, hstokes, ← mul_assoc, intervalIntegral.integral_congr hcurve]
-  simp [m]
+  simp [hmSig]
+
+/-- The local graph formula with bounded integer multiplicity. -/
+theorem LatticePolygon.fourierBoundaryCurrent_eq_localGraphIntegral {basis : LatticeBasis}
+    (P : LatticePolygon basis) (f : P.continuousRealFourierSpace) (swapAxes : Bool)
+    {g : ℝ → ℝ} (hgm : Measurable g) {a b u v t : ℝ} (huv : u ≤ v) (ht : 0 ≤ t)
+    (hg : ∀ x ∈ Icc u v, ContDiffAt ℝ 2 g x)
+    (hCell : graphShear g hgm '' Icc (u, -t) (v, t) ⊆ openLatticeCell a b)
+    (above below : Bool)
+    (hAbove : ∀ z ∈ Icc (u, 0) (v, t), 0 < z.2 →
+      (f.val (latticeGraphChart basis swapAxes g z) < 0 ↔ above = true))
+    (hBelow : ∀ z ∈ Icc (u, -t) (v, 0), z.2 < 0 →
+      (f.val (latticeGraphChart basis swapAxes g z) < 0 ↔ below = true)) :
+    ∃ m : ℤ, (-1 ≤ m ∧ m ≤ 1) ∧ ∀ (ω : ContinuousOneForm basis),
+      ContDiff ℝ 1 (fun y : Plane => ω (y : Torus basis)) →
+      tsupport (fun y => ω y) ⊆ latticeGraphChart basis swapAxes g '' (Ioo u v ×ˢ Ioo (-t) t) →
+      P.fourierBoundaryCurrent f ω = (m : ℝ) * ∫ x in u..v,
+        ω (latticeGraphChart basis swapAxes g (x, 0)) (latticePlaneLift basis swapAxes (1, deriv g x)) := by
+  exact ⟨_, P.fourierBoundaryCurrent_eq_localGraphIntegral_with_orientation f swapAxes hgm huv ht hg
+    hCell above below hAbove hBelow⟩
 
 private theorem isOpen_latticeGraphChart_rect {basis : LatticeBasis} (swapAxes : Bool)
     {g : ℝ → ℝ} (hgm : Measurable g) {u v t : ℝ}
@@ -256,28 +284,27 @@ private theorem isOpen_latticeGraphChart_rect {basis : LatticeBasis} (swapAxes :
     hcont.eventually (isOpen_Ioo.mem_nhds hz.2)
   exact h₁.and h₂
 
-/-- Off a finite set of zero perimeter, each real Fourier nodal point has
-an open graph neighborhood on which the distributional boundary is an
-oriented graph integral with integer multiplicity of absolute value at most one. -/
-theorem LatticePolygon.fourierBoundaryCurrent_locally_graphIntegral_off_finite {basis : LatticeBasis}
-    (P : LatticePolygon basis) (f : P.continuousRealFourierSpace) (hf : f ≠ 0) :
-    ∃ bad : Set (Torus basis), bad.Finite ∧ P.fourierPerimeterMeasure f bad = 0 ∧
-      ∀ x ∉ bad, f.val x = 0 →
-        ∃ (swapAxes : Bool) (g : ℝ → ℝ) (u v t : ℝ) (m : ℤ),
-          u < v ∧ 0 < t ∧ Measurable g ∧ (-1 ≤ m ∧ m ≤ 1) ∧
-          (∀ a ∈ Icc u v, ContDiffAt ℝ 2 g a) ∧
-          InjOn (latticeGraphChart basis swapAxes g) (Icc (u, -t) (v, t)) ∧
-          (∀ a ∈ Icc u v, f.val (latticeGraphChart basis swapAxes g (a, 0)) = 0) ∧
-          IsOpen (latticeGraphChart basis swapAxes g '' (Ioo u v ×ˢ Ioo (-t) t)) ∧
-          x ∈ latticeGraphChart basis swapAxes g '' (Ioo u v ×ˢ Ioo (-t) t) ∧
-          ∀ (ω : ContinuousOneForm basis), ContDiff ℝ 1 (fun y : Plane => ω (y : Torus basis)) →
-          tsupport (fun y => ω y) ⊆ latticeGraphChart basis swapAxes g '' (Ioo u v ×ˢ Ioo (-t) t) →
-          P.fourierBoundaryCurrent f ω = (m : ℝ) * ∫ a in u..v,
-            ω (latticeGraphChart basis swapAxes g (a, 0)) (latticePlaneLift basis swapAxes (1, deriv g a)) := by
+/-- A local zero graph gives a boundary integral with the signed side data of that graph. -/
+theorem LatticePolygon.fourierBoundaryCurrent_locally_graphIntegral_of_graph {basis : LatticeBasis}
+    (P : LatticePolygon basis) (f : P.continuousRealFourierSpace) (swapAxes : Bool)
+    {x : Torus basis} {a b c : ℝ} {g : ℝ → ℝ} (hg : ContDiffAt ℝ 2 g c)
+    (hcell : (c, g c) ∈ openLatticeCell a b)
+    (hpoint : realLatticeCoordinates basis (latticeAxisOrder swapAxes (c, g c)) = x)
+    (hnear : ∀ᶠ z in 𝓝 (c, g c),
+      f.val (realLatticeCoordinates basis (latticeAxisOrder swapAxes z)) = 0 ↔ z.2 = g z.1) :
+    ∃ (g' : ℝ → ℝ) (u v t : ℝ) (above below : Bool),
+      let m := latticeGraphBoundaryMultiplicity basis swapAxes above below
+      let Q := latticeGraphChart basis swapAxes g'
+      let U := Q '' (Ioo u v ×ˢ Ioo (-t) t)
+      u < v ∧ 0 < t ∧ Measurable g' ∧ (-1 ≤ m ∧ m ≤ 1) ∧
+      (∀ a ∈ Icc u v, ContDiffAt ℝ 2 g' a) ∧
+      InjOn Q (Icc (u, -t) (v, t)) ∧ IsOpen U ∧ x ∈ U ∧
+      (∀ z ∈ Icc (u, -t) (v, t), (f.val (Q z) = 0 ↔ z.2 = 0) ∧
+        (f.val (Q z) < 0 ↔ (0 < z.2 ∧ above = true) ∨ (z.2 < 0 ∧ below = true))) ∧
+      ∀ (ω : ContinuousOneForm basis), ContDiff ℝ 1 (fun y : Plane => ω (y : Torus basis)) →
+        tsupport (fun y => ω y) ⊆ U → P.fourierBoundaryCurrent f ω = (m : ℝ) * ∫ x in u..v,
+          ω (Q (x, 0)) (latticePlaneLift basis swapAxes (1, deriv g' x)) := by
   classical
-  obtain ⟨bad, hbad, hμ, hlocal⟩ := P.fourierRealNodal_localGraphs_realLatticeCoordinates f hf
-  refine ⟨bad, hbad, hμ, fun x hx hz => ?_⟩
-  obtain ⟨swapAxes, a, b, c, g, hg, hcell, hpoint, hnear⟩ := hlocal x hx hz
   let q := realLatticeCoordinates basis ∘ latticeAxisOrder swapAxes
   have hq : Continuous q :=
     (continuous_latticeCoordinates basis).comp
@@ -331,31 +358,54 @@ theorem LatticePolygon.fourierBoundaryCurrent_locally_graphIntegral_off_finite {
     change (z.1, z.2 + g' z.1) ∈ openLatticeCell a b
     rwa [hGeq z.1 hp]
   have hsign (z : ℝ × ℝ) (hp : z.1 ∈ Icc u v) (hq' : z.2 ∈ Icc (-t) t) :
-      f.val (Q z) < 0 ↔ (0 < z.2 ∧ above = true) ∨ (z.2 < 0 ∧ below = true) := by
+      (f.val (Q z) = 0 ↔ z.2 = 0) ∧
+      (f.val (Q z) < 0 ↔ (0 < z.2 ∧ above = true) ∨ (z.2 < 0 ∧ below = true)) := by
     rw [hQ]
-    change f.val (q (z.1, z.2 + g' z.1)) < 0 ↔ _
+    change (f.val (q (z.1, z.2 + g' z.1)) = 0 ↔ z.2 = 0) ∧
+      (f.val (q (z.1, z.2 + g' z.1)) < 0 ↔ _)
     rw [hGeq z.1 hp, add_comm]
-    exact (hsigns z.1 (hX _ hp) z.2 (hSV (hsubY hq')).2).2
-  obtain ⟨m, hm, hformula⟩ := P.fourierBoundaryCurrent_eq_localGraphIntegral f swapAxes hgm
+    exact hsigns z.1 (hX _ hp) z.2 (hSV (hsubY hq')).2
+  obtain ⟨hm, hformula⟩ := P.fourierBoundaryCurrent_eq_localGraphIntegral_with_orientation f swapAxes hgm
     (hcu.trans hcv).le htp.le hg' hCell above below (fun z hz hp => by
-      simpa [hp, hp.asymm] using hsign z ⟨hz.1.1, hz.2.1⟩ ⟨(neg_nonpos.mpr htp.le).trans hz.1.2, hz.2.2⟩)
+      simpa [hp, hp.asymm] using (hsign z ⟨hz.1.1, hz.2.1⟩ ⟨(neg_nonpos.mpr htp.le).trans hz.1.2, hz.2.2⟩).2)
     (fun z hz hn => by
-      simpa [hn, hn.asymm] using hsign z ⟨hz.1.1, hz.2.1⟩ ⟨hz.1.2, hz.2.2.trans htp.le⟩)
-  refine ⟨swapAxes, g', u, v, t, m, hcu.trans hcv, htp, hgm, hm, hg',
-    injOn_latticeGraphChart swapAxes hgm hCell, ?_, isOpen_latticeGraphChart_rect swapAxes hgm (fun p hp =>
-    (hg' p ⟨hp.1.le, hp.2.le⟩).continuousAt), ?_, hformula⟩
-  · intro p hp
-    change f.val (Q (p, 0)) = 0
-    rw [hQ]
-    change f.val (q (p, 0 + g' p)) = 0
-    rw [zero_add, hGeq p hp]
-    have hzero := (hsigns p (hX p hp) 0 ⟨neg_lt_zero.mpr hs, hs⟩).1.mpr rfl
-    simpa using hzero
+      simpa [hn, hn.asymm] using (hsign z ⟨hz.1.1, hz.2.1⟩ ⟨hz.1.2, hz.2.2.trans htp.le⟩).2)
+  refine ⟨g', u, v, t, above, below, hcu.trans hcv, htp, hgm, hm, hg',
+    injOn_latticeGraphChart swapAxes hgm hCell, isOpen_latticeGraphChart_rect swapAxes hgm (fun p hp =>
+    (hg' p ⟨hp.1.le, hp.2.le⟩).continuousAt), ?_, fun z hz =>
+      hsign z ⟨hz.1.1, hz.2.1⟩ ⟨hz.1.2, hz.2.2⟩, hformula⟩
   · refine ⟨(c, 0), ⟨⟨hcu, hcv⟩, ⟨neg_lt_zero.mpr htp, htp⟩⟩, ?_⟩
     change Q (c, 0) = x
     rw [hQ]
     change q (c, 0 + g' c) = x
     rw [zero_add, hGeq c ⟨hcu.le, hcv.le⟩]
     exact hpoint
+
+/-- Off a finite set of zero perimeter, each real Fourier nodal point has
+an open graph neighborhood on which the distributional boundary is an
+oriented graph integral with integer multiplicity of absolute value at most one. -/
+theorem LatticePolygon.fourierBoundaryCurrent_locally_graphIntegral_off_finite {basis : LatticeBasis}
+    (P : LatticePolygon basis) (f : P.continuousRealFourierSpace) (hf : f ≠ 0) :
+    ∃ bad : Set (Torus basis), bad.Finite ∧ P.fourierPerimeterMeasure f bad = 0 ∧
+      ∀ x ∉ bad, f.val x = 0 →
+        ∃ (swapAxes : Bool) (g : ℝ → ℝ) (u v t : ℝ) (m : ℤ),
+          u < v ∧ 0 < t ∧ Measurable g ∧ (-1 ≤ m ∧ m ≤ 1) ∧
+          (∀ a ∈ Icc u v, ContDiffAt ℝ 2 g a) ∧
+          InjOn (latticeGraphChart basis swapAxes g) (Icc (u, -t) (v, t)) ∧
+          (∀ a ∈ Icc u v, f.val (latticeGraphChart basis swapAxes g (a, 0)) = 0) ∧
+          IsOpen (latticeGraphChart basis swapAxes g '' (Ioo u v ×ˢ Ioo (-t) t)) ∧
+          x ∈ latticeGraphChart basis swapAxes g '' (Ioo u v ×ˢ Ioo (-t) t) ∧
+          ∀ (ω : ContinuousOneForm basis), ContDiff ℝ 1 (fun y : Plane => ω (y : Torus basis)) →
+          tsupport (fun y => ω y) ⊆ latticeGraphChart basis swapAxes g '' (Ioo u v ×ˢ Ioo (-t) t) →
+          P.fourierBoundaryCurrent f ω = (m : ℝ) * ∫ a in u..v,
+            ω (latticeGraphChart basis swapAxes g (a, 0)) (latticePlaneLift basis swapAxes (1, deriv g a)) := by
+  obtain ⟨bad, hbad, hμ, hlocal⟩ := P.fourierRealNodal_localGraphs_realLatticeCoordinates f hf
+  refine ⟨bad, hbad, hμ, fun x hx hz => ?_⟩
+  obtain ⟨sw, a, b, c, g, hg, hcell, hpoint, hnear⟩ := hlocal x hx hz
+  obtain ⟨g', u, v, t, above, below, huv, ht, hgm, hm, hg', hInj, hOpen, hxU, hSides, hFormula⟩ :=
+    P.fourierBoundaryCurrent_locally_graphIntegral_of_graph f sw hg hcell hpoint hnear
+  refine ⟨sw, g', u, v, t, latticeGraphBoundaryMultiplicity basis sw above below, huv, ht, hgm, hm,
+    hg', hInj, fun a ha => ?_, hOpen, hxU, hFormula⟩
+  exact ((hSides (a, 0) ⟨⟨ha.1, neg_nonpos.mpr ht.le⟩, ⟨ha.2, ht.le⟩⟩).1).mpr rfl
 
 end MinMax.FlatTorus

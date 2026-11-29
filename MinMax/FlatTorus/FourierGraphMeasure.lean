@@ -426,6 +426,38 @@ theorem variation_vectorMeasure_apply (p : LatticeGraphPatch basis) {s : Set (To
   rw [p.variation_vectorMeasure, Measure.map_apply hcurve hs,
     withDensity_apply _ (hcurve hs), Measure.restrict_restrict (hcurve hs)]
 
+/-- A supported graph integral identifies the restriction of the full boundary measure. -/
+theorem restrict_fourierBoundaryVectorMeasure_eq_of_current (p : LatticeGraphPatch basis)
+    (P : LatticePolygon basis) (f : P.continuousRealFourierSpace)
+    (hFormula : ∀ ω : ContinuousOneForm basis, ContDiff ℝ 1 (fun y : Plane => ω (y : Torus basis)) →
+      tsupport (fun y => ω y) ⊆ p.neighborhood →
+      P.fourierBoundaryCurrent f ω = (p.multiplicity : ℝ) * ∫ a in p.left..p.right,
+        ω (p.curve a) (latticeGraphVelocity basis p.swapAxes p.graph a)) :
+    (P.fourierBoundaryVectorMeasure f).restrict p.neighborhood = p.vectorMeasure.restrict p.neighborhood := by
+  have hOpen : IsOpen p.neighborhood := p.isOpen_image
+  have hEq (i : Fin 2) : (P.fourierBoundaryCoordinateMeasure f i).restrict p.neighborhood =
+      (p.coordinateMeasure i).restrict p.neighborhood := by
+    apply signedMeasure_restrict_eq_of_differentiableTests hOpen
+    intro φ hφ hsupp
+    rw [LatticePolygon.fourierBoundaryCoordinateMeasure, integral_signedRiesz, coordinateMeasure,
+      integral_latticeGraphCoordinateMeasure basis p.swapAxes p.measurable_graph p.left_lt_right.le
+        p.contDiffAt_graph p.multiplicity i φ]
+    change P.fourierBoundaryCurrent f (coordinateOneForm i φ) = _
+    rw [hFormula (coordinateOneForm i φ) (contDiff_coordinateOneForm i φ hφ)
+      ((tsupport_coordinateOneForm_subset i φ).trans hsupp)]
+    simp only [coordinateOneForm_apply]
+    rfl
+  have hU := hOpen.measurableSet
+  ext s hs i
+  rw [VectorMeasure.restrict_apply _ hU hs, VectorMeasure.restrict_apply _ hU hs,
+    ← P.fourierBoundaryCoordinateMeasure_apply f i (hs.inter hU)]
+  have h := congrArg (fun μ : SignedMeasure (Torus basis) => μ s) (hEq i)
+  change (P.fourierBoundaryCoordinateMeasure f i).restrict p.neighborhood s =
+    (p.coordinateMeasure i).restrict p.neighborhood s at h
+  rw [VectorMeasure.restrict_apply _ hU hs, VectorMeasure.restrict_apply _ hU hs] at h
+  exact h.trans (apply_latticeGraphCoordinateMeasure basis p.swapAxes p.measurable_graph p.contDiffAt_graph
+    p.multiplicity i (hs.inter hU))
+
 end LatticeGraphPatch
 
 /-- The full oriented boundary measure agrees locally with integer-weighted
