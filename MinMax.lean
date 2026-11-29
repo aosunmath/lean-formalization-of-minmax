@@ -91,6 +91,7 @@ import MinMax.FlatTorus.TorusPerimeterFromCover
 import MinMax.FlatTorus.TorusLocalTestExtension
 import MinMax.FlatTorus.TorusLocalBoundaryLift
 import MinMax.FlatTorus.TorusExactLocalBoundary
+import MinMax.FlatTorus.TorusBoundarySheetMeasure
 import MinMax.FlatTorus.TorusIndicatorPerimeter
 import MinMax.FlatTorus.QuotientPerimeterBounds
 import MinMax.FlatTorus.MirrorPerimeter
@@ -121,7 +122,10 @@ import MinMax.FlatTorus.LipschitzPathGraphCover
 import MinMax.FlatTorus.PlanePathGraphCarriers
 import MinMax.FlatTorus.ProjectedDerivativeVariation
 import MinMax.FlatTorus.ProjectedPathGraphMeasure
+import MinMax.FlatTorus.TorusPathSheet
+import MinMax.FlatTorus.TorusPathSheetOverlap
 import MinMax.FlatTorus.IndicatorBoundaryCarrier
+import MinMax.FlatTorus.IndicatorBoundaryMultiplicityOne
 import MinMax.FlatTorus.LoopMeasureEvaluation
 import MinMax.FlatTorus.CoherentWindingLifts
 import MinMax.FlatTorus.SupportedArcPaths
@@ -171,6 +175,7 @@ import MinMax.FlatTorus.TorusRepresentativePhase
 import MinMax.FlatTorus.TorusDensityResolution
 import MinMax.FlatTorus.TorusDensityCircleMap
 import MinMax.FlatTorus.TorusDensityObstruction
+import MinMax.FlatTorus.IndicatorWidthLowerBounds
 import MinMax.FlatTorus.TorusLoopFlatCompactness
 import MinMax.FlatTorus.TorusRankedLoopClosure
 import MinMax.FlatTorus.TorusSimpleLoopDecomposition

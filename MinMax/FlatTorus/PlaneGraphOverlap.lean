@@ -23,9 +23,10 @@ theorem hausdorffMeasure_eq_zero_of_aligned_path_overlap_on_graph
     (hInj₁ : InjOn (pathExtension F₁) (Ioo (0 : ℝ) 1))
     (hInj₂ : InjOn (pathExtension F₂) (Ioo (0 : ℝ) 1))
     (ν₁ ν₂ : Measure Plane) (hLe : ν₁ + ν₂ ≤ W.variation) (v : Plane → Plane)
-    (hv : Integrable v W.variation) (hPol : W.variation.withDensityᵥ v = W)
+    (hv : Integrable v W.variation)
     (i : Fin 2) (g : ℝ → ℝ) {L : ℝ≥0} (hg : LipschitzWith L g)
     (A : Set Plane) (hA : MeasurableSet A)
+    (hPol : (W.variation.withDensityᵥ v).restrict A = W.restrict A)
     (hPol₁ : (ν₁.withDensityᵥ v).restrict A = (planePathVectorMeasure F₁).restrict A)
     (hPol₂ : (ν₂.withDensityᵥ v).restrict A = (planePathVectorMeasure F₂).restrict A)
     (hGraph : ∀ p ∈ A, p (1 - i) = g (p i))
@@ -107,7 +108,7 @@ theorem hausdorffMeasure_eq_zero_of_aligned_path_overlap_on_graph
     have hEval := congrArg (fun V : VectorMeasure Plane Plane => V E i) h
     simpa only [VectorMeasure.restrict_apply _ hA hE, vectorMeasureCoordinate_apply] using hEval
   dsimp only at hAligned
-  rw [hPol, hCoordEq hPol₁, hCoordEq hPol₂,
+  rw [hCoordEq hPol, hCoordEq hPol₁, hCoordEq hPol₂,
     variation_projected_simplePlanePath_coordinate_on_graph F₁ hF₁ hInj₁ i g A hA hGraph,
     variation_projected_simplePlanePath_coordinate_on_graph F₂ hF₂ hInj₂ i g A hA hGraph,
     inter_eq_self_of_subset_left hA₁, inter_eq_self_of_subset_left hA₂] at hAligned
