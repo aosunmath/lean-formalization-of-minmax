@@ -16,29 +16,37 @@ open Function PathConnectedSpace Set Topology unitInterval
 
 variable {A E X : Type*} [TopologicalSpace A] [TopologicalSpace E] [TopologicalSpace X]
 
-/-- A map from a path-connected space with trivial monodromy at one
-lift has a lift that is continuous along every path. -/
-theorem exists_coherent_pathLift [PathConnectedSpace A] {p : E → X} (cov : IsCoveringMap p)
+/-- Vanishing monodromy along an allowed family of paths gives a coherent
+lift along every path whose prefixes are allowed. The allowed paths may
+be a proper subfamily of all paths of the domain. -/
+theorem exists_coherent_pathLift_of_allowed {p : E → X} (cov : IsCoveringMap p)
     (f : C(A, X)) (a₀ : A) (e₀ : p ⁻¹' {f a₀})
-    (hLoop : ∀ γ : Path a₀ a₀,
+    (allowed : ∀ {a b : A}, Path a b → Prop)
+    (hReach : ∀ b, ∃ γ : Path a₀ b, allowed γ)
+    (hTrans : ∀ {a b c : A} {γ : Path a b} {δ : Path b c}, allowed γ → allowed δ → allowed (γ.trans δ))
+    (hSymm : ∀ {a b : A} {γ : Path a b}, allowed γ → allowed γ.symm)
+    (hLoop : ∀ γ : Path a₀ a₀, allowed γ →
       cov.monodromy (Path.Homotopic.Quotient.mk (γ.map f.continuous)) e₀ = e₀) :
-    ∃ F : A → E, F a₀ = e₀.val ∧ p ∘ F = f ∧ ∀ {a b : A} (γ : Path a b), Continuous (F ∘ γ) := by
+    ∃ F : A → E, F a₀ = e₀.val ∧ p ∘ F = f ∧ ∀ {a b : A} (γ : Path a b),
+      (∀ t : I, allowed ((γ.subpath 0 t).cast γ.source.symm rfl)) → Continuous (F ∘ γ) := by
+  choose route hRoute using hReach
   let Q {a b : A} (γ : Path a b) := Path.Homotopic.Quotient.mk (γ.map f.continuous)
   have hQ {a b c : A} (γ : Path a b) (δ : Path b c) : Q (γ.trans δ) = (Q γ).trans (Q δ) := by
     dsimp only [Q]
     rw [Path.map_trans, Path.Homotopic.Quotient.mk_trans]
-  have hind {b : A} (γ δ : Path a₀ b) : cov.monodromy (Q γ) e₀ = cov.monodromy (Q δ) e₀ := by
+  have hind {b : A} {γ δ : Path a₀ b} (hγ : allowed γ) (hδ : allowed δ) :
+      cov.monodromy (Q γ) e₀ = cov.monodromy (Q δ) e₀ := by
     apply (cov.monodromy_bijective (Q δ.symm)).injective
     rw [← cov.monodromy_trans_apply, ← cov.monodromy_trans_apply, ← hQ, ← hQ]
-    exact (hLoop (γ.trans δ.symm)).trans (hLoop (δ.trans δ.symm)).symm
-  let L (a : A) : p ⁻¹' {f a} := cov.monodromy (Q (somePath a₀ a)) e₀
-  have hL {a b : A} (γ : Path a b) : L b = cov.monodromy (Q γ) (L a) := by
-    change cov.monodromy (Q (somePath a₀ b)) e₀ = cov.monodromy (Q γ) (cov.monodromy (Q (somePath a₀ a)) e₀)
+    exact (hLoop _ (hTrans hγ (hSymm hδ))).trans (hLoop _ (hTrans hδ (hSymm hδ))).symm
+  let L (a : A) : p ⁻¹' {f a} := cov.monodromy (Q (route a)) e₀
+  have hL {a b : A} (γ : Path a b) (hγ : allowed γ) : L b = cov.monodromy (Q γ) (L a) := by
+    change cov.monodromy (Q (route b)) e₀ = cov.monodromy (Q γ) (cov.monodromy (Q (route a)) e₀)
     rw [← cov.monodromy_trans_apply, ← hQ]
-    exact hind _ _
+    exact hind (hRoute b) (hTrans (hRoute a) hγ)
   let F (a : A) := (L a).val
-  refine ⟨F, congrArg Subtype.val (hLoop (somePath a₀ a₀)), funext fun a => (L a).property, ?_⟩
-  intro a b γ
+  refine ⟨F, congrArg Subtype.val (hLoop (route a₀) (hRoute a₀)), funext fun a => (L a).property, ?_⟩
+  intro a b γ hPrefix
   let γ' := γ.map f.continuous
   let Γ := cov.liftPath γ' (L a).val (γ'.source.trans (L a).property.symm)
   let Γp : Path (L a).val (Γ 1) := ⟨Γ, cov.liftPath_zero _ _ _, rfl⟩
@@ -57,12 +65,24 @@ theorem exists_coherent_pathLift [PathConnectedSpace A] {p : E → X} (cov : IsC
       · change Γp (Icc.convexComb 0 t 0) = (L a).val
         exact (congrArg Γp (Icc.convexComb_zero 0 t)).trans Γp.source
     have hLt : (L (γ t)).val = cov.liftPath δ' (L a).val (δ'.source.trans (L a).property.symm) 1 :=
-      congrArg Subtype.val (hL δ)
+      congrArg Subtype.val (hL δ (hPrefix t))
     change (L (γ t)).val = Γ t
     rw [hLt, ← hs]
     exact (Γp.subpath 0 t).target
   rw [he]
   exact Γ.continuous
+
+/-- A map from a path-connected space with trivial monodromy at one
+lift has a lift that is continuous along every path. -/
+theorem exists_coherent_pathLift [PathConnectedSpace A] {p : E → X} (cov : IsCoveringMap p)
+    (f : C(A, X)) (a₀ : A) (e₀ : p ⁻¹' {f a₀})
+    (hLoop : ∀ γ : Path a₀ a₀,
+      cov.monodromy (Path.Homotopic.Quotient.mk (γ.map f.continuous)) e₀ = e₀) :
+    ∃ F : A → E, F a₀ = e₀.val ∧ p ∘ F = f ∧ ∀ {a b : A} (γ : Path a b), Continuous (F ∘ γ) := by
+  let allowed : ∀ {a b : A}, Path a b → Prop := fun _ => True
+  obtain ⟨F, h₀, he, hpath⟩ := exists_coherent_pathLift_of_allowed cov f a₀ e₀ allowed
+    (fun b => ⟨somePath a₀ b, trivial⟩) (fun _ _ => trivial) (fun _ => trivial) (fun γ _ => hLoop γ)
+  exact ⟨F, h₀, he, fun γ => hpath γ (fun _ => trivial)⟩
 
 /-- A function continuous along a countable cover by compact paths is
 Borel measurable. -/

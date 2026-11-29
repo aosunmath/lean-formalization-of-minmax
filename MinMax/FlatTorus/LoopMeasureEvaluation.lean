@@ -79,43 +79,45 @@ theorem hasSum_integral_signedMeasure_eq_zero {J X : Type*} [Countable J] [Measu
   change HasSum (fun j => Λ (u j)) (Λ U) at hsum
   simpa only [hEval, hUzero, map_zero] using hsum
 
-private noncomputable def planeVectorCoordinate (U : VectorMeasure Plane Plane) (i : Fin 2) :
-    SignedMeasure Plane :=
+private noncomputable def vectorMeasureCoordinate {X : Type*} [MeasurableSpace X]
+    (U : VectorMeasure X Plane) (i : Fin 2) : SignedMeasure X :=
   let π : Plane →L[ℝ] ℝ := PiLp.proj 2 (fun _ : Fin 2 => ℝ) i
   U.mapRange π.toAddMonoidHom π.continuous
 
-@[simp] private theorem planeVectorCoordinate_apply (U : VectorMeasure Plane Plane) (i : Fin 2)
-    (s : Set Plane) : planeVectorCoordinate U i s = U s i := rfl
+@[simp] private theorem vectorMeasureCoordinate_apply {X : Type*} [MeasurableSpace X]
+    (U : VectorMeasure X Plane) (i : Fin 2) (s : Set X) : vectorMeasureCoordinate U i s = U s i := rfl
 
-private theorem planeVectorCoordinate_smul (c : ℝ) (U : VectorMeasure Plane Plane) (i : Fin 2) :
-    planeVectorCoordinate (c • U) i = c • planeVectorCoordinate U i := by
+private theorem vectorMeasureCoordinate_smul {X : Type*} [MeasurableSpace X] (c : ℝ)
+    (U : VectorMeasure X Plane) (i : Fin 2) :
+    vectorMeasureCoordinate (c • U) i = c • vectorMeasureCoordinate U i := by
   apply VectorMeasure.ext
   intro s _
-  simp only [planeVectorCoordinate_apply, smul_apply, PiLp.smul_apply]
+  simp only [vectorMeasureCoordinate_apply, smul_apply, PiLp.smul_apply]
 
-private theorem variation_planeVectorCoordinate_le (U : VectorMeasure Plane Plane) (i : Fin 2) :
-    (planeVectorCoordinate U i).variation ≤ U.variation := by
+private theorem variation_vectorMeasureCoordinate_le {X : Type*} [MeasurableSpace X]
+    (U : VectorMeasure X Plane) (i : Fin 2) :
+    (vectorMeasureCoordinate U i).variation ≤ U.variation := by
   apply VectorMeasure.variation_le_of_forall_enorm_le
   intro s _
-  rw [planeVectorCoordinate_apply]
+  rw [vectorMeasureCoordinate_apply]
   exact (PiLp.enorm_apply_le (U s) i).trans (U.enorm_measure_le_variation s)
 
-private theorem integral_planePathCoordinate {F : C(I, Plane)} {K : ℝ≥0} (hF : LipschitzWith K F)
-    (i : Fin 2) {ψ : Plane → ℝ} (hψ : Measurable ψ) {A : ℝ} (hA : ∀ x, ‖ψ x‖ ≤ A) :
-    (∫ᵛ x, ψ x ∂<•planeVectorCoordinate (planePathVectorMeasure F) i) =
-      ∫ t in Ioc (0 : ℝ) 1, ψ (F (projIcc 0 1 zero_le_one t)) * planePathVelocity F t i := by
-  let q (t : ℝ) := F (projIcc 0 1 zero_le_one t)
+private theorem integral_mappedPathCoordinate {X : Type*} [MeasurableSpace X] {F : C(I, Plane)} {K : ℝ≥0}
+    (hF : LipschitzWith K F) {q : ℝ → X} (hq : Measurable q) (i : Fin 2)
+    {ψ : X → ℝ} (hψ : Measurable ψ) {A : ℝ} (hA : ∀ x, ‖ψ x‖ ≤ A) :
+    (∫ᵛ x, ψ x ∂<•vectorMeasureCoordinate
+      (((volume.restrict (Ioc (0 : ℝ) 1)).withDensityᵥ (planePathVelocity F)).map q) i) =
+      ∫ t in Ioc (0 : ℝ) 1, ψ (q t) * planePathVelocity F t i := by
   let μ := (volume : Measure ℝ).restrict (Ioc 0 1)
   let g (t : ℝ) := planePathVelocity F t i
   let π : Plane →L[ℝ] ℝ := PiLp.proj 2 (fun _ : Fin 2 => ℝ) i
-  have hq : Measurable q := (F.continuous.comp continuous_projIcc).measurable
   have hv : Integrable (planePathVelocity F) μ := integrable_planePathVelocity hF
   have hg : Integrable g μ := π.integrable_comp hv
-  have hgm : Measurable g := measurable_deriv (fun t => q t i)
-  have he : planeVectorCoordinate (planePathVectorMeasure F) i = (μ.withDensityᵥ g).map q := by
+  have hgm : Measurable g := measurable_deriv (fun t => F (projIcc 0 1 zero_le_one t) i)
+  have he : vectorMeasureCoordinate ((μ.withDensityᵥ (planePathVelocity F)).map q) i = (μ.withDensityᵥ g).map q := by
     apply VectorMeasure.ext
     intro s hs
-    rw [planeVectorCoordinate_apply]
+    rw [vectorMeasureCoordinate_apply]
     change ((μ.withDensityᵥ (planePathVelocity F)).map q s) i = _
     rw [VectorMeasure.map_apply _ hq hs, VectorMeasure.map_apply _ hq hs,
       withDensityᵥ_apply hv (hq hs), withDensityᵥ_apply hg (hq hs)]
@@ -127,6 +129,81 @@ private theorem integral_planePathCoordinate {F : C(I, Plane)} {K : ℝ≥0} (hF
     exact Integrable.of_bound (hψ.comp hq).aestronglyMeasurable A (Eventually.of_forall fun t => hA (q t))
   rw [he, VectorMeasure.integral_map hq hψ.aestronglyMeasurable hψInt]
   exact LatticePolygon.integral_signedDensity_of_bounded_measurable hg hgm (hψ.comp hq) (fun t => hA (q t))
+
+/-- Pair a plane-valued vector measure with a measurable one-form using the
+two orthonormal coordinate measures. -/
+noncomputable def vectorMeasureOneFormEval {X : Type*} [MeasurableSpace X]
+    (U : VectorMeasure X Plane) (ω : X → Plane →L[ℝ] ℝ) : ℝ :=
+  (∫ᵛ x, ω x (coordinateVector 0) ∂<•vectorMeasureCoordinate U 0) +
+    ∫ᵛ x, ω x (coordinateVector 1) ∂<•vectorMeasureCoordinate U 1
+
+private theorem measurable_oneFormCoordinate {X : Type*} [MeasurableSpace X]
+    {ω : X → Plane →L[ℝ] ℝ} (hω : Measurable ω) (i : Fin 2) :
+    Measurable (fun x => ω x (coordinateVector i)) :=
+  (ContinuousLinearMap.apply ℝ ℝ (coordinateVector i)).continuous.measurable.comp hω
+
+private theorem norm_oneFormCoordinate_le {X : Type*} {ω : X → Plane →L[ℝ] ℝ} {A : ℝ}
+    (hA : ∀ x, ‖ω x‖ ≤ A) (i : Fin 2) (x : X) : ‖ω x (coordinateVector i)‖ ≤ A :=
+  ((ω x).le_opNorm (coordinateVector i)).trans (by simpa [coordinateVector] using hA x)
+
+@[simp] theorem vectorMeasureOneFormEval_zero {X : Type*} [MeasurableSpace X]
+    (ω : X → Plane →L[ℝ] ℝ) : vectorMeasureOneFormEval 0 ω = 0 := by
+  have h (i : Fin 2) : vectorMeasureCoordinate (0 : VectorMeasure X Plane) i = 0 := by
+    ext s hs
+    simp only [vectorMeasureCoordinate_apply, zero_apply, PiLp.zero_apply]
+  simp only [vectorMeasureOneFormEval, h, VectorMeasure.integral_zero_vectorMeasure, zero_add]
+
+@[simp] theorem vectorMeasureOneFormEval_neg {X : Type*} [MeasurableSpace X]
+    (U : VectorMeasure X Plane) (ω : X → Plane →L[ℝ] ℝ) :
+    vectorMeasureOneFormEval (-U) ω = -vectorMeasureOneFormEval U ω := by
+  have h (i : Fin 2) : vectorMeasureCoordinate (-U) i = -vectorMeasureCoordinate U i := by
+    ext s hs
+    simp only [vectorMeasureCoordinate_apply, neg_apply, PiLp.neg_apply]
+  simp only [vectorMeasureOneFormEval, h, VectorMeasure.integral_neg_vectorMeasure, neg_add]
+
+/-- Evaluation on a bounded measurable form is additive for vector
+measures of finite variation. -/
+theorem vectorMeasureOneFormEval_add {X : Type*} [MeasurableSpace X]
+    (U V : VectorMeasure X Plane) [IsFiniteMeasure U.variation] [IsFiniteMeasure V.variation]
+    {ω : X → Plane →L[ℝ] ℝ} (hω : Measurable ω) {A : ℝ} (hA : ∀ x, ‖ω x‖ ≤ A) :
+    vectorMeasureOneFormEval (U + V) ω = vectorMeasureOneFormEval U ω + vectorMeasureOneFormEval V ω := by
+  have hInt (M : VectorMeasure X Plane) [IsFiniteMeasure M.variation] (i : Fin 2) :
+      (vectorMeasureCoordinate M i).Integrable (fun x => ω x (coordinateVector i)) := by
+    let : IsFiniteMeasure (vectorMeasureCoordinate M i).variation :=
+      isFiniteMeasure_of_le _ (variation_vectorMeasureCoordinate_le M i)
+    exact Integrable.of_bound (measurable_oneFormCoordinate hω i).aestronglyMeasurable A
+      (Eventually.of_forall (norm_oneFormCoordinate_le hA i))
+  have h (i : Fin 2) : vectorMeasureCoordinate (U + V) i = vectorMeasureCoordinate U i + vectorMeasureCoordinate V i := by
+    ext s hs
+    simp only [vectorMeasureCoordinate_apply, add_apply, PiLp.add_apply]
+  simp only [vectorMeasureOneFormEval, h, VectorMeasure.integral_add_vectorMeasure (hInt U _) (hInt V _)]
+  abel
+
+private theorem integral_mappedPathOneForm {X : Type*} [MeasurableSpace X]
+    {F : C(I, Plane)} {K : ℝ≥0} (hF : LipschitzWith K F) {q : ℝ → X} (hq : Measurable q)
+    {ω : X → Plane →L[ℝ] ℝ} (hω : Measurable ω) {A : ℝ} (hA : ∀ x, ‖ω x‖ ≤ A) :
+    vectorMeasureOneFormEval (((volume.restrict (Ioc (0 : ℝ) 1)).withDensityᵥ (planePathVelocity F)).map q) ω =
+      ∫ t in Ioc (0 : ℝ) 1, ω (q t) (planePathVelocity F t) := by
+  have hψ := measurable_oneFormCoordinate hω
+  have hB := norm_oneFormCoordinate_le hA
+  unfold vectorMeasureOneFormEval
+  rw [integral_mappedPathCoordinate hF hq 0 (hψ 0) (hB 0),
+    integral_mappedPathCoordinate hF hq 1 (hψ 1) (hB 1)]
+  let μ := (volume : Measure ℝ).restrict (Ioc 0 1)
+  have hi (i : Fin 2) : Integrable (fun t => ω (q t) (coordinateVector i) * planePathVelocity F t i) μ := by
+    have hvi := (integrable_planePathVelocity hF).eval_piLp i
+    exact hvi.bdd_mul ((hψ i).comp hq).aestronglyMeasurable (Eventually.of_forall fun t => hB i (q t))
+  rw [← integral_add (hi 0) (hi 1)]
+  symm
+  apply integral_congr_ae
+  filter_upwards with t
+  let v := planePathVelocity F t
+  have hv : v 0 • coordinateVector 0 + v 1 • coordinateVector 1 = v := by
+    ext i
+    fin_cases i <;> simp [coordinateVector, PiLp.smul_apply, PiLp.add_apply]
+  change ω (q t) v = ω (q t) (coordinateVector 0) * v 0 + ω (q t) (coordinateVector 1) * v 1
+  nth_rw 1 [← hv]
+  simp only [map_add, map_smul, smul_eq_mul, mul_comm]
 
 /-- Evaluation of a planar path by integrating its velocity against a one-form. -/
 noncomputable def planePathOneFormEval (F : C(I, Plane)) (ω : Plane → Plane →L[ℝ] ℝ) : ℝ :=
@@ -147,31 +224,20 @@ theorem existsUnique_planarPathFilling {F : C(I, Plane)} {K : ℝ≥0}
 private theorem planePathOneFormEval_eq_add {F : C(I, Plane)} {K : ℝ≥0} (hF : LipschitzWith K F)
     {ω : Plane → Plane →L[ℝ] ℝ} (hω : Continuous ω) {A : ℝ} (hA : ∀ x, ‖ω x‖ ≤ A) :
     planePathOneFormEval F ω =
-      (∫ᵛ x, ω x (coordinateVector 0) ∂<•planeVectorCoordinate (planePathVectorMeasure F) 0) +
-        ∫ᵛ x, ω x (coordinateVector 1) ∂<•planeVectorCoordinate (planePathVectorMeasure F) 1 := by
-  have hψ (i : Fin 2) : Continuous (fun x => ω x (coordinateVector i)) := hω.clm_apply continuous_const
-  have hB (i : Fin 2) (x : Plane) : ‖ω x (coordinateVector i)‖ ≤ A := by
-    have h := (ω x).le_opNorm (coordinateVector i)
-    simpa only [show ‖coordinateVector i‖ = 1 by simp [coordinateVector], mul_one] using h.trans
-      (mul_le_mul_of_nonneg_right (hA x) (norm_nonneg _))
-  rw [integral_planePathCoordinate hF 0 (hψ 0).measurable (hB 0),
-    integral_planePathCoordinate hF 1 (hψ 1).measurable (hB 1)]
-  let q (t : ℝ) := F (projIcc 0 1 zero_le_one t)
-  let μ := (volume : Measure ℝ).restrict (Ioc 0 1)
-  have hi (i : Fin 2) : Integrable (fun t => ω (q t) (coordinateVector i) * planePathVelocity F t i) μ := by
-    have hvi := (integrable_planePathVelocity hF).eval_piLp i
-    exact hvi.bdd_mul ((hψ i).comp (F.continuous.comp continuous_projIcc)).aestronglyMeasurable
-      (Eventually.of_forall fun t => hB i (q t))
-  rw [planePathOneFormEval, ← integral_add (hi 0) (hi 1)]
-  apply integral_congr_ae
-  filter_upwards with t
-  let v := planePathVelocity F t
-  have hv : v 0 • coordinateVector 0 + v 1 • coordinateVector 1 = v := by
-    ext i
-    fin_cases i <;> simp [coordinateVector, PiLp.smul_apply, PiLp.add_apply]
-  change ω (q t) v = ω (q t) (coordinateVector 0) * v 0 + ω (q t) (coordinateVector 1) * v 1
-  nth_rw 1 [← hv]
-  simp only [map_add, map_smul, smul_eq_mul, mul_comm]
+      (∫ᵛ x, ω x (coordinateVector 0) ∂<•vectorMeasureCoordinate (planePathVectorMeasure F) 0) +
+        ∫ᵛ x, ω x (coordinateVector 1) ∂<•vectorMeasureCoordinate (planePathVectorMeasure F) 1 :=
+  (integral_mappedPathOneForm hF (F.continuous.comp continuous_projIcc).measurable hω.measurable hA).symm
+
+/-- Integrating an exact one-form against the vector measure of a torus
+path gives the difference of its potential at the endpoints. -/
+theorem vectorMeasureOneFormEval_torusPath_exact {basis : LatticeBasis} (x : Plane) {a b : Torus basis}
+    (γ : Path a b) (hx : (x : Torus basis) = a) {K : ℝ≥0} (hγ : LipschitzWith K γ)
+    (ψ : C(Torus basis, ℝ)) (hψ : ψ ∈ differentiableTestAlgebra basis) :
+    vectorMeasureOneFormEval (torusPathVectorMeasure x γ hx) (testDerivative ψ) = ψ b - ψ a := by
+  let ω : C(Torus basis, Plane →L[ℝ] ℝ) := ⟨testDerivative ψ, continuous_testDerivative hψ⟩
+  exact (integral_mappedPathOneForm (lipschitzWith_liftTorusPath basis x γ hx hγ)
+    γ.extend.continuous.measurable ω.continuous.measurable ω.norm_coe_le_norm).trans
+      (integral_planePathVelocity_exact_torusPath_eq_sub x γ hx hγ ψ hψ)
 
 set_option maxHeartbeats 650000 in
 /-- Setwise cancellation of a mass-summable family of weighted planar
@@ -183,7 +249,7 @@ theorem hasSum_planePathOneFormEval_eq_zero {J : Type*} [Countable J]
     {ω : Plane → Plane →L[ℝ] ℝ} (hω : Continuous ω) {A : ℝ} (hA : ∀ x, ‖ω x‖ ≤ A) :
     HasSum (fun j => c j * planePathOneFormEval (F j) ω) 0 := by
   let U (j : J) := c j • planePathVectorMeasure (F j)
-  have hE (i : Fin 2) : HasSum (fun j => ∫ᵛ x, ω x (coordinateVector i) ∂<•planeVectorCoordinate (U j) i) 0 := by
+  have hE (i : Fin 2) : HasSum (fun j => ∫ᵛ x, ω x (coordinateVector i) ∂<•vectorMeasureCoordinate (U j) i) 0 := by
     have hμ (j : J) : (U j).variation univ ≠ ∞ := by
       have hLength : eVariationOn (F j) univ ≠ ∞ := by
         rw [← ofReal_integral_planePathVelocity_norm_eq_length (hF j)]
@@ -192,17 +258,17 @@ theorem hasSum_planePathOneFormEval_eq_zero {J : Type*} [Countable J]
       rw [VectorMeasure.variation_smul, Measure.smul_apply]
       exact ENNReal.mul_ne_top (by simp)
         (ne_top_of_le_ne_top hLength (variation_planePathVectorMeasure_univ_le_length (hF j)))
-    have hm : Summable fun j => (planeVectorCoordinate (U j) i).variation.real univ :=
+    have hm : Summable fun j => (vectorMeasureCoordinate (U j) i).variation.real univ :=
       Summable.of_nonneg_of_le (fun _ => ENNReal.toReal_nonneg)
-        (fun j => ENNReal.toReal_mono (hμ j) (variation_planeVectorCoordinate_le (U j) i univ)) hMass
-    have hz (s : Set Plane) (hs : MeasurableSet s) : HasSum (fun j => planeVectorCoordinate (U j) i s) 0 := by
+        (fun j => ENNReal.toReal_mono (hμ j) (variation_vectorMeasureCoordinate_le (U j) i univ)) hMass
+    have hz (s : Set Plane) (hs : MeasurableSet s) : HasSum (fun j => vectorMeasureCoordinate (U j) i s) 0 := by
       let π : Plane →L[ℝ] ℝ := PiLp.proj 2 (fun _ : Fin 2 => ℝ) i
-      simpa only [planeVectorCoordinate_apply, U, π, PiLp.proj_apply, map_zero] using (hZero s hs).mapL π
+      simpa only [vectorMeasureCoordinate_apply, U, π, PiLp.proj_apply, map_zero] using (hZero s hs).mapL π
     apply hasSum_integral_signedMeasure_eq_zero _ hm hz (hω.clm_apply continuous_const).measurable (A := A)
     intro x
     exact ((ω x).le_opNorm (coordinateVector i)).trans (by simpa [coordinateVector] using hA x)
   have h := (hE 0).add (hE 1)
-  simp only [U, planeVectorCoordinate_smul, VectorMeasure.integral_smul_vectorMeasure, smul_eq_mul,
+  simp only [U, vectorMeasureCoordinate_smul, VectorMeasure.integral_smul_vectorMeasure, smul_eq_mul,
     ← mul_add, ← planePathOneFormEval_eq_add (hF _) hω hA, add_zero] at h
   exact h
 

@@ -83,10 +83,40 @@ variable {basis : LatticeBasis}
 noncomputable def planePathVectorMeasure (F : C(I, Plane)) : VectorMeasure Plane Plane :=
   (loopParameterMeasure.withDensityᵥ (planePathVelocity F)).map (pathExtension F)
 
+/-- The oriented vector measure of a torus path in the flat trivialization. -/
+noncomputable def torusPathVectorMeasure (x : Plane) {a b : Torus basis} (γ : Path a b)
+    (hx : (x : Torus basis) = a) : VectorMeasure (Torus basis) Plane :=
+  (loopParameterMeasure.withDensityᵥ (planePathVelocity (liftTorusPath basis x γ hx))).map γ.extend
+
+theorem torusPathVectorMeasure_cast (x : Plane) {a b a' b' : Torus basis} (γ : Path a b)
+    (hx : (x : Torus basis) = a) (ha : a' = a) (hb : b' = b) :
+    torusPathVectorMeasure x (γ.cast ha hb) (hx.trans ha.symm) = torusPathVectorMeasure x γ hx := by
+  subst a' b'
+  rfl
+
+/-- The arc current is independent of the chosen covering-plane lift of
+its source. Adding a constant lattice vector leaves the velocity unchanged. -/
+theorem torusPathVectorMeasure_eq_of_same_source (x y : Plane) {a b : Torus basis} (γ : Path a b)
+    (hx : (x : Torus basis) = a) (hy : (y : Torus basis) = a) :
+    torusPathVectorMeasure x γ hx = torusPathVectorMeasure y γ hy := by
+  let X := liftTorusPath basis x γ hx
+  let Y := liftTorusPath basis y γ hy
+  have he (i : Fin 2) : (fun t => pathExtension Y t i) = fun t => pathExtension X t i + (y - x) i := by
+    funext t
+    exact congrArg (fun p : Plane => p i)
+      (liftTorusPath_add_of_same_source basis x y γ hx hy (projIcc 0 1 zero_le_one t))
+  have hV : planePathVelocity Y = planePathVelocity X := by
+    funext t
+    ext i
+    change deriv (fun s => pathExtension Y s i) t = deriv (fun s => pathExtension X s i) t
+    rw [he, deriv_add_const]
+  change (loopParameterMeasure.withDensityᵥ (planePathVelocity X)).map γ.extend =
+    (loopParameterMeasure.withDensityᵥ (planePathVelocity Y)).map γ.extend
+  rw [hV]
+
 /-- The oriented vector measure of a based loop in the flat trivialization. -/
 noncomputable def torusLoopVectorMeasure (x : Plane) (γ : Path (x : Torus basis) (x : Torus basis)) :
-    VectorMeasure (Torus basis) Plane :=
-  (loopParameterMeasure.withDensityᵥ (planePathVelocity (liftTorusLoop basis x γ))).map γ.extend
+    VectorMeasure (Torus basis) Plane := torusPathVectorMeasure x γ rfl
 
 /-- Integrating the speed of a Lipschitz plane path gives its arc length. -/
 theorem ofReal_integral_planePathVelocity_norm_eq_length {F : C(I, Plane)}
@@ -246,14 +276,14 @@ theorem variation_planePathVectorMeasure_eq_hausdorffMeasure {F : C(I, Plane)}
   change _ = (μH[1] : Measure Plane).restrict ((F ∘ projIcc 0 1 zero_le_one) '' Icc 0 1) at h
   rwa [image_clampedExtension_Icc] at h
 
-/-- For a simple Lipschitz torus loop, the current mass measure is the
-one-dimensional Hausdorff measure restricted to the loop image. -/
-theorem variation_torusLoopVectorMeasure_eq_hausdorffMeasure (x : Plane)
-    (γ : Path (x : Torus basis) (x : Torus basis)) {K : ℝ≥0} (hγ : LipschitzWith K γ)
+/-- The mass measure of a torus arc injective on the interior is length
+measure restricted to the arc image. -/
+theorem variation_torusPathVectorMeasure_eq_hausdorffMeasure (x : Plane) {a b : Torus basis}
+    (γ : Path a b) (hx : (x : Torus basis) = a) {K : ℝ≥0} (hγ : LipschitzWith K γ)
     (hinj : InjOn γ {t : I | 0 < t.val ∧ t.val < 1}) :
-    (torusLoopVectorMeasure x γ).variation = (μH[1] : Measure (Torus basis)).restrict (range γ) := by
-  let F := liftTorusLoop basis x γ
-  have hF := lipschitzWith_liftTorusLoop basis x γ hγ
+    (torusPathVectorMeasure x γ hx).variation = (μH[1] : Measure (Torus basis)).restrict (range γ) := by
+  let F := liftTorusPath basis x γ hx
+  have hF := lipschitzWith_liftTorusPath basis x γ hx hγ
   have hp : LipschitzWith K γ.extend := by
     change LipschitzWith K ((γ : I → Torus basis) ∘ projIcc 0 1 zero_le_one)
     simpa only [mul_one] using hγ.comp (LipschitzWith.projIcc (by norm_num : (0 : ℝ) ≤ 1))
@@ -263,7 +293,7 @@ theorem variation_torusLoopVectorMeasure_eq_hausdorffMeasure (x : Plane)
     have hc : (c '' Icc a b).OrdConnected :=
       (isPreconnected_Icc.image c continuous_projIcc.continuousOn).ordConnected
     have he := eVariationOn_projectedPath_eq_on basis F hc
-    rw [liftTorusLoop_lifts basis x γ] at he
+    rw [liftTorusPath_lifts basis x γ hx] at he
     change eVariationOn ((F : I → Plane) ∘ c) (Icc a b) =
       eVariationOn ((γ : I → Torus basis) ∘ c) (Icc a b)
     rw [eVariationOn.comp_eq_of_monotoneOn F c hm, eVariationOn.comp_eq_of_monotoneOn γ c hm]
@@ -276,15 +306,28 @@ theorem variation_torusLoopVectorMeasure_eq_hausdorffMeasure (x : Plane)
   change _ = (μH[1] : Measure (Torus basis)).restrict (((γ : I → Torus basis) ∘ projIcc 0 1 zero_le_one) '' Icc 0 1) at h
   rwa [image_clampedExtension_Icc] at h
 
+/-- For a simple Lipschitz torus loop, the current mass measure is the
+one-dimensional Hausdorff measure restricted to the loop image. -/
+theorem variation_torusLoopVectorMeasure_eq_hausdorffMeasure (x : Plane)
+    (γ : Path (x : Torus basis) (x : Torus basis)) {K : ℝ≥0} (hγ : LipschitzWith K γ)
+    (hinj : InjOn γ {t : I | 0 < t.val ∧ t.val < 1}) :
+    (torusLoopVectorMeasure x γ).variation = (μH[1] : Measure (Torus basis)).restrict (range γ) :=
+  variation_torusPathVectorMeasure_eq_hausdorffMeasure x γ rfl hγ hinj
+
+/-- Integration of the path velocity gives the displacement of its lift. -/
+theorem torusPathVectorMeasure_univ (x : Plane) {a b : Torus basis} (γ : Path a b)
+    (hx : (x : Torus basis) = a) {K : ℝ≥0} (hγ : LipschitzWith K γ) :
+    torusPathVectorMeasure x γ hx univ = liftTorusPath basis x γ hx 1 - x := by
+  have hF := lipschitzWith_liftTorusPath basis x γ hx hγ
+  rw [torusPathVectorMeasure, VectorMeasure.map_apply _ γ.extend.continuous.measurable MeasurableSet.univ,
+    preimage_univ, withDensityᵥ_apply (integrable_planePathVelocity hF) MeasurableSet.univ,
+    Measure.restrict_univ, integral_planePathVelocity hF, liftTorusPath_zero]
+
 /-- Integrating the loop velocity yields exactly its lifted lattice winding. -/
 theorem torusLoopVectorMeasure_univ (x : Plane) (γ : Path (x : Torus basis) (x : Torus basis))
     {K : ℝ≥0} (hγ : LipschitzWith K γ) :
-    torusLoopVectorMeasure x γ univ = (torusLoopWinding basis x γ : Plane) := by
-  have hF := lipschitzWith_liftTorusLoop basis x γ hγ
-  rw [torusLoopVectorMeasure, VectorMeasure.map_apply _ γ.extend.continuous.measurable MeasurableSet.univ,
-    preimage_univ, withDensityᵥ_apply (integrable_planePathVelocity hF) MeasurableSet.univ,
-    Measure.restrict_univ, integral_planePathVelocity hF, liftTorusLoop_zero]
-  rfl
+    torusLoopVectorMeasure x γ univ = (torusLoopWinding basis x γ : Plane) :=
+  torusPathVectorMeasure_univ x γ rfl hγ
 
 /-- The mass of the loop current bounds the norm of its lattice winding. -/
 theorem torusLoopWinding_enorm_le_variation (x : Plane) (γ : Path (x : Torus basis) (x : Torus basis))
@@ -348,13 +391,14 @@ theorem exists_integralDensity_of_zero_winding_torusLoop (x : Plane)
   exact integral_congr_ae (Filter.Eventually.of_forall fun t =>
     congrArg (fun q : Torus basis => ω q (planePathVelocity F t)) (hproj t))
 
-/-- A Lipschitz torus loop evaluates to zero on exact one-forms. -/
-theorem integral_planePathVelocity_exact_torusLoop_eq_zero (x : Plane)
-    (γ : Path (x : Torus basis) (x : Torus basis)) {K : ℝ≥0} (hγ : LipschitzWith K γ)
+/-- An exact one-form evaluates on a Lipschitz torus path by its endpoint difference. -/
+theorem integral_planePathVelocity_exact_torusPath_eq_sub (x : Plane) {a b : Torus basis}
+    (γ : Path a b) (hx : (x : Torus basis) = a) {K : ℝ≥0} (hγ : LipschitzWith K γ)
     (ψ : C(Torus basis, ℝ)) (hψ : ψ ∈ differentiableTestAlgebra basis) :
-    ∫ t in Ioc (0 : ℝ) 1, testDerivative ψ (γ.extend t) (planePathVelocity (liftTorusLoop basis x γ) t) = 0 := by
-  let F := liftTorusLoop basis x γ
-  have hF : LipschitzWith K F := lipschitzWith_liftTorusLoop basis x γ hγ
+    (∫ t in Ioc (0 : ℝ) 1, testDerivative ψ (γ.extend t) (planePathVelocity (liftTorusPath basis x γ hx) t)) =
+      ψ b - ψ a := by
+  let F := liftTorusPath basis x γ hx
+  have hF : LipschitzWith K F := lipschitzWith_liftTorusPath basis x γ hx hγ
   let d : C(Torus basis, Plane →L[ℝ] ℝ) := ⟨testDerivative ψ, continuous_testDerivative hψ⟩
   have hψ' : ContDiff ℝ 1 (fun u : Plane => ψ (u : Torus basis)) := hψ
   have hLip : LipschitzWith ‖d‖₊ (fun u : Plane => ψ (u : Torus basis)) := by
@@ -366,15 +410,22 @@ theorem integral_planePathVelocity_exact_torusLoop_eq_zero (x : Plane)
   have hAC : AbsolutelyContinuousOnInterval H 0 1 :=
     (hLip.comp (lipschitzWith_pathExtension hF)).lipschitzOnWith.absolutelyContinuousOnInterval
   have hproj (t : ℝ) : (pathExtension F t : Torus basis) = γ.extend t :=
-    congrFun (liftTorusLoop_lifts basis x γ) (projIcc 0 1 zero_le_one t)
+    congrFun (liftTorusPath_lifts basis x γ hx) (projIcc 0 1 zero_le_one t)
   have hEq : (fun t => testDerivative ψ (γ.extend t) (planePathVelocity F t))
       =ᵐ[loopParameterMeasure] deriv H := by
     filter_upwards [ae_restrict_of_ae (ae_hasDerivAt_planePathVelocity hF)] with t ht
     rw [← hproj t]
     exact ((hasFDerivAt_testDerivative hψ (pathExtension F t)).comp_hasDerivAt t ht).deriv.symm
   rw [integral_congr_ae hEq, ← intervalIntegral.integral_of_le zero_le_one, hAC.integral_deriv_eq_sub]
-  change ψ (pathExtension F 1 : Torus basis) - ψ (pathExtension F 0 : Torus basis) = 0
-  rw [hproj, hproj, γ.extend_one, γ.extend_zero, sub_self]
+  change ψ (pathExtension F 1 : Torus basis) - ψ (pathExtension F 0 : Torus basis) = ψ b - ψ a
+  rw [hproj, hproj, γ.extend_one, γ.extend_zero]
+
+/-- A Lipschitz torus loop evaluates to zero on exact one-forms. -/
+theorem integral_planePathVelocity_exact_torusLoop_eq_zero (x : Plane)
+    (γ : Path (x : Torus basis) (x : Torus basis)) {K : ℝ≥0} (hγ : LipschitzWith K γ)
+    (ψ : C(Torus basis, ℝ)) (hψ : ψ ∈ differentiableTestAlgebra basis) :
+    ∫ t in Ioc (0 : ℝ) 1, testDerivative ψ (γ.extend t) (planePathVelocity (liftTorusLoop basis x γ) t) = 0 := by
+  simpa only [sub_self, liftTorusLoop] using integral_planePathVelocity_exact_torusPath_eq_sub x γ rfl hγ ψ hψ
 
 /-- Pushing a torus loop measure forward by a measurable lift that agrees
 with the path lift gives the vector measure of the lifted plane path. -/
@@ -386,7 +437,7 @@ theorem map_torusLoopVectorMeasure_eq_planePathVectorMeasure (x : Plane)
   have hF : Continuous (pathExtension F) := F.continuous.comp continuous_projIcc
   apply VectorMeasure.ext
   intro s hs
-  rw [VectorMeasure.map_apply _ hL hs, torusLoopVectorMeasure,
+  rw [VectorMeasure.map_apply _ hL hs, torusLoopVectorMeasure, torusPathVectorMeasure,
     VectorMeasure.map_apply _ γ.extend.continuous.measurable (hL hs), planePathVectorMeasure,
     VectorMeasure.map_apply _ hF.measurable hs]
   congr 1

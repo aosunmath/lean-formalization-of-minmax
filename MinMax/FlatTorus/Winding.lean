@@ -183,28 +183,110 @@ theorem lipschitzWith_of_projectedPath (F : C(I, Plane)) {K : ℝ≥0}
       hF.lipschitzOnWith.comp_eVariationOn_le (g := id) (fun _ _ => mem_univ _)
     _ = _ := by rw [hvar]
 
-/-- The lift of a based torus loop starting at a specified lift of its
-base point. -/
-noncomputable def liftTorusLoop (x : Plane) (γ : Path (x : Torus basis) (x : Torus basis)) :
+/-- The lift of a torus path from a specified point over its source. -/
+noncomputable def liftTorusPath (x : Plane) {a b : Torus basis} (γ : Path a b) (hx : (x : Torus basis) = a) :
     C(I, Plane) :=
-  (torusProjection_isAddQuotientCoveringMap basis).isCoveringMap.liftPath γ x γ.source
+  (torusProjection_isAddQuotientCoveringMap basis).isCoveringMap.liftPath γ x (γ.source.trans hx.symm)
+
+theorem liftTorusPath_lifts (x : Plane) {a b : Torus basis} (γ : Path a b) (hx : (x : Torus basis) = a) :
+    (fun t : I => (liftTorusPath basis x γ hx t : Torus basis)) = γ :=
+  (torusProjection_isAddQuotientCoveringMap basis).isCoveringMap.liftPath_lifts γ x _
+
+@[simp] theorem liftTorusPath_zero (x : Plane) {a b : Torus basis} (γ : Path a b) (hx : (x : Torus basis) = a) :
+    liftTorusPath basis x γ hx 0 = x :=
+  (torusProjection_isAddQuotientCoveringMap basis).isCoveringMap.liftPath_zero γ x _
+
+theorem coe_liftTorusPath_one (x : Plane) {a b : Torus basis} (γ : Path a b) (hx : (x : Torus basis) = a) :
+    (liftTorusPath basis x γ hx 1 : Torus basis) = b :=
+  (congrFun (liftTorusPath_lifts basis x γ hx) 1).trans γ.target
+
+/-- A torus path and its lift have equal length. -/
+theorem eVariationOn_liftTorusPath (x : Plane) {a b : Torus basis} (γ : Path a b) (hx : (x : Torus basis) = a) :
+    eVariationOn (liftTorusPath basis x γ hx) univ = eVariationOn γ univ := by
+  rw [← eVariationOn_projectedPath_eq basis, liftTorusPath_lifts]
+
+theorem lipschitzWith_liftTorusPath (x : Plane) {a b : Torus basis} (γ : Path a b)
+    (hx : (x : Torus basis) = a) {K : ℝ≥0} (hγ : LipschitzWith K γ) :
+    LipschitzWith K (liftTorusPath basis x γ hx) :=
+  lipschitzWith_of_projectedPath basis (liftTorusPath basis x γ hx) (by rwa [liftTorusPath_lifts])
+
+/-- The endpoint of a lifted concatenation is given by lifting its second
+path from the endpoint of the first lift. -/
+theorem liftTorusPath_trans_one (x : Plane) {a b c : Torus basis} (γ : Path a b) (δ : Path b c)
+    (hx : (x : Torus basis) = a) :
+    liftTorusPath basis x (γ.trans δ) hx 1 =
+      liftTorusPath basis (liftTorusPath basis x γ hx 1) δ (coe_liftTorusPath_one basis x γ hx) 1 := by
+  let cov := (torusProjection_isAddQuotientCoveringMap basis).isCoveringMap
+  let e : (fun p : Plane => (p : Torus basis)) ⁻¹' {a} := ⟨x, hx⟩
+  have he := cov.monodromy_trans_apply (Path.Homotopic.Quotient.mk γ) (Path.Homotopic.Quotient.mk δ) e
+  rw [← Path.Homotopic.Quotient.mk_trans] at he
+  exact congrArg Subtype.val he
+
+@[simp] theorem liftTorusPath_refl_one (x : Plane) {a : Torus basis} (hx : (x : Torus basis) = a) :
+    liftTorusPath basis x (Path.refl a) hx 1 = x := by
+  let cov := (torusProjection_isAddQuotientCoveringMap basis).isCoveringMap
+  let e : (fun p : Plane => (p : Torus basis)) ⁻¹' {a} := ⟨x, hx⟩
+  have he := congrFun (cov.monodromy_refl (x := a)) e
+  rw [← Path.Homotopic.Quotient.mk_refl] at he
+  exact congrArg Subtype.val he
+
+/-- Following a lifted path by its reverse restores the initial point. -/
+theorem liftTorusPath_reverse_one (x : Plane) {a b : Torus basis} (γ : Path a b)
+    (hx : (x : Torus basis) = a) :
+    liftTorusPath basis (liftTorusPath basis x γ hx 1) γ.symm (coe_liftTorusPath_one basis x γ hx) 1 = x := by
+  let cov := (torusProjection_isAddQuotientCoveringMap basis).isCoveringMap
+  let e : (fun p : Plane => (p : Torus basis)) ⁻¹' {a} := ⟨x, hx⟩
+  have he := cov.monodromy_trans_apply (Path.Homotopic.Quotient.mk γ) (Path.Homotopic.Quotient.mk γ.symm) e
+  rw [Path.Homotopic.Quotient.mk_symm, Path.Homotopic.Quotient.trans_symm, cov.monodromy_refl,
+    ← Path.Homotopic.Quotient.mk_symm] at he
+  exact (congrArg Subtype.val he).symm
+
+theorem liftTorusPath_cast (x : Plane) {a b a' b' : Torus basis} (γ : Path a b)
+    (hx : (x : Torus basis) = a) (ha : a' = a) (hb : b' = b) :
+    liftTorusPath basis x (γ.cast ha hb) (hx.trans ha.symm) = liftTorusPath basis x γ hx := by
+  subst a' b'
+  rfl
+
+/-- Changing the initial lift translates the entire lifted path by the
+same lattice vector. -/
+theorem liftTorusPath_add_of_same_source (x y : Plane) {a b : Torus basis} (γ : Path a b)
+    (hx : (x : Torus basis) = a) (hy : (y : Torus basis) = a) (t : I) :
+    liftTorusPath basis y γ hy t = liftTorusPath basis x γ hx t + (y - x) := by
+  let F := liftTorusPath basis x γ hx
+  let G : C(I, Plane) := ⟨fun u => F u + (y - x), F.continuous.add continuous_const⟩
+  let cov := (torusProjection_isAddQuotientCoveringMap basis).isCoveringMap
+  have hz : ((y - x : Plane) : Torus basis) = 0 := by rw [QuotientAddGroup.mk_sub, hy, hx, sub_self]
+  have hG : G = liftTorusPath basis y γ hy := by
+    apply (cov.eq_liftPath_iff' _).mpr
+    refine ⟨funext fun u => ?_, ?_⟩
+    · change ((F u + (y - x) : Plane) : Torus basis) = γ u
+      rw [QuotientAddGroup.mk_add, hz, add_zero]
+      exact congrFun (liftTorusPath_lifts basis x γ hx) u
+    · change F 0 + (y - x) = y
+      rw [show F 0 = x from liftTorusPath_zero basis x γ hx]
+      abel
+  exact congrArg (fun Q : C(I, Plane) => Q t) hG.symm
+
+/-- The lift of a torus loop starting at a specified lift of its base point. -/
+noncomputable def liftTorusLoop (x : Plane) (γ : Path (x : Torus basis) (x : Torus basis)) :
+    C(I, Plane) := liftTorusPath basis x γ rfl
 
 theorem liftTorusLoop_lifts (x : Plane) (γ : Path (x : Torus basis) (x : Torus basis)) :
     (fun t : I => (liftTorusLoop basis x γ t : Torus basis)) = γ :=
-  (torusProjection_isAddQuotientCoveringMap basis).isCoveringMap.liftPath_lifts γ x γ.source
+  liftTorusPath_lifts basis x γ rfl
 
 @[simp] theorem liftTorusLoop_zero (x : Plane) (γ : Path (x : Torus basis) (x : Torus basis)) :
     liftTorusLoop basis x γ 0 = x :=
-  (torusProjection_isAddQuotientCoveringMap basis).isCoveringMap.liftPath_zero γ x γ.source
+  liftTorusPath_zero basis x γ rfl
 
 /-- A based torus loop and its lift have equal length. -/
 theorem eVariationOn_liftTorusLoop (x : Plane) (γ : Path (x : Torus basis) (x : Torus basis)) :
-    eVariationOn (liftTorusLoop basis x γ) univ = eVariationOn γ univ := by
-  rw [← eVariationOn_projectedPath_eq basis, liftTorusLoop_lifts]
+    eVariationOn (liftTorusLoop basis x γ) univ = eVariationOn γ univ :=
+  eVariationOn_liftTorusPath basis x γ rfl
 
 theorem lipschitzWith_liftTorusLoop (x : Plane) (γ : Path (x : Torus basis) (x : Torus basis))
     {K : ℝ≥0} (hγ : LipschitzWith K γ) : LipschitzWith K (liftTorusLoop basis x γ) :=
-  lipschitzWith_of_projectedPath basis (liftTorusLoop basis x γ) (by rwa [liftTorusLoop_lifts])
+  lipschitzWith_liftTorusPath basis x γ rfl hγ
 
 /-- A loop's lifted displacement is a lattice vector. -/
 noncomputable def torusLoopWinding (x : Plane) (γ : Path (x : Torus basis) (x : Torus basis)) :
