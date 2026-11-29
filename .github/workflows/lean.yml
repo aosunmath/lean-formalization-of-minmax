@@ -20,6 +20,14 @@ jobs:
           use-mathlib-cache: false
           use-github-cache: false
       - name: Fetch Mathlib artifacts for MinMax
-        run: lake exe cache get MinMax.lean
+        shell: bash
+        run: |
+          # The Mathlib cache follows Mathlib imports, so start at MinMax's direct imports.
+          modules=()
+          while IFS= read -r module; do
+            modules+=("$module")
+          done < <(git grep -h '^import Mathlib\.' -- MinMax.lean MinMax | awk '{print $2}' | sort -u)
+          test "${#modules[@]}" -gt 0
+          lake exe cache get "${modules[@]}"
       - name: Verify MinMax
         run: lake build --wfail
