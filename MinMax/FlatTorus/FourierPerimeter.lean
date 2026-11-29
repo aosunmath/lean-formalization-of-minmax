@@ -274,12 +274,6 @@ private theorem integral_signedDensity {X : Type*} [TopologicalSpace X] [Compact
     ∫ᵛ x, ψ x ∂<•(μ.withDensityᵥ g) = ∫ x, ψ x * g x ∂μ :=
   integral_signedDensity_of_bounded_measurable hg hmeas ψ.continuous.measurable ψ.norm_coe_le_norm
 
-theorem norm_clockwiseQuarterTurn (v : Plane) :
-    ‖clockwiseQuarterTurn v‖ = ‖v‖ := by
-  rw [EuclideanSpace.norm_eq, EuclideanSpace.norm_eq, Fin.sum_univ_two, Fin.sum_univ_two]
-  change √(‖v 1‖ ^ 2 + ‖-v 0‖ ^ 2) = √(‖v 0‖ ^ 2 + ‖v 1‖ ^ 2)
-  rw [norm_neg, add_comm]
-
 private theorem form_negQuarterTurn (φ : Plane →L[ℝ] ℝ) (v : Plane) :
     φ (-clockwiseQuarterTurn v) =
       φ (coordinateDirection 1) * v 0 - φ (coordinateDirection 0) * v 1 := by

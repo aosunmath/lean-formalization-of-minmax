@@ -56,6 +56,16 @@ theorem inner_clockwiseQuarterTurn (w z : Plane) :
   change w 1 * z 0 + (-w 0) * z 1 = _
   ring
 
+namespace LatticePolygon
+
+theorem norm_clockwiseQuarterTurn (v : Plane) :
+    ‖clockwiseQuarterTurn v‖ = ‖v‖ := by
+  rw [EuclideanSpace.norm_eq, EuclideanSpace.norm_eq, Fin.sum_univ_two, Fin.sum_univ_two]
+  change √(‖v 1‖ ^ 2 + ‖-v 0‖ ^ 2) = √(‖v 0‖ ^ 2 + ‖v 1‖ ^ 2)
+  rw [norm_neg, add_comm]
+
+end LatticePolygon
+
 /-- The linear projection giving determinant frequencies in lattice coordinates. -/
 noncomputable def frequencyDirection (basis : LatticeBasis) (w : Plane) : Plane :=
   (signedLatticeArea basis)⁻¹ • clockwiseQuarterTurn w

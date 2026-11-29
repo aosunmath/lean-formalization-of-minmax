@@ -27,7 +27,9 @@ private theorem integrable_unitSquare_of_continuous {f : ℝ × ℝ → ℝ} (hf
     ((isCompact_Icc (a := (0 : ℝ)) (b := 1)).prod (isCompact_Icc (a := (0 : ℝ)) (b := 1)))).mono_set
       (prod_mono Ioc_subset_Icc_self Ioc_subset_Icc_self)
 
-private theorem rectangle_stokes {P Q dP dQ : ℝ × ℝ → ℝ}
+/-- Stokes' formula on the unit square, for a form with components `P, Q`
+and continuous cross derivatives `dP, dQ`. -/
+theorem rectangle_stokes {P Q dP dQ : ℝ × ℝ → ℝ}
     (hcP : Continuous dP) (hcQ : Continuous dQ)
     (hP : ∀ r u : ℝ, HasDerivAt (fun s : ℝ => P (r, s)) (dP (r, u)) u)
     (hQ : ∀ r u : ℝ, HasDerivAt (fun s : ℝ => Q (s, u)) (dQ (r, u)) r) :

@@ -23,6 +23,19 @@ noncomputable def planarExteriorDerivativeCoefficient (ω : Plane → Plane →L
   fderiv ℝ ω x (coordinateVector 0) (coordinateVector 1) -
     fderiv ℝ ω x (coordinateVector 1) (coordinateVector 0)
 
+theorem continuous_planarExteriorDerivativeCoefficient {ω : Plane → Plane →L[ℝ] ℝ}
+    (hω : ContDiff ℝ 1 ω) : Continuous (planarExteriorDerivativeCoefficient ω) := by
+  have hc (i j : Fin 2) : Continuous (fun x => fderiv ℝ ω x (coordinateVector i) (coordinateVector j)) :=
+    ((hω.continuous_fderiv one_ne_zero).clm_apply continuous_const).clm_apply continuous_const
+  exact (hc 0 1).sub (hc 1 0)
+
+theorem hasCompactSupport_planarExteriorDerivativeCoefficient {ω : Plane → Plane →L[ℝ] ℝ}
+    (hω : HasCompactSupport ω) : HasCompactSupport (planarExteriorDerivativeCoefficient ω) := by
+  have hs (i j : Fin 2) : HasCompactSupport (fun x => fderiv ℝ ω x (coordinateVector i) (coordinateVector j)) :=
+    (hω.fderiv_apply (𝕜 := ℝ) (coordinateVector i)).comp_left
+      (g := fun D : Plane →L[ℝ] ℝ => D (coordinateVector j)) rfl
+  exact (hs 0 1).sub (hs 1 0)
+
 private theorem integral_mul_translate_plane_eq {μ : Measure Plane} {u : Plane → ℝ}
     (hu : Integrable u μ)
     (hzero : ∀ ψ : Plane → ℝ, ContDiff ℝ 1 ψ → HasCompactSupport ψ → ∀ v : Plane,
@@ -184,12 +197,8 @@ theorem tsum_eq_zero_of_zero_planar_distributional_boundary_sum {μ : Measure Pl
   have hEval (ω : Plane → Plane →L[ℝ] ℝ) (hω : ContDiff ℝ 1 ω) (hωs : HasCompactSupport ω) :
       ∫ x, (∑' j, u j) x * planarExteriorDerivativeCoefficient ω x ∂μ = 0 := by
     let φ := planarExteriorDerivativeCoefficient ω
-    have hc (i k : Fin 2) : Continuous (fun x => fderiv ℝ ω x (coordinateVector i) (coordinateVector k)) :=
-      ((hω.continuous_fderiv one_ne_zero).clm_apply continuous_const).clm_apply continuous_const
-    have hs (i k : Fin 2) : HasCompactSupport (fun x => fderiv ℝ ω x (coordinateVector i) (coordinateVector k)) :=
-      (hωs.fderiv_apply (𝕜 := ℝ) (coordinateVector i)).comp_left
-        (g := fun D : Plane →L[ℝ] ℝ => D (coordinateVector k)) rfl
-    let L := integralAgainstCompactTest μ φ ((hc 0 1).sub (hc 1 0)) ((hs 0 1).sub (hs 1 0))
+    let L := integralAgainstCompactTest μ φ (continuous_planarExteriorDerivativeCoefficient hω)
+      (hasCompactSupport_planarExteriorDerivativeCoefficient hωs)
     exact ((Summable.of_norm hMass).hasSum.mapL L).unique (hzero ω hω hωs)
   apply Lp.ext
   exact (ae_eq_zero_of_zero_planar_distributional_boundary (L1.integrable_coeFn _) hEval).trans
