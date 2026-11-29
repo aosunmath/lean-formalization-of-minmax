@@ -1,0 +1,171 @@
+import MinMax.FlatTorus.LoopMeasureEvaluation
+import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.Analysis.Normed.Lp.SmoothApprox
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
+
+/-!
+# Polar decomposition of plane-valued vector measures
+
+The signed coordinate Radon–Nikodym derivatives assemble into a unit
+density for the variation measure. This gives the sharp norm bound for
+one-form evaluation.
+-/
+
+namespace MinMax.FlatTorus
+
+open Filter MeasureTheory Set
+open scoped ENNReal Topology
+
+variable {X : Type*} [MeasurableSpace X]
+
+/-- A finite plane-valued vector measure has a measurable unit density
+with respect to its variation. -/
+theorem exists_planeVectorMeasure_polar (U : VectorMeasure X Plane) [IsFiniteMeasure U.variation] :
+    ∃ g : X → Plane, Measurable g ∧ Integrable g U.variation ∧
+      U.variation.withDensityᵥ g = U ∧ ∀ᵐ x ∂U.variation, ‖g x‖ = 1 := by
+  let ν := U.variation
+  let m (i : Fin 2) := vectorMeasureCoordinate U i
+  let g (x : X) := WithLp.toLp 2 fun i => (m i).rnDeriv ν x
+  have hg : Measurable g := (PiLp.continuous_toLp 2 (fun _ : Fin 2 => ℝ)).measurable.comp
+    (Measurable.of_eval fun i => SignedMeasure.measurable_rnDeriv (m i) ν)
+  have hgI : Integrable g ν := Integrable.of_eval_piLp fun i => SignedMeasure.integrable_rnDeriv (m i) ν
+  have hm (i : Fin 2) : ν.withDensityᵥ (fun x => g x i) = m i := by
+    apply SignedMeasure.withDensityᵥ_rnDeriv_eq
+    rw [SignedMeasure.absolutelyContinuous_ennreal_iff, SignedMeasure.totalVariation_eq_variation,
+      VectorMeasure.ennrealToMeasure_toENNRealVectorMeasure]
+    exact (variation_vectorMeasureCoordinate_le U i).absolutelyContinuous
+  have hD : ν.withDensityᵥ g = U := by
+    apply VectorMeasure.ext
+    intro s hs
+    ext i
+    rw [withDensityᵥ_apply hgI hs, eval_integral_piLp (fun i => (hgI.eval_piLp i).integrableOn),
+      ← withDensityᵥ_apply (hgI.eval_piLp i) hs, hm i]
+    exact vectorMeasureCoordinate_apply U i s
+  have hν : ν.withDensity (fun x => ‖g x‖ₑ) = ν.withDensity 1 := by
+    rw [← Measure.variation_withDensityᵥ hgI, hD, withDensity_one]
+  have h1 := (withDensity_eq_iff_of_sigmaFinite hg.enorm.aemeasurable aemeasurable_const).mp hν
+  refine ⟨g, hg, hgI, hD, ?_⟩
+  filter_upwards [h1] with x hx
+  change ‖g x‖ₑ = 1 at hx
+  simpa only [toReal_enorm, ENNReal.toReal_one] using congrArg ENNReal.toReal hx
+
+/-- Pairing a vector measure with a bounded measurable form agrees with
+integrating the pointwise pairing against any measurable density. -/
+theorem vectorMeasureOneFormEval_eq_integral_of_density {ν : Measure X}
+    {U : VectorMeasure X Plane} {g : X → Plane} (hg : Measurable g) (hgI : Integrable g ν)
+    (hU : ν.withDensityᵥ g = U) {ω : X → Plane →L[ℝ] ℝ} (hω : Measurable ω) {A : ℝ}
+    (hA : ∀ x, ‖ω x‖ ≤ A) : vectorMeasureOneFormEval U ω = ∫ x, ω x (g x) ∂ν := by
+  have hC (i : Fin 2) : ν.withDensityᵥ (fun x => g x i) = vectorMeasureCoordinate U i := by
+    apply VectorMeasure.ext
+    intro s hs
+    rw [withDensityᵥ_apply (hgI.eval_piLp i) hs, vectorMeasureCoordinate_apply, ← hU,
+      withDensityᵥ_apply hgI hs, eval_integral_piLp (fun j => (hgI.eval_piLp j).integrableOn)]
+  have hM (i : Fin 2) : Measurable (fun x => ω x (coordinateVector i)) :=
+    (ContinuousLinearMap.apply ℝ ℝ (coordinateVector i)).continuous.measurable.comp hω
+  have hB (i : Fin 2) (x : X) : ‖ω x (coordinateVector i)‖ ≤ A :=
+    ((ω x).le_opNorm (coordinateVector i)).trans (by simpa [coordinateVector] using hA x)
+  have hInt (i : Fin 2) : Integrable (fun x => ω x (coordinateVector i) * g x i) ν :=
+    (hgI.eval_piLp i).bdd_mul (hM i).aestronglyMeasurable (Eventually.of_forall (hB i))
+  have he (i : Fin 2) : (∫ᵛ x, ω x (coordinateVector i) ∂<•vectorMeasureCoordinate U i) =
+      ∫ x, ω x (coordinateVector i) * g x i ∂ν := by
+    rw [← hC i]
+    exact LatticePolygon.integral_signedDensity_of_bounded_measurable (hgI.eval_piLp i)
+      ((PiLp.continuous_apply 2 _ i).measurable.comp hg) (hM i) (hB i)
+  rw [vectorMeasureOneFormEval, he 0, he 1, ← integral_add (hInt 0) (hInt 1)]
+  exact integral_congr_ae (Eventually.of_forall fun x => (oneForm_apply_eq_coordinate_sum (ω x) (g x)).symm)
+
+/-- The operator norm bound on a one-form bounds its evaluation by that
+constant times the total variation of the vector measure. -/
+theorem abs_vectorMeasureOneFormEval_le (U : VectorMeasure X Plane) [IsFiniteMeasure U.variation]
+    {ω : X → Plane →L[ℝ] ℝ} (hω : Measurable ω) {A : ℝ} (hA : ∀ x, ‖ω x‖ ≤ A) :
+    |vectorMeasureOneFormEval U ω| ≤ A * U.variation.real univ := by
+  obtain ⟨g, hg, hgI, hU, hgNorm⟩ := exists_planeVectorMeasure_polar U
+  rw [vectorMeasureOneFormEval_eq_integral_of_density hg hgI hU hω hA, ← Real.norm_eq_abs, mul_comm A,
+    ← smul_eq_mul, ← integral_const]
+  apply norm_integral_le_of_norm_le (integrable_const _)
+  filter_upwards [hgNorm] with x hx
+  exact ((ω x).le_opNorm (g x)).trans (by rw [hx, mul_one]; exact hA x)
+
+set_option maxHeartbeats 750000 in
+/-- Bounded compactly supported smooth forms determine the variation of a
+finite plane-valued measure on the plane. -/
+theorem planeVectorMeasure_variation_le_of_smooth_tests (U : VectorMeasure Plane Plane)
+    [IsFiniteMeasure U.variation] {B : ℝ}
+    (hB : ∀ ω : Plane → Plane →L[ℝ] ℝ, ContDiff ℝ 1 ω → HasCompactSupport ω →
+      (∀ p, ‖ω p‖ ≤ 1) → |vectorMeasureOneFormEval U ω| ≤ B) : U.variation.real univ ≤ B := by
+  let ν := U.variation
+  obtain ⟨g, hg, hgI, hU, hgn⟩ := exists_planeVectorMeasure_polar U
+  let G := (memLp_one_iff_integrable.mpr hgI).toLp g
+  have hG : (⇑G : Plane → Plane) =ᵐ[ν] g := MemLp.coeFn_toLp _
+  obtain ⟨v, hvSmooth, hv⟩ := mem_closure_iff_seq_limit.mp
+    ((Lp.dense_hasCompactSupport_contDiff (E := Plane) (F := Plane) (μ := ν) (p := 1) (by simp)) G)
+  choose f hf hfc hfd using hvSmooth
+  obtain ⟨k, _, hk⟩ := (tendstoInMeasure_of_tendsto_Lp hv).exists_seq_tendsto_ae
+  have hFA : ∀ᵐ x ∂ν, ∀ n, v (k n) x = f (k n) x := ae_all_iff.mpr fun n => hf (k n)
+  have hF : ∀ᵐ x ∂ν, Tendsto (fun n => f (k n) x) atTop (𝓝 (g x)) := by
+    filter_upwards [hk, hG, hFA] with x hx hxG hxF
+    have hEq : (fun n => v (k n) x) = fun n => f (k n) x := funext hxF
+    rwa [hEq, hxG] at hx
+  let ε (n : ℕ) : ℝ := 1 / ((n : ℝ) + 1)
+  have hε (n : ℕ) : 0 < ε n := by dsimp [ε]; positivity
+  have hεlim : Tendsto ε atTop (𝓝 0) := tendsto_one_div_add_atTop_nhds_zero_nat
+  let flat : Plane →L[ℝ] Plane →L[ℝ] ℝ := innerSL ℝ
+  let den (n : ℕ) (x : Plane) := Real.sqrt (ε n + ‖f (k n) x‖ ^ 2)
+  let ω (n : ℕ) (x : Plane) := (den n x)⁻¹ • flat (f (k n) x)
+  have hDenPos (n : ℕ) (x : Plane) : 0 < den n x :=
+    Real.sqrt_pos.2 (add_pos_of_pos_of_nonneg (hε n) (sq_nonneg _))
+  have hω (n : ℕ) : ContDiff ℝ 1 (ω n) := by
+    have hf₁ : ContDiff ℝ 1 (f (k n)) := (hfd _).of_le (by simp)
+    have hDen : ContDiff ℝ 1 (den n) := (contDiff_const.add (hf₁.norm_sq (𝕜 := ℝ))).sqrt fun x =>
+      (add_pos_of_pos_of_nonneg (hε n) (sq_nonneg _)).ne'
+    exact (hDen.inv fun x => (hDenPos n x).ne').smul (flat.contDiff.comp hf₁)
+  have hωS (n : ℕ) : HasCompactSupport (ω n) :=
+    (hfc (k n)).comp_left (g := fun y => (Real.sqrt (ε n + ‖y‖ ^ 2))⁻¹ • flat y) (by simp)
+  have hω₁ (n : ℕ) (x : Plane) : ‖ω n x‖ ≤ 1 := by
+    change ‖(den n x)⁻¹ • innerSL ℝ (f (k n) x)‖ ≤ 1
+    rw [norm_smul, innerSL_apply_norm, Real.norm_eq_abs, abs_inv, abs_of_pos (hDenPos n x), inv_mul_eq_div]
+    exact (div_le_one (hDenPos n x)).2 (Real.le_sqrt_of_sq_le (le_add_of_nonneg_left (hε n).le))
+  have hPoint : ∀ᵐ x ∂ν, Tendsto (fun n => ω n x (g x)) atTop (𝓝 1) := by
+    filter_upwards [hF, hgn] with x hx hnx
+    have hNorm : Tendsto (fun n => ‖f (k n) x‖ ^ 2) atTop (𝓝 1) := by
+      simpa only [hnx, one_pow] using (hx.norm.pow 2)
+    have hAdd : Tendsto (fun n => ε n + ‖f (k n) x‖ ^ 2) atTop (𝓝 1) := by
+      simpa only [zero_add] using hεlim.add hNorm
+    have hDen : Tendsto (fun n => den n x) atTop (𝓝 1) := by
+      simpa only [den, Function.comp_def, Real.sqrt_one] using (Real.continuous_sqrt.tendsto (1 : ℝ)).comp hAdd
+    have hInner : Tendsto (fun n => inner ℝ (f (k n) x) (g x)) atTop (𝓝 1) := by
+      have hc : Tendsto (fun _ : ℕ => g x) atTop (𝓝 (g x)) := tendsto_const_nhds
+      simpa only [real_inner_self_eq_norm_sq, hnx, one_pow] using hx.inner (𝕜 := ℝ) hc
+    change Tendsto (fun n => (den n x)⁻¹ * inner ℝ (f (k n) x) (g x)) atTop (𝓝 1)
+    simpa only [inv_one, one_mul] using (hDen.inv₀ one_ne_zero).mul hInner
+  have hMeas (n : ℕ) : AEStronglyMeasurable (fun x => ω n x (g x)) ν :=
+    (continuous_fst.clm_apply continuous_snd).comp_aestronglyMeasurable
+      ((hω n).continuous.aestronglyMeasurable.prodMk hg.aestronglyMeasurable)
+  have hDom (n : ℕ) : ∀ᵐ x ∂ν, ‖ω n x (g x)‖ ≤ (1 : ℝ) := by
+    filter_upwards [hgn] with x hx
+    exact ((ω n x).le_opNorm (g x)).trans (by rw [hx, mul_one]; exact hω₁ n x)
+  have hlim := tendsto_integral_of_dominated_convergence (μ := ν) (fun _ => (1 : ℝ))
+    hMeas (integrable_const _) hDom hPoint
+  have hValue (n : ℕ) : vectorMeasureOneFormEval U (ω n) = ∫ x, ω n x (g x) ∂ν :=
+    vectorMeasureOneFormEval_eq_integral_of_density hg hgI hU (hω n).continuous.measurable (hω₁ n)
+  have hlim' : Tendsto (fun n => vectorMeasureOneFormEval U (ω n)) atTop (𝓝 (U.variation.real univ)) := by
+    simpa only [hValue, integral_const, smul_eq_mul, mul_one] using hlim
+  exact le_of_tendsto hlim' (Eventually.of_forall fun n =>
+    (le_abs_self _).trans (hB (ω n) (hω n) (hωS n) (hω₁ n)))
+
+/-- Variation is lower semicontinuous along weak convergence on smooth
+compactly supported one-forms with convergent upper mass bounds. -/
+theorem planeVectorMeasure_variation_le_of_weak_convergence
+    (U : ℕ → VectorMeasure Plane Plane) (V : VectorMeasure Plane Plane)
+    [∀ n, IsFiniteMeasure (U n).variation] [IsFiniteMeasure V.variation]
+    {B : ℕ → ℝ} {b : ℝ} (hB : ∀ n, (U n).variation.real univ ≤ B n) (hLim : Tendsto B atTop (𝓝 b))
+    (hWeak : ∀ ω : Plane → Plane →L[ℝ] ℝ, ContDiff ℝ 1 ω → HasCompactSupport ω →
+      Tendsto (fun n => vectorMeasureOneFormEval (U n) ω) atTop (𝓝 (vectorMeasureOneFormEval V ω))) :
+    V.variation.real univ ≤ b := by
+  apply planeVectorMeasure_variation_le_of_smooth_tests V
+  intro ω hω hωS hω₁
+  apply le_of_tendsto_of_tendsto' (hWeak ω hω hωS).abs hLim
+  intro n
+  exact ((abs_vectorMeasureOneFormEval_le (U n) hω.continuous.measurable hω₁).trans_eq (one_mul _)).trans (hB n)
+
+end MinMax.FlatTorus

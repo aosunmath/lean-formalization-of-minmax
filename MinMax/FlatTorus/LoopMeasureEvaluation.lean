@@ -103,12 +103,13 @@ theorem hasSum_integral_signedMeasure_eq_zero {J X : Type*} [Countable J] [Measu
   simpa only [VectorMeasure.integral_zero_vectorMeasure] using
     hasSum_integral_signedMeasure m 0 hMass (fun s hs => by simpa only [zero_apply] using hZero s hs) hψ hA
 
-private noncomputable def vectorMeasureCoordinate {X : Type*} [MeasurableSpace X]
+/-- A coordinate signed measure of a plane-valued vector measure. -/
+noncomputable def vectorMeasureCoordinate {X : Type*} [MeasurableSpace X]
     (U : VectorMeasure X Plane) (i : Fin 2) : SignedMeasure X :=
   let π : Plane →L[ℝ] ℝ := PiLp.proj 2 (fun _ : Fin 2 => ℝ) i
   U.mapRange π.toAddMonoidHom π.continuous
 
-@[simp] private theorem vectorMeasureCoordinate_apply {X : Type*} [MeasurableSpace X]
+@[simp] theorem vectorMeasureCoordinate_apply {X : Type*} [MeasurableSpace X]
     (U : VectorMeasure X Plane) (i : Fin 2) (s : Set X) : vectorMeasureCoordinate U i s = U s i := rfl
 
 private theorem vectorMeasureCoordinate_smul {X : Type*} [MeasurableSpace X] (c : ℝ)
@@ -118,7 +119,7 @@ private theorem vectorMeasureCoordinate_smul {X : Type*} [MeasurableSpace X] (c 
   intro s _
   simp only [vectorMeasureCoordinate_apply, smul_apply, PiLp.smul_apply]
 
-private theorem variation_vectorMeasureCoordinate_le {X : Type*} [MeasurableSpace X]
+theorem variation_vectorMeasureCoordinate_le {X : Type*} [MeasurableSpace X]
     (U : VectorMeasure X Plane) (i : Fin 2) :
     (vectorMeasureCoordinate U i).variation ≤ U.variation := by
   apply VectorMeasure.variation_le_of_forall_enorm_le
@@ -160,6 +161,14 @@ noncomputable def vectorMeasureOneFormEval {X : Type*} [MeasurableSpace X]
     (U : VectorMeasure X Plane) (ω : X → Plane →L[ℝ] ℝ) : ℝ :=
   (∫ᵛ x, ω x (coordinateVector 0) ∂<•vectorMeasureCoordinate U 0) +
     ∫ᵛ x, ω x (coordinateVector 1) ∂<•vectorMeasureCoordinate U 1
+
+theorem oneForm_apply_eq_coordinate_sum (ℓ : Plane →L[ℝ] ℝ) (v : Plane) :
+    ℓ v = ℓ (coordinateVector 0) * v 0 + ℓ (coordinateVector 1) * v 1 := by
+  have hv : v 0 • coordinateVector 0 + v 1 • coordinateVector 1 = v := by
+    ext i
+    fin_cases i <;> simp [coordinateVector, PiLp.smul_apply, PiLp.add_apply]
+  nth_rw 1 [← hv]
+  simp only [map_add, map_smul, smul_eq_mul, mul_comm]
 
 private theorem measurable_oneFormCoordinate {X : Type*} [MeasurableSpace X]
     {ω : X → Plane →L[ℝ] ℝ} (hω : Measurable ω) (i : Fin 2) :
@@ -241,13 +250,7 @@ private theorem integral_mappedPathOneForm {X : Type*} [MeasurableSpace X]
   symm
   apply integral_congr_ae
   filter_upwards with t
-  let v := planePathVelocity F t
-  have hv : v 0 • coordinateVector 0 + v 1 • coordinateVector 1 = v := by
-    ext i
-    fin_cases i <;> simp [coordinateVector, PiLp.smul_apply, PiLp.add_apply]
-  change ω (q t) v = ω (q t) (coordinateVector 0) * v 0 + ω (q t) (coordinateVector 1) * v 1
-  nth_rw 1 [← hv]
-  simp only [map_add, map_smul, smul_eq_mul, mul_comm]
+  exact oneForm_apply_eq_coordinate_sum _ _
 
 /-- Evaluation of a planar path by integrating its velocity against a one-form. -/
 noncomputable def planePathOneFormEval (F : C(I, Plane)) (ω : Plane → Plane →L[ℝ] ℝ) : ℝ :=

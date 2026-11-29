@@ -57,6 +57,7 @@ import MinMax.FlatTorus.CoherentLoopFamilies
 import MinMax.FlatTorus.LoopFamilyFilling
 import MinMax.FlatTorus.PlanarLiftedLoopFamilies
 import MinMax.FlatTorus.ArcInessentialProjection
+import MinMax.FlatTorus.PlaneVectorMeasurePolar
 import MinMax.FlatTorus.RepresentativeRelaxation
 import MinMax.FlatTorus.LocalOrbitGeometry
 import MinMax.FlatTorus.ReflectionOrbitGeometry

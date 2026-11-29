@@ -1,5 +1,7 @@
 import MinMax.FlatTorus.LoopFamilyFilling
 import MinMax.FlatTorus.PlanarBVCompactness
+import MinMax.FlatTorus.ArcInessentialProjection
+import MinMax.FlatTorus.PlaneVectorMeasurePolar
 
 /-!
 # Planar lifts of loop-family fillings
@@ -258,5 +260,107 @@ theorem projected_boundary_eq_of_tendsto {u : ℕ → Lp ℝ 1 (volume : Measure
     atTop (𝓝 (∫ q, projectPlanarDensityL1 basis v q * exteriorDerivativeCoefficient ω q ∂latticeArea basis)) at h
   simp_rw [hBd] at h
   exact tendsto_nhds_unique h hV
+
+/-- A strong planar density limit preserves the upper bound on boundary
+action supplied by the limiting masses. -/
+theorem abs_integral_planarCurl_le_of_tendsto {u : ℕ → Lp ℝ 1 (volume : Measure Plane)}
+    {v : Lp ℝ 1 (volume : Measure Plane)} (hL : Tendsto u atTop (𝓝 v))
+    {U : ℕ → VectorMeasure Plane Plane} [∀ n, IsFiniteMeasure (U n).variation]
+    (hBd : ∀ n, HasPlanarDensityBoundary (u n) (U n)) {B : ℕ → ℝ} {b : ℝ}
+    (hB : ∀ n, (U n).variation.real univ ≤ B n) (hLim : Tendsto B atTop (𝓝 b))
+    {ω : Plane → Plane →L[ℝ] ℝ} (hω : ContDiff ℝ 1 ω) (hωS : HasCompactSupport ω)
+    {A : ℝ} (hA : ∀ p, ‖ω p‖ ≤ A) :
+    |∫ p, v p * planarExteriorDerivativeCoefficient ω p| ≤ A * b := by
+  let d := planarExteriorDerivativeCoefficient ω
+  have hd : Continuous d := continuous_planarExteriorDerivativeCoefficient hω
+  obtain ⟨C, hC⟩ := (hasCompactSupport_planarExteriorDerivativeCoefficient hωS).exists_bound_of_continuous hd
+  let Λ := integralAgainstBoundedTest (volume : Measure Plane) d hd.aestronglyMeasurable (Eventually.of_forall hC)
+  have hT := ((Λ.continuous.tendsto v).comp hL).abs
+  apply le_of_tendsto_of_tendsto' hT (hLim.const_mul A)
+  intro n
+  change |∫ p, u n p * planarExteriorDerivativeCoefficient ω p| ≤ A * B n
+  rw [hBd n ω hω hωS]
+  exact (abs_vectorMeasureOneFormEval_le (U n) hω.continuous.measurable hA).trans
+    (mul_le_mul_of_nonneg_left (hB n) ((norm_nonneg _).trans (hA 0)))
+
+set_option maxHeartbeats 900000 in
+/-- A planar density whose boundary has a summable simple-loop representation
+projects to the canonical filling on an arc-inessential set carrying the
+projected loop images. -/
+theorem projectPlanarDensity_eq_familyFilling_of_loop_representation
+    {u : Lp ℝ 1 (volume : Measure Plane)} {V : VectorMeasure Plane Plane}
+    (hu : HasPlanarDensityBoundary u V) {J : Type} [Countable J] (F : J → C(I, Plane)) {K : J → ℝ≥0}
+    (hF : ∀ j, LipschitzWith (K j) (F j)) (hClosed : ∀ j, F j 0 = F j 1)
+    (hSimple : ∀ j, InjOn (F j) {t : I | 0 < t.val ∧ t.val < 1})
+    (hLength : Summable fun j => (eVariationOn (F j) univ).toReal)
+    (hSum : ∀ s : Set Plane, HasSum (fun j => planePathVectorMeasure (F j) s) (V s))
+    (hH : (μH[1] : Measure (Torus basis)) H < ∞) (hI : ArcInessential H)
+    (hSupp : ∀ j, range (fun t : I => (F j t : Torus basis)) ⊆ H) :
+    ∃ D : SupportedLoopFamily H, D.Represents (V.map (fun p : Plane => (p : Torus basis))) ∧
+      projectPlanarDensityL1 basis u = D.filling hH hI := by
+  let π (p : Plane) := (p : Torus basis)
+  have hπ : Continuous π := QuotientAddGroup.continuous_mk
+  let γ (j : J) : Path (π (F j 0)) (π (F j 0)) :=
+    ⟨⟨π ∘ F j, hπ.comp (F j).continuous⟩, rfl, congrArg π (hClosed j).symm⟩
+  have hγ (j : J) : LipschitzWith (K j) (γ j) := by
+    change LipschitzWith (K j) ((fun p : Plane => (p : Torus basis)) ∘ (F j : I → Plane))
+    simpa only [one_mul] using (lipschitzWith_torusProjection basis).comp (hF j)
+  have hγSimple (j : J) : InjOn (γ j) {t : I | 0 < t.val ∧ t.val < 1} := by
+    intro a ha b hb hab
+    exact hSimple j ha hb (injOn_torusProjection_of_arcInessential hH hI (hF j) (hSimple j) (hSupp j)
+      (mem_range_self a) (mem_range_self b) hab)
+  have hγLen (j : J) : eVariationOn (γ j) univ = eVariationOn (F j) univ :=
+    eVariationOn_projectedPath_eq basis (F j)
+  let D : SupportedLoopFamily H :=
+    { Index := J, countable := inferInstance, base := fun j => π (F j 0), loop := γ,
+      lipschitzBound := K, lipschitz := hγ, simple := hγSimple, supported := hSupp,
+      summableLength := by simpa only [hγLen] using hLength }
+  let cov := (torusProjection_isAddQuotientCoveringMap basis).isCoveringMap
+  have hLift (j : J) : liftTorusPath basis (F j 0) (γ j) rfl = F j :=
+    ((cov.eq_liftPath_iff' _).mpr ⟨rfl, rfl⟩).symm
+  have hm (j : D.Index) : (planePathVectorMeasure (F j)).map π = D.loopMeasure j := by
+    rw [← hLift j, map_planePathVectorMeasure_liftTorusPath]
+    exact torusPathVectorMeasure_eq_of_same_source (F j 0) (D.initialLift j) (γ j) rfl (D.initialLift_coe j)
+  refine ⟨D, ?_, ?_⟩
+  · intro s hs
+    rw [VectorMeasure.map_apply _ hπ.measurable hs]
+    simpa only [← hm, VectorMeasure.map_apply _ hπ.measurable hs] using hSum (π ⁻¹' s)
+  · let f (j : D.Index) := closedPlanePathFilling (hF j) (hClosed j)
+    let v := ∑' j, f j
+    have hLen (j : D.Index) : D.length j = (eVariationOn (F j) univ).toReal := congrArg ENNReal.toReal (hγLen j)
+    have hf (j : D.Index) : ‖f j‖ ≤ (D.length j) ^ 2 / (4 * Real.pi) := by
+      simpa only [hLen] using (closedPlanePathFilling_spec (hF j) (hClosed j)).2.1
+    have hfSum : HasSum f v := (Summable.of_norm
+      (Summable.of_nonneg_of_le (fun _ => norm_nonneg _) hf (D.summable_sq_length.div_const _))).hasSum
+    let m (j : D.Index) := planePathVectorMeasure (F j)
+    have hVar (j : D.Index) : (m j).variation univ = eVariationOn (F j) univ :=
+      variation_planePathVectorMeasure_univ_eq_length_of_injOn (hF j) (hSimple j)
+    have hFin (j : D.Index) : (m j).variation univ < ∞ := by
+      rw [hVar, ← ofReal_integral_planePathVelocity_norm_eq_length (hF j)]
+      exact ENNReal.ofReal_lt_top
+    have hMass : Summable fun j => (m j).variation.real univ := by
+      simpa only [Measure.real_def, hVar] using hLength
+    have hBoundary : HasPlanarDensityBoundary v V := by
+      apply hasPlanarDensityBoundary_of_hasSum hfSum hMass hFin hSum
+      intro j ω hω hωS
+      obtain ⟨A, hA⟩ := hωS.exists_bound_of_continuous hω.continuous
+      exact ((closedPlanePathFilling_spec (hF j) (hClosed j)).2.2 ω hω).trans
+        (vectorMeasureOneFormEval_planePath (hF j) hω.continuous hA).symm
+    have he : u = v := eq_planarDensity_of_same_boundary fun ω hω hωS =>
+      (hu ω hω hωS).trans (hBoundary ω hω hωS).symm
+    have hProj (j : D.Index) : projectPlanarDensityL1 basis (f j) = D.fillingTerm hH hI j := by
+      have hLc : liftTorusPath basis (F j 0) (γ j) rfl 0 = liftTorusPath basis (F j 0) (γ j) rfl 1 := by
+        rw [hLift]; exact hClosed j
+      have hFL := lipschitzWith_liftTorusPath basis (F j 0) (γ j) rfl (hγ j)
+      have hSame : f j = closedPlanePathFilling hFL hLc := by
+        apply eq_closedPlanePathFilling_of_boundary hFL hLc
+        intro ω hω _
+        rw [hLift]
+        exact (closedPlanePathFilling_spec (hF j) (hClosed j)).2.2 ω hω
+      rw [hSame]
+      exact projectedLoopFilling_eq_of_same_source (F j 0) (D.initialLift j) (γ j) rfl (D.initialLift_coe j)
+        (hγ j) (D.lipschitz j) hLc (D.closedLift hH hI j)
+    rw [he]
+    exact (hfSum.mapL (projectPlanarDensityL1 basis)).unique (by simpa only [hProj] using D.hasSum_filling hH hI)
 
 end MinMax.FlatTorus

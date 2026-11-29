@@ -40,6 +40,14 @@ private theorem convexComb_mem_inner_of_lt {a b : I} (hab : a < b) {t : I}
 
 variable {basis : LatticeBasis}
 
+/-- Lattice projection is one-Lipschitz for the flat quotient metric. -/
+theorem lipschitzWith_torusProjection (basis : LatticeBasis) :
+    LipschitzWith 1 (fun x : Plane => (x : Torus basis)) := by
+  apply LipschitzWith.of_dist_le_mul
+  intro x y
+  rw [NNReal.coe_one, one_mul, dist_eq_norm, dist_eq_norm, ← QuotientAddGroup.mk_sub]
+  exact QuotientAddGroup.norm_mk_le_norm
+
 private noncomputable abbrev projectedPlanePath (F : C(I, Plane)) :
     Path (F 0 : Torus basis) (F 1 : Torus basis) :=
   ⟨⟨fun t => (F t : Torus basis), QuotientAddGroup.continuous_mk.comp F.continuous⟩, rfl, rfl⟩
@@ -63,14 +71,10 @@ private theorem supported_projectedPlaneSubpath {H : Set (Torus basis)} {F : C(I
     (hδ : ∀ ⦃a b : I⦄, dist a b < δ → dist (F a) (F b) < r)
     {a b : I} (hab : a < b) (hShort : dist a b < δ) :
     SupportedArcPath H ((projectedPlanePath (basis := basis) F).subpath a b) := by
-  have hQuot : LipschitzWith 1 (fun x : Plane => (x : Torus basis)) := by
-    apply LipschitzWith.of_dist_le_mul
-    intro x y
-    rw [NNReal.coe_one, one_mul, dist_eq_norm, dist_eq_norm, ← QuotientAddGroup.mk_sub]
-    exact QuotientAddGroup.norm_mk_le_norm
   have hLip : LipschitzWith K ((projectedPlanePath (basis := basis) F).subpath a b) := by
     change LipschitzWith K ((fun x : Plane => (x : Torus basis)) ∘ (F : I → Plane) ∘ Icc.convexComb a b)
-    simpa only [one_mul, mul_one] using hQuot.comp (hF.comp (lipschitzWith_convexComb_unitInterval hab.le))
+    simpa only [one_mul, mul_one] using (lipschitzWith_torusProjection basis).comp
+      (hF.comp (lipschitzWith_convexComb_unitInterval hab.le))
   apply SupportedArcPath.arc hLip
   · intro s hs t ht he
     let φ := Icc.convexComb a b
