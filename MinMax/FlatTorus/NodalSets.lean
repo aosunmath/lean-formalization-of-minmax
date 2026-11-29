@@ -37,10 +37,6 @@ instance (basis : LatticeBasis) : MeasurableSpace (Torus basis) :=
 instance (basis : LatticeBasis) : BorelSpace (Torus basis) :=
   QuotientAddGroup.borelSpace
 
-/-- The lattice vector represented by a basis vector. -/
-noncomputable def latticeBasisVector (basis : LatticeBasis) (i : Fin 2) : lattice basis :=
-  ⟨basis i, Submodule.subset_span (mem_range_self i)⟩
-
 /-- The lattice basis gives a map from a product of two unit-period circles. -/
 noncomputable def latticeCoordinates (basis : LatticeBasis) :
     AddCircle (1 : ℝ) × AddCircle (1 : ℝ) →+ Torus basis where

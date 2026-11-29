@@ -1,5 +1,6 @@
 import MinMax.FlatTorus.Fourier
 import MinMax.FlatTorus.Perimeter
+import Mathlib.Topology.DenseEmbedding
 
 /-!
 # Sharp frequency bounds along lattice lines
@@ -28,9 +29,26 @@ theorem signedLatticeArea_ne_zero (basis : LatticeBasis) : signedLatticeArea bas
   rw [hzero] at h
   norm_num at h
 
+/-- The lattice vector represented by a basis vector. -/
+noncomputable def latticeBasisVector (basis : LatticeBasis) (i : Fin 2) : lattice basis :=
+  ⟨basis i, Submodule.subset_span (Set.mem_range_self i)⟩
+
 /-- Clockwise rotation by a right angle. -/
 def clockwiseQuarterTurn (w : Plane) : Plane :=
   WithLp.toLp 2 ![w 1, -w 0]
+
+theorem clockwiseQuarterTurn_smul (r : ℝ) (w : Plane) :
+    clockwiseQuarterTurn (r • w) = r • clockwiseQuarterTurn w := by
+  ext i
+  fin_cases i <;> simp [clockwiseQuarterTurn, PiLp.smul_apply]
+
+theorem continuous_clockwiseQuarterTurn : Continuous clockwiseQuarterTurn := by
+  apply (PiLp.continuous_toLp 2 _).comp
+  apply continuous_pi
+  intro i
+  fin_cases i
+  · exact PiLp.continuous_apply 2 _ 1
+  · exact (PiLp.continuous_apply 2 _ 0).neg
 
 theorem inner_clockwiseQuarterTurn (w z : Plane) :
     ⟪clockwiseQuarterTurn w, z⟫_ℝ = z 0 * w 1 - z 1 * w 0 := by
@@ -157,6 +175,53 @@ theorem primitiveLatticeLine_zero_bound {f : Torus basis → ℂ}
     ({y ∈ Set.range line | f y = 0}.ncard : ℝ) ≤ _
   rw [hzeros, Set.ncard_image_of_injective _ hline]
   exact ⟨hfinite.image line, hbound⟩
+
+/-- A homogeneous bound on lattice vectors determines the same bound in every
+direction, since vectors with rational lattice coordinates are dense. -/
+theorem abs_linear_le_directionalWidth_of_lattice (D : Plane →L[ℝ] ℝ) {K : ℝ}
+    (hD : ∀ w : lattice basis, |D w| ≤ P.directionalWidth (clockwiseQuarterTurn w) * K)
+    (v : Plane) : |D v| ≤ P.directionalWidth (clockwiseQuarterTurn v) * K := by
+  let point : ℝ × ℝ → Plane := fun p => p.1 • basis 0 + p.2 • basis 1
+  have hpoint : Continuous point :=
+    (continuous_fst.smul continuous_const).add (continuous_snd.smul continuous_const)
+  have hwidth : Continuous (fun u => P.directionalWidth (clockwiseQuarterTurn u)) :=
+    (P.continuous_support.comp continuous_clockwiseQuarterTurn).const_mul 2
+  have hclosed : IsClosed {p | |D (point p)| ≤ P.directionalWidth (clockwiseQuarterTurn
+      (point p)) * K} :=
+    isClosed_le (D.continuous.comp hpoint).abs ((hwidth.comp hpoint).mul continuous_const)
+  have hrat (q r : ℚ) :
+      |D (point (q, r))| ≤ P.directionalWidth (clockwiseQuarterTurn (point (q, r))) * K := by
+    let w : lattice basis :=
+      ((r.den : ℤ) * q.num) • latticeBasisVector basis 0 +
+        ((q.den : ℤ) * r.num) • latticeBasisVector basis 1
+    let c : ℝ := ((q.den : ℝ) * r.den)⁻¹
+    have hq : (q.den : ℝ) ≠ 0 := by exact_mod_cast q.den_nz
+    have hr : (r.den : ℝ) ≠ 0 := by exact_mod_cast r.den_nz
+    have hqscale : c * (↑r.den * ↑q.num) = (q : ℝ) := by
+      dsimp [c]
+      rw [Rat.cast_def]
+      field_simp
+    have hrscale : c * (↑q.den * ↑r.num) = (r : ℝ) := by
+      dsimp [c]
+      rw [Rat.cast_def]
+      field_simp
+    have heq : point (q, r) = c • (w : Plane) := by
+      simp only [point, w, Submodule.coe_add, Submodule.coe_smul, latticeBasisVector,
+        ← Int.cast_smul_eq_zsmul ℝ, Int.cast_mul, Int.cast_natCast, smul_add, smul_smul,
+        hqscale, hrscale]
+    rw [heq, map_smul, smul_eq_mul, abs_mul, clockwiseQuarterTurn_smul, directionalWidth,
+      P.support_smul]
+    rw [show 2 * (|c| * P.support (clockwiseQuarterTurn (w : Plane))) * K =
+        |c| * (P.directionalWidth (clockwiseQuarterTurn (w : Plane)) * K) by
+          unfold directionalWidth
+          ring]
+    exact mul_le_mul_of_nonneg_left (hD w) (abs_nonneg _)
+  have hall := isClosed_property2 (Rat.denseRange_cast (𝕜 := ℝ))
+    (p := fun a b => |D (point (a, b))| ≤ P.directionalWidth (clockwiseQuarterTurn (point (a, b))) * K)
+    hclosed hrat
+  have hv : point (basis.repr v 0, basis.repr v 1) = v := by
+    simpa only [point, Fin.sum_univ_two, Module.Basis.equivFun_apply] using basis.sum_equivFun v
+  simpa only [hv] using hall (basis.repr v 0) (basis.repr v 1)
 
 end LatticePolygon
 end MinMax.FlatTorus

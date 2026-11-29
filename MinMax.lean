@@ -16,3 +16,4 @@ import MinMax.VolumeSpectrum.ProjectiveObstruction
 import MinMax.VolumeSpectrum.FillingSection
 import MinMax.FlatTorus.AreaPhase
 import MinMax.FlatTorus.FourierFilling
+import MinMax.FlatTorus.FourierVariation
