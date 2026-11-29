@@ -66,6 +66,7 @@ import MinMax.FlatTorus.TorusVectorMeasureMass
 import MinMax.FlatTorus.TorusVectorMeasureCompactness
 import MinMax.FlatTorus.TorusDensityFlatCompactness
 import MinMax.FlatTorus.TorusParityMass
+import MinMax.FlatTorus.TorusParityAreaCocycle
 import MinMax.FlatTorus.TorusReferenceFilling
 import MinMax.FlatTorus.TorusLoopFlatCompactness
 import MinMax.FlatTorus.TorusRankedLoopClosure

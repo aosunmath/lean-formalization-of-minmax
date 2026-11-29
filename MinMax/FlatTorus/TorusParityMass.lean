@@ -1,3 +1,4 @@
+import MinMax.FlatTorus.TorusAreaNormalization
 import MinMax.FlatTorus.TorusDensityMass
 import MinMax.FlatTorus.TorusModTwoTrace
 
@@ -38,39 +39,21 @@ theorem exists_torusAreaDensityParityBoundary_variation_le (u : Lp ℝ 1 (lattic
         vectorMeasureOneFormEval W ω.val) ∧ W.variation ≤ U.variation := by
   let a := |signedLatticeArea basis|
   have ha : 0 < a := abs_pos.mpr (signedLatticeArea_ne_zero basis)
-  have ha' : ENNReal.ofReal a ≠ 0 := ENNReal.ofReal_ne_zero_iff.mpr ha
-  have hI : Integrable (⇑u) (latticeProbability basis) :=
-    (integrable_smul_measure ha' ENNReal.ofReal_ne_top).mp (L1.integrable_coeFn u)
-  let hMem := memLp_one_iff_integrable.mpr hI
-  let v := hMem.toLp u
-  have hv : (⇑v : Torus basis → ℝ) =ᵐ[latticeProbability basis] u := hMem.coeFn_toLp
+  let v := areaProbabilityDensity basis u
   let V : VectorMeasure (Torus basis) Plane := a⁻¹ • U
   have hV : ∀ ω : SmoothTorusOneForm basis, densityBoundaryTrace basis v ω = vectorMeasureOneFormEval V ω.val := by
     intro ω
-    have h := hU ω
-    change (∫ x, u x * exteriorDerivativeCoefficient ω.val x ∂(ENNReal.ofReal a • latticeProbability basis)) =
-      vectorMeasureOneFormEval U ω.val at h
-    rw [integral_smul_measure, ENNReal.toReal_ofReal ha.le, smul_eq_mul] at h
-    change (∫ x, v x * exteriorDerivativeCoefficient ω.val x ∂latticeProbability basis) =
-      vectorMeasureOneFormEval (a⁻¹ • U) ω.val
-    rw [vectorMeasureOneFormEval_smul, ← h, ← mul_assoc, inv_mul_cancel₀ ha.ne', one_mul]
-    exact integral_congr_ae (hv.mono fun x hx => congrArg (fun r => r * exteriorDerivativeCoefficient ω.val x) hx)
+    change _ = vectorMeasureOneFormEval (a⁻¹ • U) ω.val
+    rw [vectorMeasureOneFormEval_smul, ← hU ω, areaDensityBoundary_eq_normalized]
+    change densityBoundaryTrace basis v ω = a⁻¹ * (a * densityBoundaryTrace basis v ω)
+    rw [← mul_assoc, inv_mul_cancel₀ ha.ne', one_mul]
   obtain ⟨W, hWfin, hW, hLe⟩ := exists_torusDensityParityBoundary_variation_le v V hV
   let _ := hWfin
   refine ⟨a • W, inferInstance, ?_, ?_⟩
   · intro ω
-    have hA : (⇑(densityParity u) : Torus basis → ℝ) =ᵐ[latticeProbability basis] densityParityValue ∘ u :=
-      (Measure.ae_ennreal_smul_measure_iff ha').mp (coeFn_densityParity u)
-    have hvP : densityParityValue ∘ (⇑v : Torus basis → ℝ) =ᵐ[latticeProbability basis] densityParityValue ∘ u :=
-      hv.mono fun x hx => congrArg densityParityValue hx
-    have hP : (⇑(densityParity u) : Torus basis → ℝ) =ᵐ[latticeProbability basis] densityParity v :=
-      hA.trans (hvP.symm.trans (coeFn_densityParity v).symm)
-    change (∫ x, densityParity u x * exteriorDerivativeCoefficient ω.val x
-      ∂(ENNReal.ofReal a • latticeProbability basis)) = vectorMeasureOneFormEval (a • W) ω.val
-    rw [integral_smul_measure, ENNReal.toReal_ofReal ha.le, smul_eq_mul,
-      vectorMeasureOneFormEval_smul, ← hW ω]
-    congr 1
-    exact integral_congr_ae (hP.mono fun x hx => congrArg (fun r => r * exteriorDerivativeCoefficient ω.val x) hx)
+    rw [areaDensityBoundary_eq_normalized, areaProbabilityDensity_densityParity, vectorMeasureOneFormEval_smul]
+    change a * densityBoundaryTrace basis (densityParity v) ω = a * vectorMeasureOneFormEval W ω.val
+    rw [hW ω]
   · calc
       (a • W).variation = ‖a‖₊ • W.variation := VectorMeasure.variation_smul
       _ ≤ ‖a‖₊ • V.variation := by

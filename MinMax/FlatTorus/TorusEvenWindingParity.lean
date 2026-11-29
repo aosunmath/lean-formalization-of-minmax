@@ -301,4 +301,35 @@ theorem parityFilling_boundaryMass_le_of_even_label (U W : VectorMeasure (Torus 
   ENNReal.toReal_mono (measure_ne_top U.variation univ)
     (Measure.le_iff'.mp (parityFilling_boundaryVariation_le_of_even_label U W z hz f hU hW) univ)
 
+/-- Each filling of a parity class represented at even winding has a
+finite vector-measure boundary dominated by the representative. -/
+theorem exists_parityFilling_boundary_of_even_label (U : VectorMeasure (Torus basis) Plane)
+    [IsFiniteMeasure U.variation] (z : lattice basis) (hz : U univ = (2 : ℝ) • (z : Plane))
+    (f : IndicatorFilling (latticeArea basis))
+    (hU : HasTorusDensityParity U (IndicatorFilling.project (latticeArea basis) f)) :
+    ∃ W : VectorMeasure (Torus basis) Plane, IsFiniteMeasure W.variation ∧
+      (∀ ω : SmoothTorusOneForm basis, areaDensityBoundary ω.val ω.property f.val =
+        vectorMeasureOneFormEval W ω.val) ∧ W.variation ≤ U.variation := by
+  obtain ⟨u, hu, hσ⟩ := hU
+  obtain ⟨v, hP, hv⟩ := exists_even_shiftedReferenceDensity U z hz u hu 0
+  let R := shiftedReferenceMeasure z 0
+  let _ : IsFiniteMeasure (U - R).variation := isFiniteMeasure_of_le _ VectorMeasure.variation_sub_le
+  obtain ⟨V, hVfin, hV, -⟩ := exists_torusAreaDensityParityBoundary_variation_le v (U - R) hv
+  let _ := hVfin
+  have hW : ∃ W : VectorMeasure (Torus basis) Plane, IsFiniteMeasure W.variation ∧
+      ∀ ω : SmoothTorusOneForm basis, areaDensityBoundary ω.val ω.property f.val =
+        vectorMeasureOneFormEval W ω.val := by
+    rcases (IndicatorFilling.project_eq_iff (latticeArea basis)).mp hσ with he | he
+    · refine ⟨V, hVfin, fun ω => ?_⟩
+      rw [← hV ω, hP]
+      exact congrArg (areaDensityBoundary ω.val ω.property) (congrArg Subtype.val he).symm
+    · have hFin : IsFiniteMeasure (-V).variation := by rw [VectorMeasure.variation_neg]; exact hVfin
+      refine ⟨-V, hFin, fun ω => ?_⟩
+      rw [vectorMeasureOneFormEval_neg, ← hV ω, hP,
+        show densityParity u = (IndicatorFilling.complement (latticeArea basis) f).val from congrArg Subtype.val he,
+        areaDensityBoundary_complement f ω, neg_neg]
+  obtain ⟨W, hWfin, hW⟩ := hW
+  let _ := hWfin
+  exact ⟨W, hWfin, hW, parityFilling_boundaryVariation_le_of_even_label U W z hz f ⟨u, hu, hσ⟩ hW⟩
+
 end MinMax.FlatTorus
