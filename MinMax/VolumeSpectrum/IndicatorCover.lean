@@ -135,6 +135,42 @@ theorem isAddQuotientCoveringMap_project (hμ : μ univ ≠ 0) :
 theorem isCoveringMap_project (hμ : μ univ ≠ 0) : IsCoveringMap (project μ) :=
   (isAddQuotientCoveringMap_project μ hμ).isCoveringMap
 
+theorem t2Space_complementQuotient (hμ : μ univ ≠ 0) : T2Space (ComplementQuotient μ) := by
+  apply (t2Space_iff_of_isOpenQuotientMap (isAddQuotientCoveringMap_project μ hμ).isOpenQuotientMap).mpr
+  have he : {p : IndicatorFilling μ × IndicatorFilling μ | project μ p.1 = project μ p.2} =
+      {p | p.1 = p.2} ∪ {p | p.1 = complement μ p.2} := by
+    ext p
+    exact project_eq_iff μ
+  rw [he]
+  exact (isClosed_eq continuous_fst continuous_snd).union
+    (isClosed_eq continuous_fst ((isometry_complement μ).continuous.comp continuous_snd))
+
+/-- A sequence that approaches the two lifts of a fixed class projects
+to that class in the limit. -/
+theorem tendsto_project_of_dist_tendsto_zero (hμ : μ univ ≠ 0)
+    (f g : ℕ → IndicatorFilling μ) (a : IndicatorFilling μ)
+    (hg : ∀ n, project μ (g n) = project μ a)
+    (hDist : Tendsto (fun n => dist (f n) (g n)) atTop (𝓝 0)) :
+    Tendsto (fun n => project μ (f n)) atTop (𝓝 (project μ a)) := by
+  apply tendsto_def.mpr
+  intro s hs
+  let q := project μ
+  have hq := (isAddQuotientCoveringMap_project μ hμ).continuous
+  have hs' : q ⁻¹' s ∈ 𝓝 a := hq.continuousAt.preimage_mem_nhds hs
+  have hcomp : project μ (complement μ a) = project μ a := (project_eq_iff μ).mpr (Or.inr rfl)
+  have hsComp : s ∈ 𝓝 (project μ (complement μ a)) := by rwa [hcomp]
+  have hs'' : q ⁻¹' s ∈ 𝓝 (complement μ a) := hq.continuousAt.preimage_mem_nhds hsComp
+  obtain ⟨r, hr, hBall⟩ := Metric.mem_nhds_iff.mp hs'
+  obtain ⟨t, ht, hBall'⟩ := Metric.mem_nhds_iff.mp hs''
+  have hSmall : ∀ᶠ n in atTop, dist (f n) (g n) < min r t :=
+    hDist.eventually (gt_mem_nhds (lt_min hr ht))
+  filter_upwards [hSmall] with n hn
+  rcases (project_eq_iff μ).mp (hg n) with he | he
+  · rw [he] at hn
+    exact hBall (Metric.mem_ball.mpr (hn.trans_le (min_le_left r t)))
+  · rw [he] at hn
+    exact hBall' (Metric.mem_ball.mpr (hn.trans_le (min_le_right r t)))
+
 /-- The pullback of the complement cover along a projectivized filling
 family is the antipodal cover of the parameter sphere. -/
 theorem exists_projective_pullback {E : Type*} [NormedAddCommGroup E] [ProperSpace E]

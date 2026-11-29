@@ -69,6 +69,7 @@ import MinMax.FlatTorus.TorusReferenceFilling
 import MinMax.FlatTorus.TorusLoopFlatCompactness
 import MinMax.FlatTorus.TorusRankedLoopClosure
 import MinMax.FlatTorus.TorusSimpleLoopDecomposition
+import MinMax.FlatTorus.TorusDensityRepresentativeClosure
 import MinMax.FlatTorus.RepresentativeRelaxation
 import MinMax.FlatTorus.LocalOrbitGeometry
 import MinMax.FlatTorus.ReflectionOrbitGeometry

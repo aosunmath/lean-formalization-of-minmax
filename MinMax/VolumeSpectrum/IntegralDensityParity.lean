@@ -81,6 +81,27 @@ theorem ae_densityParity_eq_zero_or_one (u : Lp ℝ 1 μ)
   rw [hx, hk, densityParityValue_intCast]
   rcases Int.emod_two_eq_zero_or_one k with he | he <;> simp [he]
 
+/-- An integer density is its binary parity plus twice an integer density. -/
+theorem exists_integralDensity_parity_decomposition (u : Lp ℝ 1 μ)
+    (hu : ∀ᵐ x ∂μ, ∃ k : ℤ, u x = k) :
+    ∃ v : Lp ℝ 1 μ, (∀ᵐ x ∂μ, ∃ k : ℤ, v x = k) ∧
+      u = densityParity u + (2 : ℝ) • v := by
+  let w := u - densityParity u
+  let v := (1 / 2 : ℝ) • w
+  refine ⟨v, ?_, ?_⟩
+  · filter_upwards [hu, coeFn_densityParity u, Lp.coeFn_sub u (densityParity u), Lp.coeFn_smul (1 / 2 : ℝ) w]
+      with x ⟨k, hk⟩ hp hw hv
+    refine ⟨k / 2, ?_⟩
+    rw [hv, Pi.smul_apply, smul_eq_mul, show w x = u x - densityParity u x from hw,
+      hk, hp, hk, densityParityValue_intCast]
+    have he : (k : ℝ) - ((k % 2 : ℤ) : ℝ) = 2 * ((k / 2 : ℤ) : ℝ) := by
+      exact_mod_cast (show k - k % 2 = 2 * (k / 2) by omega)
+    rw [he]
+    ring
+  · change u = densityParity u + (2 : ℝ) • ((1 / 2 : ℝ) • (u - densityParity u))
+    rw [smul_smul, show (2 : ℝ) * (1 / 2) = 1 by norm_num, one_smul]
+    abel
+
 /-- Subtracting twice an integral density preserves parity and integrality. -/
 theorem densityParity_sub_two_smul (u v : Lp ℝ 1 μ)
     (hu : ∀ᵐ x ∂μ, ∃ k : ℤ, u x = k) (hv : ∀ᵐ x ∂μ, ∃ k : ℤ, v x = k) :
