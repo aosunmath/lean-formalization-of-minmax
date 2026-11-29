@@ -47,6 +47,7 @@ import MinMax.FlatTorus.PlanarBoundaryKernel
 import MinMax.FlatTorus.PlanarLocalDensity
 import MinMax.FlatTorus.PlanarJordanDensity
 import MinMax.FlatTorus.PlanarAffineBoundary
+import MinMax.FlatTorus.PlanarRelativeBoundaryLift
 import MinMax.FlatTorus.PlanarJordanCrossing
 import MinMax.FlatTorus.PlanarJordanFilling
 import MinMax.FlatTorus.AffineCanonicalFilling
@@ -66,6 +67,7 @@ import MinMax.FlatTorus.QuotientFilling
 import MinMax.FlatTorus.QuotientFillingLift
 import MinMax.FlatTorus.QuotientFillingDescent
 import MinMax.FlatTorus.AffineInvariantBoundary
+import MinMax.FlatTorus.AffineMirrorTest
 import MinMax.FlatTorus.AffineBoundarySingularSets
 import MinMax.FlatTorus.QuotientBoundaryMeasure
 import MinMax.FlatTorus.QuotientBoundaryConcentration
