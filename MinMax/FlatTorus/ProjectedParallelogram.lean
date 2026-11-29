@@ -20,7 +20,8 @@ variable {basis : LatticeBasis}
 
 private noncomputable abbrev unitIntervalVolume : Measure ℝ := volume.restrict (Ioc 0 1)
 
-private theorem integrable_unitSquare_of_continuous {f : ℝ × ℝ → ℝ} (hf : Continuous f) :
+/-- A continuous scalar function is integrable over the unit square. -/
+theorem integrable_unitSquare_of_continuous {f : ℝ × ℝ → ℝ} (hf : Continuous f) :
     Integrable f (unitIntervalVolume.prod unitIntervalVolume) := by
   rw [unitIntervalVolume, Measure.prod_restrict]
   exact (hf.continuousOn.integrableOn_compact
