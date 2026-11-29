@@ -1,0 +1,163 @@
+import MinMax.FlatTorus.FourierCurrent
+import MinMax.FlatTorus.Winding
+import Mathlib.Analysis.Calculus.Rademacher
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
+import Mathlib.MeasureTheory.SpecificCodomains.WithLp
+import Mathlib.MeasureTheory.VectorMeasure.Variation.Basic
+import Mathlib.MeasureTheory.VectorMeasure.WithDensity
+
+/-!
+# The current of a Lipschitz torus loop
+
+Integrating the covering-plane velocity represents the loop as a vector
+measure. Evaluation on constant one-forms gives its lattice winding.
+-/
+
+namespace MinMax.FlatTorus
+
+open MeasureTheory Set Topology unitInterval
+open scoped ENNReal NNReal
+
+private noncomputable abbrev loopParameterMeasure : Measure ℝ := volume.restrict (Ioc 0 1)
+
+private noncomputable def pathExtension (F : C(I, Plane)) (t : ℝ) : Plane := F (projIcc 0 1 zero_le_one t)
+
+private theorem lipschitzWith_pathExtension {F : C(I, Plane)} {K : ℝ≥0} (hF : LipschitzWith K F) :
+    LipschitzWith K (pathExtension F) := by
+  change LipschitzWith K ((F : I → Plane) ∘ projIcc 0 1 zero_le_one)
+  simpa only [mul_one] using hF.comp (LipschitzWith.projIcc (by norm_num : (0 : ℝ) ≤ 1))
+
+/-- The velocity of the real extension of a path in the covering plane,
+given by the two scalar derivatives in the orthonormal coordinates. -/
+noncomputable def planePathVelocity (F : C(I, Plane)) (t : ℝ) : Plane :=
+  WithLp.toLp 2 fun i => deriv (fun s => pathExtension F s i) t
+
+private theorem absolutelyContinuous_pathExtension_coord {F : C(I, Plane)} {K : ℝ≥0}
+    (hF : LipschitzWith K F) (i : Fin 2) :
+    AbsolutelyContinuousOnInterval (fun t => pathExtension F t i) 0 1 := by
+  let p : Plane →L[ℝ] ℝ := PiLp.proj 2 (fun _ : Fin 2 => ℝ) i
+  exact (p.lipschitzWith.comp (lipschitzWith_pathExtension hF)).lipschitzOnWith.absolutelyContinuousOnInterval
+
+private theorem integrable_planePathVelocity {F : C(I, Plane)} {K : ℝ≥0} (hF : LipschitzWith K F) :
+    Integrable (planePathVelocity F) loopParameterMeasure := by
+  apply Integrable.of_eval_piLp
+  intro i
+  change IntegrableOn (deriv (fun t => pathExtension F t i)) (Ioc (0 : ℝ) 1)
+  exact (absolutelyContinuous_pathExtension_coord hF i).intervalIntegrable_deriv.1
+
+private theorem ae_hasDerivAt_planePathVelocity {F : C(I, Plane)} {K : ℝ≥0} (hF : LipschitzWith K F) :
+    ∀ᵐ t ∂(volume : Measure ℝ), HasDerivAt (pathExtension F) (planePathVelocity F t) t := by
+  filter_upwards [(lipschitzWith_pathExtension hF).ae_differentiableAt (μ := volume)] with t ht
+  have hv : deriv (pathExtension F) t = planePathVelocity F t := by
+    ext i
+    let p : Plane →L[ℝ] ℝ := PiLp.proj 2 (fun _ : Fin 2 => ℝ) i
+    change p (deriv (pathExtension F) t) = deriv (fun s => p (pathExtension F s)) t
+    exact ((p.hasFDerivAt.comp_hasDerivAt t ht.hasDerivAt).deriv).symm
+  rw [← hv]
+  exact ht.hasDerivAt
+
+private theorem integral_planePathVelocity {F : C(I, Plane)} {K : ℝ≥0} (hF : LipschitzWith K F) :
+    ∫ t, planePathVelocity F t ∂loopParameterMeasure = F 1 - F 0 := by
+  ext i
+  rw [eval_integral_piLp (fun j => (integrable_planePathVelocity hF).eval_piLp j)]
+  change (∫ t in Ioc (0 : ℝ) 1, deriv (fun s => pathExtension F s i) t) = (F 1) i - (F 0) i
+  rw [← intervalIntegral.integral_of_le zero_le_one,
+    (absolutelyContinuous_pathExtension_coord hF i).integral_deriv_eq_sub]
+  have he₁ : projIcc (0 : ℝ) 1 zero_le_one 1 = (1 : I) := by apply Subtype.ext; simp [projIcc]
+  have he₀ : projIcc (0 : ℝ) 1 zero_le_one 0 = (0 : I) := by apply Subtype.ext; simp [projIcc]
+  simp only [pathExtension, he₁, he₀]
+
+variable {basis : LatticeBasis}
+
+/-- The oriented vector measure obtained by integrating the velocity of a plane path. -/
+noncomputable def planePathVectorMeasure (F : C(I, Plane)) : VectorMeasure Plane Plane :=
+  (loopParameterMeasure.withDensityᵥ (planePathVelocity F)).map (pathExtension F)
+
+/-- The oriented vector measure of a based loop in the flat trivialization. -/
+noncomputable def torusLoopVectorMeasure (x : Plane) (γ : Path (x : Torus basis) (x : Torus basis)) :
+    VectorMeasure (Torus basis) Plane :=
+  (loopParameterMeasure.withDensityᵥ (planePathVelocity (liftTorusLoop basis x γ))).map γ.extend
+
+/-- Integrating the loop velocity yields exactly its lifted lattice winding. -/
+theorem torusLoopVectorMeasure_univ (x : Plane) (γ : Path (x : Torus basis) (x : Torus basis))
+    {K : ℝ≥0} (hγ : LipschitzWith K γ) :
+    torusLoopVectorMeasure x γ univ = (torusLoopWinding basis x γ : Plane) := by
+  have hF := lipschitzWith_liftTorusLoop basis x γ hγ
+  rw [torusLoopVectorMeasure, VectorMeasure.map_apply _ γ.extend.continuous.measurable MeasurableSet.univ,
+    preimage_univ, withDensityᵥ_apply (integrable_planePathVelocity hF) MeasurableSet.univ,
+    Measure.restrict_univ, integral_planePathVelocity hF, liftTorusLoop_zero]
+  rfl
+
+/-- The mass of the loop current bounds the norm of its lattice winding. -/
+theorem torusLoopWinding_enorm_le_variation (x : Plane) (γ : Path (x : Torus basis) (x : Torus basis))
+    {K : ℝ≥0} (hγ : LipschitzWith K γ) :
+    ‖(torusLoopWinding basis x γ : Plane)‖ₑ ≤ (torusLoopVectorMeasure x γ).variation univ := by
+  rw [← torusLoopVectorMeasure_univ x γ hγ]
+  exact (torusLoopVectorMeasure x γ).enorm_measure_le_variation univ
+
+/-- A Lipschitz torus loop evaluates to zero on exact one-forms. -/
+theorem integral_planePathVelocity_exact_torusLoop_eq_zero (x : Plane)
+    (γ : Path (x : Torus basis) (x : Torus basis)) {K : ℝ≥0} (hγ : LipschitzWith K γ)
+    (ψ : C(Torus basis, ℝ)) (hψ : ψ ∈ differentiableTestAlgebra basis) :
+    ∫ t in Ioc (0 : ℝ) 1, testDerivative ψ (γ.extend t) (planePathVelocity (liftTorusLoop basis x γ) t) = 0 := by
+  let F := liftTorusLoop basis x γ
+  have hF : LipschitzWith K F := lipschitzWith_liftTorusLoop basis x γ hγ
+  let d : C(Torus basis, Plane →L[ℝ] ℝ) := ⟨testDerivative ψ, continuous_testDerivative hψ⟩
+  have hψ' : ContDiff ℝ 1 (fun u : Plane => ψ (u : Torus basis)) := hψ
+  have hLip : LipschitzWith ‖d‖₊ (fun u : Plane => ψ (u : Torus basis)) := by
+    apply lipschitzWith_of_nnnorm_fderiv_le (hψ'.differentiable one_ne_zero)
+    intro u
+    rw [← testDerivative_coe ψ u, ← NNReal.coe_le_coe]
+    exact d.norm_coe_le_norm (u : Torus basis)
+  let H (t : ℝ) := ψ ((pathExtension F t : Plane) : Torus basis)
+  have hAC : AbsolutelyContinuousOnInterval H 0 1 :=
+    (hLip.comp (lipschitzWith_pathExtension hF)).lipschitzOnWith.absolutelyContinuousOnInterval
+  have hproj (t : ℝ) : (pathExtension F t : Torus basis) = γ.extend t :=
+    congrFun (liftTorusLoop_lifts basis x γ) (projIcc 0 1 zero_le_one t)
+  have hEq : (fun t => testDerivative ψ (γ.extend t) (planePathVelocity F t))
+      =ᵐ[loopParameterMeasure] deriv H := by
+    filter_upwards [ae_restrict_of_ae (ae_hasDerivAt_planePathVelocity hF)] with t ht
+    rw [← hproj t]
+    exact ((hasFDerivAt_testDerivative hψ (pathExtension F t)).comp_hasDerivAt t ht).deriv.symm
+  rw [integral_congr_ae hEq, ← intervalIntegral.integral_of_le zero_le_one, hAC.integral_deriv_eq_sub]
+  change ψ (pathExtension F 1 : Torus basis) - ψ (pathExtension F 0 : Torus basis) = 0
+  rw [hproj, hproj, γ.extend_one, γ.extend_zero, sub_self]
+
+/-- Pushing a torus loop measure forward by a measurable lift that agrees
+with the path lift gives the vector measure of the lifted plane path. -/
+theorem map_torusLoopVectorMeasure_eq_planePathVectorMeasure (x : Plane)
+    (γ : Path (x : Torus basis) (x : Torus basis)) {L : Torus basis → Plane} (hL : Measurable L)
+    (hCoherent : L ∘ γ = liftTorusLoop basis x γ) :
+    (torusLoopVectorMeasure x γ).map L = planePathVectorMeasure (liftTorusLoop basis x γ) := by
+  let F := liftTorusLoop basis x γ
+  have hF : Continuous (pathExtension F) := F.continuous.comp continuous_projIcc
+  apply VectorMeasure.ext
+  intro s hs
+  rw [VectorMeasure.map_apply _ hL hs, torusLoopVectorMeasure,
+    VectorMeasure.map_apply _ γ.extend.continuous.measurable (hL hs), planePathVectorMeasure,
+    VectorMeasure.map_apply _ hF.measurable hs]
+  congr 1
+  ext t
+  change L (γ (projIcc 0 1 zero_le_one t)) ∈ s ↔ F (projIcc 0 1 zero_le_one t) ∈ s
+  have he : L (γ (projIcc 0 1 zero_le_one t)) = F (projIcc 0 1 zero_le_one t) :=
+    congrFun hCoherent (projIcc 0 1 zero_le_one t)
+  rw [he]
+
+/-- Cancellation of torus loop vector measures is preserved by a single
+measurable lift agreeing with the lift on each loop. -/
+theorem hasSum_planePathVectorMeasure_eq_zero_of_coherent_torus_cancellation {J : Type*}
+    (x : J → Plane) (γ : ∀ j, Path (x j : Torus basis) (x j : Torus basis))
+    {L : Torus basis → Plane} (hL : Measurable L)
+    (hCoherent : ∀ j, L ∘ γ j = liftTorusLoop basis (x j) (γ j))
+    (hzero : ∀ s : Set (Torus basis), MeasurableSet s → HasSum (fun j => torusLoopVectorMeasure (x j) (γ j) s) 0)
+    (s : Set Plane) (hs : MeasurableSet s) :
+    HasSum (fun j => planePathVectorMeasure (liftTorusLoop basis (x j) (γ j)) s) 0 := by
+  have he : (fun j => planePathVectorMeasure (liftTorusLoop basis (x j) (γ j)) s) =
+      fun j => torusLoopVectorMeasure (x j) (γ j) (L ⁻¹' s) := by
+    funext j
+    rw [← map_torusLoopVectorMeasure_eq_planePathVectorMeasure _ _ hL (hCoherent j),
+      VectorMeasure.map_apply _ hL hs]
+  rw [he]
+  exact hzero _ (hL hs)
+
+end MinMax.FlatTorus

@@ -294,7 +294,8 @@ theorem conjugate_rotation_of_det_neg (S R : Plane ≃ₗᵢ[ℝ] Plane)
   rw [o.rotation_symm]
   exact (he x).symm
 
-private noncomputable def determinantHom : (Plane ≃ₗᵢ[ℝ] Plane) →* ℝ where
+/-- The determinant of a planar linear isometry as a multiplicative map. -/
+noncomputable def determinantHom : (Plane ≃ₗᵢ[ℝ] Plane) →* ℝ where
   toFun L := LinearMap.det L.toLinearMap
   map_one' := by simp [LinearIsometryEquiv.one_def]
   map_mul' F G := show LinearMap.det (F.toLinearMap * G.toLinearMap) = _ from map_mul _ _ _

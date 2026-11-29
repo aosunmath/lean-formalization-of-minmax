@@ -78,7 +78,9 @@ theorem invariantToContinuousFourier_injective : Function.Injective P.invariantT
   apply P.invariantToRealFourier_injective
   exact P.polygon.toContinuousReal_injective (congrArg Subtype.val heq)
 
-private theorem invariantToContinuousFourier_smul (g : G) (x : Torus basis)
+/-- The continuous torus representative of an invariant real Fourier
+polynomial is invariant under the torus action. -/
+theorem invariantToContinuousFourier_smul (g : G) (x : Torus basis)
     (f : P.realInvariantFourierSpace) :
     (P.invariantToContinuousFourier f).val (g • x) = (P.invariantToContinuousFourier f).val x := by
   change (f.val.val.val (g • x)).re = (f.val.val.val x).re

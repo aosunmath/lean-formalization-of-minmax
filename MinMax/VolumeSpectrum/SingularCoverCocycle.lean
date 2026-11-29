@@ -76,7 +76,10 @@ noncomputable def simplexEdge {n : ℕ} (i j : Fin (n + 1)) : C(Simplex 1, Simpl
 noncomputable def simplexFace {n : ℕ} (i : Fin (n + 2)) : C(Simplex n, Simplex (n + 1)) :=
   simplexMap i.succAbove
 
-private theorem simplexFace_comp_edge {n : ℕ} (i : Fin (n + 2)) (a b : Fin (n + 1)) :
+@[simp] theorem simplexFace_single {n : ℕ} (i : Fin (n + 2)) (j : Fin (n + 1)) :
+    simplexFace i (.single j) = .single (i.succAbove j) := by simp [simplexFace, simplexMap]
+
+theorem simplexFace_comp_edge {n : ℕ} (i : Fin (n + 2)) (a b : Fin (n + 1)) :
     (simplexFace i).comp (simplexEdge a b) =
       simplexEdge (i.succAbove a) (i.succAbove b) := by
   rw [simplexFace, simplexEdge, simplexEdge, simplexMap_comp]
@@ -84,7 +87,7 @@ private theorem simplexFace_comp_edge {n : ℕ} (i : Fin (n + 2)) (a b : Fin (n 
   funext j
   refine Fin.cases ?_ (fun _ => ?_) j <;> rfl
 
-private theorem simplexFace_succ_comp_zero {n : ℕ} (i : Fin (n + 2)) :
+theorem simplexFace_succ_comp_zero {n : ℕ} (i : Fin (n + 2)) :
     (simplexFace i.succ).comp (simplexFace (0 : Fin (n + 2))) =
       (simplexFace (0 : Fin (n + 3))).comp (simplexFace i) := by
   simp only [simplexFace, simplexMap_comp]

@@ -15,7 +15,7 @@ close lifts.
 namespace MinMax.FlatTorus
 
 open Set Topology unitInterval
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 variable (basis : LatticeBasis)
 
@@ -151,6 +151,32 @@ theorem eVariationOn_projectedPath_eq (F : C(I, Plane)) :
       _ = eVariationOn q (Icc (u 0) (u n)) := eVariationOn.sum' q hu
       _ ≤ _ := eVariationOn.mono q (subset_univ _)
 
+/-- A continuous lift has the same Lipschitz bound as its projection. -/
+theorem lipschitzWith_of_projectedPath (F : C(I, Plane)) {K : ℝ≥0}
+    (hF : LipschitzWith K (fun t : I => (F t : Torus basis))) : LipschitzWith K F := by
+  suffices h : ∀ s t : I, s ≤ t → edist (F s) (F t) ≤ K * edist s t by
+    intro s t
+    rcases le_total s t with hst | hts
+    · exact h s t hst
+    · rw [edist_comm (F s), edist_comm s]
+      exact h t s hts
+  intro s t hst
+  have hvar : eVariationOn (id : I → I) (Icc s t) = edist s t := by
+    calc
+      _ = eVariationOn ((id : ℝ → ℝ) ∘ (Subtype.val : I → ℝ)) (Icc s t) := rfl
+      _ = _ := by
+        have hm : MonotoneOn (Subtype.val : I → ℝ) (Icc s t) := fun _ _ _ _ h => h
+        have hst' : (s : ℝ) ≤ (t : ℝ) := hst
+        rw [eVariationOn.comp_eq_of_monotoneOn _ _ hm, image_subtype_val_Icc,
+          eVariationOn_id_Icc, edist_dist, Subtype.dist_eq, dist_comm, Real.dist_eq,
+          abs_of_nonneg (sub_nonneg.mpr hst')]
+  calc
+    _ ≤ eVariationOn (fun u : I => (F u : Torus basis)) (Icc s t) :=
+      edist_le_eVariationOn_projectedPath_Icc basis F hst
+    _ ≤ K * eVariationOn (id : I → I) (Icc s t) :=
+      hF.lipschitzOnWith.comp_eVariationOn_le (g := id) (fun _ _ => mem_univ _)
+    _ = _ := by rw [hvar]
+
 /-- The lift of a based torus loop starting at a specified lift of its
 base point. -/
 noncomputable def liftTorusLoop (x : Plane) (γ : Path (x : Torus basis) (x : Torus basis)) :
@@ -169,6 +195,10 @@ theorem liftTorusLoop_lifts (x : Plane) (γ : Path (x : Torus basis) (x : Torus 
 theorem eVariationOn_liftTorusLoop (x : Plane) (γ : Path (x : Torus basis) (x : Torus basis)) :
     eVariationOn (liftTorusLoop basis x γ) univ = eVariationOn γ univ := by
   rw [← eVariationOn_projectedPath_eq basis, liftTorusLoop_lifts]
+
+theorem lipschitzWith_liftTorusLoop (x : Plane) (γ : Path (x : Torus basis) (x : Torus basis))
+    {K : ℝ≥0} (hγ : LipschitzWith K γ) : LipschitzWith K (liftTorusLoop basis x γ) :=
+  lipschitzWith_of_projectedPath basis (liftTorusLoop basis x γ) (by rwa [liftTorusLoop_lifts])
 
 /-- A loop's lifted displacement is a lattice vector. -/
 noncomputable def torusLoopWinding (x : Plane) (γ : Path (x : Torus basis) (x : Torus basis)) :
