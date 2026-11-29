@@ -35,6 +35,23 @@ theorem MeasuredArcInessential.congr_ae {H S : Set (Torus basis)} (hH : Measured
   rw [Measure.restrict_congr_set hEq] at hBound
   exact hH U hU hBound hClosed
 
+/-- A component of a mass-additive family has a length-null image
+outside any measurable carrier of the represented variation. -/
+theorem SupportedLoopFamily.loopRange_sdiff_length_eq_zero
+    {H S : Set (Torus basis)} {D : SupportedLoopFamily H} {U : VectorMeasure (Torus basis) Plane}
+    (hD : D.Represents U) (hMass : D.totalLength = U.variation.real univ)
+    (hS : MeasurableSet S) (hAC : U.variation ≪ (μH[1] : Measure (Torus basis)).restrict S)
+    (j : D.Index) : (μH[1] : Measure (Torus basis)) (range (D.loop j) \ S) = 0 := by
+  let μ := (μH[1] : Measure (Torus basis))
+  have hVar : (D.loopMeasure j).variation = μ.restrict (range (D.loop j)) :=
+    variation_torusPathVectorMeasure_eq_hausdorffMeasure _ _ _ (D.lipschitz j) (D.simple j)
+  have hLe : (D.loopMeasure j).variation ≤ U.variation := by
+    rw [D.variation_eq_sum_of_mass_additive hD hMass]
+    exact Measure.le_sum (fun k => (D.loopMeasure k).variation) j
+  have hZero : (μ.restrict S) Sᶜ = 0 := by simp [Measure.restrict_apply hS.compl]
+  have hz := (hLe.absolutelyContinuous.trans hAC) hZero
+  rwa [hVar, Measure.restrict_apply hS.compl, inter_comm] at hz
+
 /-- Countably many mass-additive families carried in measure by a finite
 inessential carrier can all be represented on one measurable enlargement
 of that carrier of the same length. -/
@@ -53,15 +70,8 @@ theorem exists_common_inessentialCarrier_of_mass_additive_families
   let C (j : J) := range ((D j.1).loop j.2)
   have hC (j : J) : MeasurableSet (C j) := (isCompact_range ((D j.1).loop j.2).continuous).isClosed.measurableSet
   let μ := (μH[1] : Measure (Torus basis))
-  have hNull (j : J) : μ (C j \ S) = 0 := by
-    have hVar : ((D j.1).loopMeasure j.2).variation = μ.restrict (C j) :=
-      variation_torusPathVectorMeasure_eq_hausdorffMeasure _ _ _ ((D j.1).lipschitz j.2) ((D j.1).simple j.2)
-    have hLe : ((D j.1).loopMeasure j.2).variation ≤ (U j.1).variation := by
-      rw [(D j.1).variation_eq_sum_of_mass_additive (hD j.1) (hMass j.1)]
-      exact Measure.le_sum (fun k => ((D j.1).loopMeasure k).variation) j.2
-    have hZero : (μ.restrict S) Sᶜ = 0 := by simp [Measure.restrict_apply hS.compl]
-    have hz := (hLe.absolutelyContinuous.trans (hAC j.1)) hZero
-    rwa [hVar, Measure.restrict_apply hS.compl, inter_comm] at hz
+  have hNull (j : J) : μ (C j \ S) = 0 :=
+    (D j.1).loopRange_sdiff_length_eq_zero (hD j.1) (hMass j.1) hS (hAC j.1) j.2
   let S' := S ∪ ⋃ j, C j
   have hSub : S ⊆ S' := subset_union_left
   have hEq : S' =ᵐ[μ] S := by
