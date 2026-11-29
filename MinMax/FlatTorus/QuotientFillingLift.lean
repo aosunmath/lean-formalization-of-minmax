@@ -82,11 +82,18 @@ theorem continuous_liftTorusOrbitFilling :
   intro f g
   simpa only [NNReal.coe_natCast] using (dist_liftTorusOrbitFilling f g).le
 
-theorem liftTorusOrbitFilling_injective : Injective (liftTorusOrbitFilling (G := G) (basis := basis)) := by
-  intro f g h
-  have hd := dist_liftTorusOrbitFilling f g
-  rw [h, dist_self] at hd
-  exact dist_eq_zero.mp ((mul_eq_zero.mp hd.symm).resolve_left (Nat.cast_ne_zero.mpr (Nat.card_ne_zero.mpr ⟨inferInstance, inferInstance⟩)))
+theorem isEmbedding_liftTorusOrbitFilling :
+    IsEmbedding (liftTorusOrbitFilling (G := G) (basis := basis)) := by
+  have h : AntilipschitzWith 1 (liftTorusOrbitFilling (G := G) (basis := basis)) := by
+    apply AntilipschitzWith.of_le_mul_dist
+    intro f g
+    rw [NNReal.coe_one, one_mul, dist_liftTorusOrbitFilling]
+    have hDegree : (1 : ℝ) ≤ Nat.card G := by exact_mod_cast Nat.card_pos (α := G)
+    exact le_mul_of_one_le_left dist_nonneg hDegree
+  exact h.isEmbedding continuous_liftTorusOrbitFilling
+
+theorem liftTorusOrbitFilling_injective : Injective (liftTorusOrbitFilling (G := G) (basis := basis)) :=
+  isEmbedding_liftTorusOrbitFilling.injective
 
 private theorem indicator_complement_ae {Y : Type*} [MeasurableSpace Y] {μ : Measure Y}
     [IsFiniteMeasure μ] (f : IndicatorFilling μ) : (IndicatorFilling.complement μ f).val =ᵐ[μ] fun x => 1 - f.val x := by
@@ -177,15 +184,8 @@ noncomputable def liftTorusOrbitFillingCoverHomeomorph :
     obtain ⟨f, hf, _⟩ := existsUnique_liftTorusOrbitFilling_of_project_eq p.val.1 p.val.2 p.property
     exact ⟨f, Subtype.ext (Prod.ext hf.1 hf.2)⟩
   let e := Equiv.ofBijective F ⟨hFinj, hFsurj⟩
-  have hAnti : AntilipschitzWith 1 (liftTorusOrbitFilling (G := G) (basis := basis)) := by
-    apply AntilipschitzWith.of_le_mul_dist
-    intro f g
-    rw [NNReal.coe_one, one_mul, dist_liftTorusOrbitFilling]
-    have hDegree : (1 : ℝ) ≤ Nat.card G := by exact_mod_cast Nat.card_pos (α := G)
-    exact le_mul_of_one_le_left dist_nonneg hDegree
-  have hEmbedding := hAnti.isEmbedding continuous_liftTorusOrbitFilling
   refine ⟨e, (continuous_quotient_mk'.prodMk continuous_liftTorusOrbitFilling).subtype_mk _, ?_⟩
-  apply hEmbedding.isInducing.continuous_iff.mpr
+  apply isEmbedding_liftTorusOrbitFilling.isInducing.continuous_iff.mpr
   change Continuous (liftTorusOrbitFilling ∘ (e.symm : target → IndicatorFilling ν))
   have he : liftTorusOrbitFilling ∘ e.symm = fun p : target => p.val.2 :=
     funext fun p => congrArg (fun z : target => z.val.2) (e.apply_symm_apply p)

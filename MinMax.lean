@@ -64,12 +64,16 @@ import MinMax.FlatTorus.FourierNoConcentration
 import MinMax.FlatTorus.FourierPerimeterSupport
 import MinMax.FlatTorus.QuotientFilling
 import MinMax.FlatTorus.QuotientFillingLift
+import MinMax.FlatTorus.QuotientFillingDescent
 import MinMax.FlatTorus.AffineInvariantBoundary
 import MinMax.FlatTorus.AffineBoundarySingularSets
 import MinMax.FlatTorus.QuotientBoundaryMeasure
 import MinMax.FlatTorus.QuotientBoundaryConcentration
 import MinMax.FlatTorus.QuotientDensityLiftObstruction
 import MinMax.FlatTorus.TorusDensityMassDistance
+import MinMax.FlatTorus.TorusDensityMassTopology
+import MinMax.FlatTorus.TorusDensityPerimeter
+import MinMax.FlatTorus.TorusIndicatorPerimeter
 import MinMax.FlatTorus.QuotientPerimeterBounds
 import MinMax.FlatTorus.MirrorPerimeter
 import MinMax.FlatTorus.FourierPolynomial
@@ -157,6 +161,7 @@ import MinMax.FlatTorus.TwistedCylinder
 import MinMax.FlatTorus.CenteredReflectionQuotient
 import MinMax.FlatTorus.RectangularDoubleReflectionQuotient
 import MinMax.FlatTorus.RectangularReflectionGlideQuotient
+import MinMax.FlatTorus.ReflectionGlideDisk
 import MinMax.FlatTorus.DoubleSquareSphere
 import MinMax.FlatTorus.SquareRotationLattice
 import MinMax.FlatTorus.SphereRotationQuotient
