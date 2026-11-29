@@ -17,15 +17,16 @@ open Filter MeasureTheory Set unitInterval
 open scoped ENNReal NNReal
 
 set_option maxHeartbeats 650000 in
-/-- When a mass-summable series of signed measures cancels on every
-measurable set, its integrals against a common bounded test cancel. -/
-theorem hasSum_integral_signedMeasure_eq_zero {J X : Type*} [Countable J] [MeasurableSpace X]
-    (m : J → SignedMeasure X) (hMass : Summable fun j => (m j).variation.real univ)
-    (hZero : ∀ s : Set X, MeasurableSet s → HasSum (fun j => m j s) 0)
+/-- A mass-summable sum of signed measures commutes with evaluation on
+a bounded measurable test. -/
+theorem hasSum_integral_signedMeasure {J X : Type*} [Countable J] [MeasurableSpace X]
+    (m : J → SignedMeasure X) (M : SignedMeasure X)
+    (hMass : Summable fun j => (m j).variation.real univ)
+    (hSum : ∀ s : Set X, MeasurableSet s → HasSum (fun j => m j s) (M s))
     {ψ : X → ℝ} (hψ : Measurable ψ) {A : ℝ} (hA : ∀ x, ‖ψ x‖ ≤ A) :
-    HasSum (fun j => ∫ᵛ x, ψ x ∂<•m j) 0 := by
-  let ν := Measure.sum fun j => (m j).variation
-  have hνfin : ν univ < ∞ := by
+    HasSum (fun j => ∫ᵛ x, ψ x ∂<•m j) (∫ᵛ x, ψ x ∂<•M) := by
+  let ν₀ := Measure.sum fun j => (m j).variation
+  have hν₀fin : ν₀ univ < ∞ := by
     have he (j : J) : ENNReal.ofReal ((m j).variation.real univ) = (m j).variation univ := by
       rw [← SignedMeasure.totalVariation_eq_variation]
       exact ENNReal.ofReal_toReal (measure_ne_top _ _)
@@ -34,26 +35,37 @@ theorem hasSum_integral_signedMeasure_eq_zero {J X : Type*} [Countable J] [Measu
     rw [← ENNReal.ofReal_tsum_of_nonneg (f := fun j => (m j).variation.real univ)
       (fun _ => ENNReal.toReal_nonneg) hMass]
     exact ENNReal.ofReal_lt_top
-  let : IsFiniteMeasure ν := ⟨hνfin⟩
-  let g (j : J) := (m j).rnDeriv ν
-  have hg (j : J) : Integrable (g j) ν := SignedMeasure.integrable_rnDeriv (m j) ν
-  have hν (j : J) : ν.withDensityᵥ (g j) = m j := by
+  let : IsFiniteMeasure ν₀ := ⟨hν₀fin⟩
+  let : IsFiniteMeasure M.variation := by
+    rw [← SignedMeasure.totalVariation_eq_variation]
+    infer_instance
+  let ν := M.variation + ν₀
+  let : IsFiniteMeasure ν := inferInstanceAs (IsFiniteMeasure (M.variation + ν₀))
+  let g (N : SignedMeasure X) := N.rnDeriv ν
+  have hg (N : SignedMeasure X) : Integrable (g N) ν := SignedMeasure.integrable_rnDeriv N ν
+  have hν {N : SignedMeasure X} (hN : N.variation ≤ ν) : ν.withDensityᵥ (g N) = N := by
     apply SignedMeasure.withDensityᵥ_rnDeriv_eq
     rw [SignedMeasure.absolutelyContinuous_ennreal_iff, SignedMeasure.totalVariation_eq_variation]
     rw [show ν.toENNRealVectorMeasure.ennrealToMeasure = ν from VectorMeasure.equivMeasure.right_inv ν]
-    exact (Measure.le_sum _ j).absolutelyContinuous
-  let u (j : J) : Lp ℝ 1 ν := (memLp_one_iff_integrable.mpr (hg j)).toLp (g j)
-  have hu (j : J) : (⇑(u j) : X → ℝ) =ᵐ[ν] g j := MemLp.coeFn_toLp _
+    exact hN.absolutelyContinuous
+  have hνm (j : J) : ν.withDensityᵥ (g (m j)) = m j :=
+    hν (Measure.le_add_left (Measure.le_sum (fun k => (m k).variation) j))
+  have hνM : ν.withDensityᵥ (g M) = M := hν (Measure.le_add_right le_rfl)
+  let u (j : J) : Lp ℝ 1 ν := (memLp_one_iff_integrable.mpr (hg (m j))).toLp (g (m j))
+  have hu (j : J) : (⇑(u j) : X → ℝ) =ᵐ[ν] g (m j) := MemLp.coeFn_toLp _
   have hm (j : J) : ‖u j‖ = (m j).variation.real univ := by
-    rw [L1.norm_eq_integral_norm, integral_congr_ae ((hu j).mono fun _ hx => congrArg norm hx),
-      ← hν j, Measure.variation_withDensityᵥ (hg j), Measure.real_def, withDensity_apply _ MeasurableSet.univ,
-      Measure.restrict_univ, ← ofReal_integral_norm_eq_lintegral_enorm (hg j),
-      ENNReal.toReal_ofReal (integral_nonneg fun _ => norm_nonneg _)]
+    rw [L1.norm_eq_integral_norm, integral_congr_ae ((hu j).mono fun _ hx => congrArg norm hx)]
+    calc
+      _ = (ν.withDensityᵥ (g (m j))).variation.real univ := by
+        rw [Measure.variation_withDensityᵥ (hg (m j)), Measure.real_def,
+          withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
+          ← ofReal_integral_norm_eq_lintegral_enorm (hg (m j)),
+          ENNReal.toReal_ofReal (integral_nonneg fun _ => norm_nonneg _)]
+      _ = _ := by rw [hνm j]
   have huSum : Summable u := Summable.of_norm (by simpa only [hm] using hMass)
   let U := ∑' j, u j
-  have hUzero : U = 0 := by
-    apply Lp.ext
-    refine ((L1.integrable_coeFn U).ae_eq_zero_of_forall_setIntegral_eq_zero ?_).trans (Lp.coeFn_zero _ _ _).symm
+  have hU : (⇑U : X → ℝ) =ᵐ[ν] g M := by
+    apply Integrable.ae_eq_of_forall_setIntegral_eq _ _ (L1.integrable_coeFn U) (hg M)
     intro s hs _
     let χ : X → ℝ := s.indicator fun _ => 1
     have hχ : Measurable χ := measurable_const.indicator hs
@@ -65,19 +77,31 @@ theorem hasSum_integral_signedMeasure_eq_zero {J X : Type*} [Countable J] [Measu
       filter_upwards with x
       by_cases hx : x ∈ s <;> simp [χ, hx]
     have hEval_u (j : J) : Λ (u j) = m j s := by
-      rw [hEval, setIntegral_congr_ae hs ((hu j).mono fun _ hx _ => hx), ← withDensityᵥ_apply (hg j) hs, hν j]
-    rw [← hEval U]
-    exact (huSum.hasSum.mapL Λ).unique (by simpa only [hEval_u] using hZero s hs)
+      rw [hEval, setIntegral_congr_ae hs ((hu j).mono fun _ hx _ => hx),
+        ← withDensityᵥ_apply (hg (m j)) hs, hνm j]
+    rw [← hEval U, ← withDensityᵥ_apply (hg M) hs, hνM]
+    exact (huSum.hasSum.mapL Λ).unique (by simpa only [hEval_u] using hSum s hs)
   let Λ := integralAgainstBoundedTest ν ψ hψ.aestronglyMeasurable (Eventually.of_forall hA)
-  have hEval (j : J) : Λ (u j) = ∫ᵛ x, ψ x ∂<•m j := by
-    rw [integralAgainstBoundedTest_apply, ← hν j,
-      LatticePolygon.integral_signedDensity_of_bounded_measurable (hg j) (SignedMeasure.measurable_rnDeriv _ _) hψ hA]
+  have hEval {N : SignedMeasure X} {w : Lp ℝ 1 ν} (hw : (⇑w : X → ℝ) =ᵐ[ν] g N)
+      (hD : ν.withDensityᵥ (g N) = N) : Λ w = ∫ᵛ x, ψ x ∂<•N := by
+    rw [integralAgainstBoundedTest_apply, ← hD,
+      LatticePolygon.integral_signedDensity_of_bounded_measurable (hg N) (SignedMeasure.measurable_rnDeriv _ _) hψ hA]
     apply integral_congr_ae
-    filter_upwards [hu j] with x hx
+    filter_upwards [hw] with x hx
     rw [hx, mul_comm]
   have hsum := huSum.hasSum.mapL Λ
   change HasSum (fun j => Λ (u j)) (Λ U) at hsum
-  simpa only [hEval, hUzero, map_zero] using hsum
+  simpa only [hEval (hu _) (hνm _), hEval hU hνM] using hsum
+
+/-- Setwise cancellation of mass-summable signed measures gives
+cancellation against every bounded measurable test. -/
+theorem hasSum_integral_signedMeasure_eq_zero {J X : Type*} [Countable J] [MeasurableSpace X]
+    (m : J → SignedMeasure X) (hMass : Summable fun j => (m j).variation.real univ)
+    (hZero : ∀ s : Set X, MeasurableSet s → HasSum (fun j => m j s) 0)
+    {ψ : X → ℝ} (hψ : Measurable ψ) {A : ℝ} (hA : ∀ x, ‖ψ x‖ ≤ A) :
+    HasSum (fun j => ∫ᵛ x, ψ x ∂<•m j) 0 := by
+  simpa only [VectorMeasure.integral_zero_vectorMeasure] using
+    hasSum_integral_signedMeasure m 0 hMass (fun s hs => by simpa only [zero_apply] using hZero s hs) hψ hA
 
 private noncomputable def vectorMeasureCoordinate {X : Type*} [MeasurableSpace X]
     (U : VectorMeasure X Plane) (i : Fin 2) : SignedMeasure X :=
@@ -179,6 +203,26 @@ theorem vectorMeasureOneFormEval_add {X : Type*} [MeasurableSpace X]
   simp only [vectorMeasureOneFormEval, h, VectorMeasure.integral_add_vectorMeasure (hInt U _) (hInt V _)]
   abel
 
+/-- A vector measure series with summable variation commutes with evaluation
+on bounded measurable one-forms when it converges on each measurable set. -/
+theorem hasSum_vectorMeasureOneFormEval {J X : Type*} [Countable J] [MeasurableSpace X]
+    (m : J → VectorMeasure X Plane) (M : VectorMeasure X Plane)
+    (hFinite : ∀ j, (m j).variation univ < ∞)
+    (hMass : Summable fun j => (m j).variation.real univ)
+    (hSum : ∀ s : Set X, MeasurableSet s → HasSum (fun j => m j s) (M s))
+    {ω : X → Plane →L[ℝ] ℝ} (hω : Measurable ω) {A : ℝ} (hA : ∀ x, ‖ω x‖ ≤ A) :
+    HasSum (fun j => vectorMeasureOneFormEval (m j) ω) (vectorMeasureOneFormEval M ω) := by
+  have hi (i : Fin 2) : HasSum (fun j => ∫ᵛ x, ω x (coordinateVector i) ∂<•vectorMeasureCoordinate (m j) i)
+      (∫ᵛ x, ω x (coordinateVector i) ∂<•vectorMeasureCoordinate M i) := by
+    apply hasSum_integral_signedMeasure _ _ _ _ (measurable_oneFormCoordinate hω i) (norm_oneFormCoordinate_le hA i)
+    · apply Summable.of_nonneg_of_le (fun j => ENNReal.toReal_nonneg) _ hMass
+      intro j
+      exact ENNReal.toReal_mono (hFinite j).ne (variation_vectorMeasureCoordinate_le (m j) i univ)
+    · intro s hs
+      let π : Plane →L[ℝ] ℝ := PiLp.proj 2 (fun _ : Fin 2 => ℝ) i
+      exact (hSum s hs).mapL π
+  exact (hi 0).add (hi 1)
+
 private theorem integral_mappedPathOneForm {X : Type*} [MeasurableSpace X]
     {F : C(I, Plane)} {K : ℝ≥0} (hF : LipschitzWith K F) {q : ℝ → X} (hq : Measurable q)
     {ω : X → Plane →L[ℝ] ℝ} (hω : Measurable ω) {A : ℝ} (hA : ∀ x, ‖ω x‖ ≤ A) :
@@ -209,6 +253,16 @@ private theorem integral_mappedPathOneForm {X : Type*} [MeasurableSpace X]
 noncomputable def planePathOneFormEval (F : C(I, Plane)) (ω : Plane → Plane →L[ℝ] ℝ) : ℝ :=
   ∫ t in Ioc (0 : ℝ) 1, ω (F (projIcc 0 1 zero_le_one t)) (planePathVelocity F t)
 
+/-- Evaluating the torus path measure on a continuous form integrates the
+form against the velocity of a plane lift. -/
+theorem vectorMeasureOneFormEval_torusPath {basis : LatticeBasis} (x : Plane) {a b : Torus basis}
+    (γ : Path a b) (hx : (x : Torus basis) = a) {K : ℝ≥0} (hγ : LipschitzWith K γ)
+    (ω : ContinuousOneForm basis) :
+    vectorMeasureOneFormEval (torusPathVectorMeasure x γ hx) ω =
+      ∫ t in Ioc (0 : ℝ) 1, ω (γ.extend t) (planePathVelocity (liftTorusPath basis x γ hx) t) :=
+  integral_mappedPathOneForm (lipschitzWith_liftTorusPath basis x γ hx hγ)
+    γ.extend.continuous.measurable ω.continuous.measurable ω.norm_coe_le_norm
+
 /-- A closed Lipschitz plane path has a unique integrable top-degree density
 with the prescribed boundary. -/
 theorem existsUnique_planarPathFilling {F : C(I, Plane)} {K : ℝ≥0}
@@ -235,8 +289,7 @@ theorem vectorMeasureOneFormEval_torusPath_exact {basis : LatticeBasis} (x : Pla
     (ψ : C(Torus basis, ℝ)) (hψ : ψ ∈ differentiableTestAlgebra basis) :
     vectorMeasureOneFormEval (torusPathVectorMeasure x γ hx) (testDerivative ψ) = ψ b - ψ a := by
   let ω : C(Torus basis, Plane →L[ℝ] ℝ) := ⟨testDerivative ψ, continuous_testDerivative hψ⟩
-  exact (integral_mappedPathOneForm (lipschitzWith_liftTorusPath basis x γ hx hγ)
-    γ.extend.continuous.measurable ω.continuous.measurable ω.norm_coe_le_norm).trans
+  exact (vectorMeasureOneFormEval_torusPath x γ hx hγ ω).trans
       (integral_planePathVelocity_exact_torusPath_eq_sub x γ hx hγ ψ hψ)
 
 set_option maxHeartbeats 650000 in

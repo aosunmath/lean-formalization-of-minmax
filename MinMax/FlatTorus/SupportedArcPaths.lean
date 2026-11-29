@@ -163,16 +163,27 @@ def ArcInessential (H : Set (Torus basis)) : Prop :=
       (∀ ψ : C(Torus basis, ℝ), ψ ∈ differentiableTestAlgebra basis →
         vectorMeasureOneFormEval U (testDerivative ψ) = 0) → U univ = 0
 
+/-- A lift of a closed chain on arc-inessential support is closed. -/
+theorem liftTorusPath_closed_of_supportedArcPath {H : Set (Torus basis)}
+    (hH : (μH[1] : Measure (Torus basis)) H < ∞) (hInessential : ArcInessential H)
+    (x : Plane) {a : Torus basis} (γ : Path a a) (hx : (x : Torus basis) = a)
+    (hγ : SupportedArcPath H γ) :
+    liftTorusPath basis x γ hx 0 = liftTorusPath basis x γ hx 1 := by
+  obtain ⟨U, n, hU, hn, hDisp, hEval⟩ := hγ.exists_arcGeneratedMeasure hH x hx
+  have hz : U univ = 0 := hInessential U hU ⟨n, hn⟩ (fun ψ hψ => by simpa only [sub_self] using hEval ψ hψ)
+  rw [liftTorusPath_zero basis x γ hx]
+  exact (sub_eq_zero.mp (hDisp.symm.trans hz)).symm
+
 /-- On arc-inessential support, every closed finite chain of simple arcs
 has zero winding. -/
 theorem torusLoopWinding_eq_zero_of_supportedArcPath {H : Set (Torus basis)}
     (hH : (μH[1] : Measure (Torus basis)) H < ∞) (hInessential : ArcInessential H)
     (x : Plane) (γ : Path (x : Torus basis) (x : Torus basis)) (hγ : SupportedArcPath H γ) :
     torusLoopWinding basis x γ = 0 := by
-  obtain ⟨U, n, hU, hn, hDisp, hEval⟩ := hγ.exists_arcGeneratedMeasure hH x rfl
-  have hz : U univ = 0 := hInessential U hU ⟨n, hn⟩ (fun ψ hψ => by simpa only [sub_self] using hEval ψ hψ)
+  have h := liftTorusPath_closed_of_supportedArcPath hH hInessential x γ rfl hγ
   apply Subtype.ext
-  exact hDisp.symm.trans hz
+  change liftTorusPath basis x γ rfl 1 - x = 0
+  rw [← h, liftTorusPath_zero basis x γ rfl, sub_self]
 
 /-- A countable path cover of a domain reachable by simple arc chains
 admits a Borel coherent lift when those arc-generated cycles are inessential. -/

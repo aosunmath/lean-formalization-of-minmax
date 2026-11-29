@@ -43,6 +43,16 @@ given by the two scalar derivatives in the orthonormal coordinates. -/
 noncomputable def planePathVelocity (F : C(I, Plane)) (t : ℝ) : Plane :=
   WithLp.toLp 2 fun i => deriv (fun s => pathExtension F s i) t
 
+theorem planePathVelocity_eq_of_add_const {F G : C(I, Plane)} {z : Plane}
+    (h : ∀ t, G t = F t + z) : planePathVelocity G = planePathVelocity F := by
+  have he (i : Fin 2) : (fun t => pathExtension G t i) = fun t => pathExtension F t i + z i := by
+    funext t
+    exact congrArg (fun p : Plane => p i) (h (projIcc 0 1 zero_le_one t))
+  funext t
+  ext i
+  change deriv (fun s => pathExtension G s i) t = deriv (fun s => pathExtension F s i) t
+  rw [he, deriv_add_const]
+
 private theorem absolutelyContinuous_pathExtension_coord {F : C(I, Plane)} {K : ℝ≥0}
     (hF : LipschitzWith K F) (i : Fin 2) :
     AbsolutelyContinuousOnInterval (fun t => pathExtension F t i) 0 1 := by
@@ -101,15 +111,8 @@ theorem torusPathVectorMeasure_eq_of_same_source (x y : Plane) {a b : Torus basi
     torusPathVectorMeasure x γ hx = torusPathVectorMeasure y γ hy := by
   let X := liftTorusPath basis x γ hx
   let Y := liftTorusPath basis y γ hy
-  have he (i : Fin 2) : (fun t => pathExtension Y t i) = fun t => pathExtension X t i + (y - x) i := by
-    funext t
-    exact congrArg (fun p : Plane => p i)
-      (liftTorusPath_add_of_same_source basis x y γ hx hy (projIcc 0 1 zero_le_one t))
-  have hV : planePathVelocity Y = planePathVelocity X := by
-    funext t
-    ext i
-    change deriv (fun s => pathExtension Y s i) t = deriv (fun s => pathExtension X s i) t
-    rw [he, deriv_add_const]
+  have hV : planePathVelocity Y = planePathVelocity X :=
+    planePathVelocity_eq_of_add_const (liftTorusPath_add_of_same_source basis x y γ hx hy)
   change (loopParameterMeasure.withDensityᵥ (planePathVelocity X)).map γ.extend =
     (loopParameterMeasure.withDensityᵥ (planePathVelocity Y)).map γ.extend
   rw [hV]
@@ -246,15 +249,22 @@ theorem variation_planePathVectorMeasure_univ_eq_length_of_injOn {F : C(I, Plane
   variation_map_velocity_univ_eq_length_of_injOn hF
     (F.continuous.comp continuous_projIcc).measurable (injOn_clampedExtension hinj)
 
+/-- A simple Lipschitz torus path has mass equal to its length. -/
+theorem variation_torusPathVectorMeasure_univ_eq_length_of_injOn (x : Plane) {a b : Torus basis}
+    (γ : Path a b) (hx : (x : Torus basis) = a) {K : ℝ≥0} (hγ : LipschitzWith K γ)
+    (hinj : InjOn γ {t : I | 0 < t.val ∧ t.val < 1}) :
+    (torusPathVectorMeasure x γ hx).variation univ = eVariationOn γ univ := by
+  have hF := lipschitzWith_liftTorusPath basis x γ hx hγ
+  rw [← eVariationOn_liftTorusPath basis x γ hx]
+  exact variation_map_velocity_univ_eq_length_of_injOn hF γ.extend.continuous.measurable
+    (injOn_clampedExtension hinj)
+
 /-- A simple Lipschitz torus loop has mass equal to its length. -/
 theorem variation_torusLoopVectorMeasure_univ_eq_length_of_injOn (x : Plane)
     (γ : Path (x : Torus basis) (x : Torus basis)) {K : ℝ≥0} (hγ : LipschitzWith K γ)
     (hinj : InjOn γ {t : I | 0 < t.val ∧ t.val < 1}) :
-    (torusLoopVectorMeasure x γ).variation univ = eVariationOn γ univ := by
-  have hF := lipschitzWith_liftTorusLoop basis x γ hγ
-  rw [← eVariationOn_liftTorusLoop basis x γ]
-  exact variation_map_velocity_univ_eq_length_of_injOn hF γ.extend.continuous.measurable
-    (injOn_clampedExtension hinj)
+    (torusLoopVectorMeasure x γ).variation univ = eVariationOn γ univ :=
+  variation_torusPathVectorMeasure_univ_eq_length_of_injOn x γ rfl hγ hinj
 
 private theorem image_clampedExtension_Icc {X : Type*} (p : I → X) :
     (p ∘ projIcc 0 1 zero_le_one) '' (Icc 0 1 : Set ℝ) = range p := by
