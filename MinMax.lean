@@ -38,6 +38,7 @@ import MinMax.FlatTorus.FourierCurrent
 import MinMax.FlatTorus.TorusBoundaryKernel
 import MinMax.FlatTorus.PlanarBoundaryKernel
 import MinMax.FlatTorus.PlanarLocalDensity
+import MinMax.FlatTorus.PlanarJordanDensity
 import MinMax.FlatTorus.PlanarTriangleFilling
 import MinMax.FlatTorus.PlanarPolygonApproximation
 import MinMax.FlatTorus.PlanarFourierSweep
@@ -122,6 +123,7 @@ import MinMax.FlatTorus.TorusExtremeAreaContinuity
 import MinMax.FlatTorus.TorusRepresentativePhase
 import MinMax.FlatTorus.TorusDensityResolution
 import MinMax.FlatTorus.TorusDensityCircleMap
+import MinMax.FlatTorus.TorusDensityObstruction
 import MinMax.FlatTorus.TorusLoopFlatCompactness
 import MinMax.FlatTorus.TorusRankedLoopClosure
 import MinMax.FlatTorus.TorusSimpleLoopDecomposition
