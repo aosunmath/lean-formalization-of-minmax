@@ -179,7 +179,7 @@ private theorem rankedPlanar_min_component_simple {s : Set Plane} (hs : s.Nonemp
     (hG : LipschitzWith (eVariationOn (F j) univ).toNNReal G) (hClosed : G 0 = G 1)
     (hRange : range G ⊆ range (F j))
     (hAct : ∀ ω : Plane → Plane →L[ℝ] ℝ, Continuous ω → planePathOneFormEval G ω = planePathOneFormEval (F j) ω) :
-    InjOn G {t : I | 0 < t.val ∧ t.val < 1} := by
+    InjOn G {t : I | t.val < 1} := by
   classical
   let L (i : ℕ) := eVariationOn (F i) univ
   have hFinite (i : ℕ) : L i < ∞ := ((ENNReal.le_tsum i).trans hF.2.1).trans_lt (measure_lt_top V.variation univ)
@@ -192,12 +192,12 @@ private theorem rankedPlanar_min_component_simple {s : Set Plane} (hs : s.Nonemp
     exact hLenPos (by simpa only [h, ENNReal.coe_zero] using hK.symm)
   intro a ha b hb hab
   by_contra! hne
-  obtain ⟨a', b', ha', hb', hlt, hEq⟩ : ∃ a' b' : I, 0 < a'.val ∧ b'.val < 1 ∧ a' < b' ∧ G a' = G b' := by
+  obtain ⟨a', b', hb', hlt, hEq⟩ : ∃ a' b' : I, b'.val < 1 ∧ a' < b' ∧ G a' = G b' := by
     rcases lt_or_gt_of_ne hne with hlt | hlt
-    · exact ⟨a, b, ha.1, hb.2, hlt, hab⟩
-    · exact ⟨b, a, hb.1, ha.2, hlt, hab.symm⟩
+    · exact ⟨a, b, hb, hlt, hab⟩
+    · exact ⟨b, a, ha, hlt, hab.symm⟩
   obtain ⟨P, Q, K₁, K₂, h₁, h₂, hKSum, hP, hQ, hPc, hQc, hPr, hQr, hSplitAct⟩ :=
-    exists_split_planarClosedLoop hKPos hG hClosed ha' hb' hlt hEq
+    exists_split_planarClosedLoop hKPos hG hClosed hb' hlt hEq
   have hKSum' : (K₁ : ℝ≥0∞) + (K₂ : ℝ≥0∞) = L j := by rw [← ENNReal.coe_add, hKSum, hK]
   obtain ⟨hYLength, hYStrict, hYAction⟩ := splitPathFamily_length_cost_action F
     (fun i => (hF.1 i (mem_univ i)).1) hTotal j h₁ h₂ hP hQ hKSum'
@@ -221,8 +221,8 @@ private theorem rankedPlanar_min_component_simple {s : Set Plane} (hs : s.Nonemp
 
 set_option maxHeartbeats 850000 in
 /-- A mass-additive countable closed-loop representation on a compact
-planar carrier can be replaced by a mass-additive simple-loop representation. -/
-theorem exists_mass_additive_simplePlanarLoopFamily {s : Set Plane} (hs : IsCompact s) (hs₀ : s.Nonempty)
+planar carrier has a mass-additive representation by loops embedded modulo their endpoints. -/
+theorem exists_mass_additive_embeddedPlanarLoopFamily {s : Set Plane} (hs : IsCompact s) (hs₀ : s.Nonempty)
     {J : Type} [Countable J] (F : J → C(I, Plane)) {K : J → ℝ≥0}
     (hF : ∀ j, LipschitzWith (K j) (F j)) (hc : ∀ j, F j 0 = F j 1) (hSupport : ∀ j, range (F j) ⊆ s)
     (V : VectorMeasure Plane Plane) [IsFiniteMeasure V.variation]
@@ -230,7 +230,7 @@ theorem exists_mass_additive_simplePlanarLoopFamily {s : Set Plane} (hs : IsComp
     (hRep : ∀ t : Set Plane, HasSum (fun j => planePathVectorMeasure (F j) t) (V t)) :
     ∃ (J' : Type) (_ : Countable J') (G : J' → C(I, Plane)) (K' : J' → ℝ≥0),
       (∀ j, LipschitzWith (K' j) (G j) ∧ G j 0 = G j 1 ∧ range (G j) ⊆ s ∧
-        InjOn (G j) {t : I | 0 < t.val ∧ t.val < 1}) ∧
+        InjOn (G j) {t : I | t.val < 1}) ∧
       (∑' j, eVariationOn (G j) univ) = V.variation univ ∧
       ∀ t : Set Plane, HasSum (fun j => planePathVectorMeasure (G j) t) (V t) := by
   let R := (V.variation univ).toNNReal
@@ -273,6 +273,24 @@ theorem exists_mass_additive_simplePlanarLoopFamily {s : Set Plane} (hs : IsComp
   intro j
   refine ⟨hP j, hPClosed j, (hPr j).symm ▸ (hD.1 j.val (mem_univ _)).2.2, ?_⟩
   exact rankedPlanar_min_component_simple hs₀ V hR hD hMin j.val j.property (hP j) (hPClosed j) (hPr j).subset (hPA j)
+
+/-- A mass-additive countable closed-loop representation on a compact
+planar carrier has a mass-additive simple-loop representation. -/
+theorem exists_mass_additive_simplePlanarLoopFamily {s : Set Plane} (hs : IsCompact s) (hs₀ : s.Nonempty)
+    {J : Type} [Countable J] (F : J → C(I, Plane)) {K : J → ℝ≥0}
+    (hF : ∀ j, LipschitzWith (K j) (F j)) (hc : ∀ j, F j 0 = F j 1) (hSupport : ∀ j, range (F j) ⊆ s)
+    (V : VectorMeasure Plane Plane) [IsFiniteMeasure V.variation]
+    (hLen : (∑' j, eVariationOn (F j) univ) = V.variation univ)
+    (hRep : ∀ t : Set Plane, HasSum (fun j => planePathVectorMeasure (F j) t) (V t)) :
+    ∃ (J' : Type) (_ : Countable J') (G : J' → C(I, Plane)) (K' : J' → ℝ≥0),
+      (∀ j, LipschitzWith (K' j) (G j) ∧ G j 0 = G j 1 ∧ range (G j) ⊆ s ∧
+        InjOn (G j) {t : I | 0 < t.val ∧ t.val < 1}) ∧
+      (∑' j, eVariationOn (G j) univ) = V.variation univ ∧
+      ∀ t : Set Plane, HasSum (fun j => planePathVectorMeasure (G j) t) (V t) := by
+  obtain ⟨J', hJ', G, K', hG, hMass, hSum⟩ :=
+    exists_mass_additive_embeddedPlanarLoopFamily hs hs₀ F hF hc hSupport V hLen hRep
+  exact ⟨J', hJ', G, K', fun j => ⟨(hG j).1, (hG j).2.1, (hG j).2.2.1,
+    (hG j).2.2.2.mono (fun _ ht => ht.2)⟩, hMass, hSum⟩
 
 /-- A simple-loop representation with additive total mass has additive
 variation on all Borel sets. -/

@@ -88,7 +88,7 @@ paths with subgroup-valued endpoint displacements and unchanged total
 action on forms periodic under the original displacement. -/
 theorem exists_split_planarPath_of_periods {F : C(I, Plane)} {K : ℝ≥0} (hK : 0 < K) (hF : LipschitzWith K F)
     (D : AddSubgroup Plane) (hz : F 1 - F 0 ∈ D) {a b : I}
-    (ha : 0 < a.val) (hb : b.val < 1) (hab : a < b) (he : F b - F a ∈ D) :
+    (hb : b.val < 1) (hab : a < b) (he : F b - F a ∈ D) :
     let z := F 1 - F 0
     let S := range F ∪ ((fun p : Plane => p + z) '' range F)
     ∃ (G H : C(I, Plane)) (K₁ K₂ : ℝ≥0), 0 < K₁ ∧ 0 < K₂ ∧ K₁ + K₂ = K ∧
@@ -113,7 +113,7 @@ theorem exists_split_planarPath_of_periods {F : C(I, Plane)} {K : ℝ≥0} (hK :
     · exact ite_eq_right hlt.not_ge
   have hab' : a.val < b.val := hab
   have ha1 : a.val < 1 := hab'.trans hb
-  have hba1 : b.val < a.val + 1 := by linarith
+  have hba1 : b.val < a.val + 1 := hb.trans_le (le_add_of_nonneg_left a.property.1)
   let c₁ := b.val - a.val
   let c₂ := a.val + 1 - b.val
   have hc₁ : 0 < c₁ := sub_pos.mpr hab'
@@ -166,7 +166,7 @@ theorem exists_split_planarPath_of_periods {F : C(I, Plane)} {K : ℝ≥0} (hK :
     intervalIntegral.integral_add_adjacent_intervals (hInt hP a.val b.val) (hInt hP b.val (a.val + 1)),
     ← intervalIntegral.integral_add_adjacent_intervals (hInt hP a.val 1) (hInt hP 1 (a.val + 1)),
     integral_planarForm_eq_of_eqOn_Icc ha1.le (hPL.mono (Icc_subset_Icc a.property.1 le_rfl)),
-    integral_planarForm_eq_of_eqOn_Icc (by linarith : 1 ≤ a.val + 1) (hPR.mono Icc_subset_Ici_self)]
+    integral_planarForm_eq_of_eqOn_Icc (le_add_of_nonneg_left a.property.1) (hPR.mono Icc_subset_Ici_self)]
   have hShift : (∫ t in (1 : ℝ)..(a.val + 1), ω (f (t - 1) + z)
       (deriv (fun u : ℝ => f (u - 1) + z) t)) =
       ∫ t in (0 : ℝ)..a.val, ω (f t) (deriv f t) := by
@@ -182,10 +182,10 @@ theorem exists_split_planarPath_of_periods {F : C(I, Plane)} {K : ℝ≥0} (hK :
   rw [ht.deriv]
   rfl
 
-/-- Splitting at an interior repeated point gives two closed loops with
+/-- Splitting at a repeated point before the final endpoint gives two closed loops with
 the same total one-form action and positive bounds that sum to the original bound. -/
 theorem exists_split_planarClosedLoop {F : C(I, Plane)} {K : ℝ≥0} (hK : 0 < K) (hF : LipschitzWith K F)
-    (hc : F 0 = F 1) {a b : I} (ha : 0 < a.val) (hb : b.val < 1) (hab : a < b) (he : F a = F b) :
+    (hc : F 0 = F 1) {a b : I} (hb : b.val < 1) (hab : a < b) (he : F a = F b) :
     ∃ (G H : C(I, Plane)) (K₁ K₂ : ℝ≥0), 0 < K₁ ∧ 0 < K₂ ∧ K₁ + K₂ = K ∧
       LipschitzWith K₁ G ∧ LipschitzWith K₂ H ∧ G 0 = G 1 ∧ H 0 = H 1 ∧
       range G ⊆ range F ∧ range H ⊆ range F ∧
@@ -194,7 +194,7 @@ theorem exists_split_planarClosedLoop {F : C(I, Plane)} {K : ℝ≥0} (hK : 0 < 
   have hz : F 1 - F 0 = 0 := sub_eq_zero.mpr hc.symm
   have hInt : F b - F a = 0 := sub_eq_zero.mpr he.symm
   obtain ⟨G, H, K₁, K₂, h₁, h₂, hKsum, hG, hH, hGz, hHz, hGs, hHs, hEval⟩ :=
-    exists_split_planarPath_of_periods hK hF (⊥ : AddSubgroup Plane) (by simp [hz]) ha hb hab (by simp [hInt])
+    exists_split_planarPath_of_periods hK hF (⊥ : AddSubgroup Plane) (by simp [hz]) hb hab (by simp [hInt])
   have hRange : range F ∪ ((fun p : Plane => p + (F 1 - F 0)) '' range F) ⊆ range F := by
     rintro p (hp | ⟨q, hq, rfl⟩)
     · exact hp

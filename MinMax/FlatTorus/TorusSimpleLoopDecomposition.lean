@@ -121,7 +121,7 @@ private theorem rankedTorus_min_component_simple {R : ℝ≥0} (V : VectorMeasur
     (hAct : ∀ ω : ContinuousOneForm basis,
       planePathOneFormEval G (fun p : Plane => ω (p : Torus basis)) =
         planePathOneFormEval (F j) (fun p : Plane => ω (p : Torus basis))) :
-    InjOn (fun t : I => (G t : Torus basis)) {t : I | 0 < t.val ∧ t.val < 1} := by
+    InjOn (fun t : I => (G t : Torus basis)) {t : I | t.val < 1} := by
   let L := eVariationOn (F j) univ
   have hTotal := hF.2.1.trans_lt (measure_lt_top V.variation univ)
   have hL : L < ∞ := (ENNReal.le_tsum j).trans_lt hTotal
@@ -132,13 +132,13 @@ private theorem rankedTorus_min_component_simple {R : ℝ≥0} (V : VectorMeasur
     exact hLenPos (by simpa only [h, ENNReal.coe_zero] using hK.symm)
   intro a ha b hb hab
   by_contra! hne
-  obtain ⟨a', b', ha', hb', hlt, hEq⟩ : ∃ a' b' : I, 0 < a'.val ∧ b'.val < 1 ∧ a' < b' ∧
+  obtain ⟨a', b', hb', hlt, hEq⟩ : ∃ a' b' : I, b'.val < 1 ∧ a' < b' ∧
       (G b' : Torus basis) = (G a' : Torus basis) := by
     rcases lt_or_gt_of_ne hne with hlt | hlt
-    · exact ⟨a, b, ha.1, hb.2, hlt, hab.symm⟩
-    · exact ⟨b, a, hb.1, ha.2, hlt, hab⟩
+    · exact ⟨a, b, hb, hlt, hab.symm⟩
+    · exact ⟨b, a, ha, hlt, hab⟩
   obtain ⟨P, Q, K₁, K₂, h₁, h₂, hKSum, hP, hQ, hPz, hQz, _, _, hSplit⟩ :=
-    exists_split_planarPath_of_periods hKPos hG (lattice basis).toAddSubgroup hDisp ha' hb' hlt
+    exists_split_planarPath_of_periods hKPos hG (lattice basis).toAddSubgroup hDisp hb' hlt
       (QuotientAddGroup.eq_iff_sub_mem.mp hEq)
   have hKSum' : (K₁ : ℝ≥0∞) + (K₂ : ℝ≥0∞) = L := by rw [← ENNReal.coe_add, hKSum, hK]
   obtain ⟨hYLength, hYCost, hYAction⟩ := splitPathFamily_length_cost_action F
@@ -193,14 +193,15 @@ theorem projectedPlanePathMeasure_eq_loop {F : C(I, Plane)} (hDisp : F 1 - F 0 �
 
 set_option maxHeartbeats 1250000 in
 /-- A projected loop representation with additive mass admits a countable
-simple-loop representation with the same total length. -/
-theorem exists_mass_additive_simpleTorusLoopFamily {J : Type} [Countable J]
+representation by loops embedded modulo their endpoints with the same total length. -/
+theorem exists_mass_additive_embeddedTorusLoopFamily {J : Type} [Countable J]
     (F : J → C(I, Plane)) {K : J → ℝ≥0} (hF : ∀ j, LipschitzWith (K j) (F j))
     (hDisp : ∀ j, F j 1 - F j 0 ∈ lattice basis)
     (V : VectorMeasure (Torus basis) Plane) [IsFiniteMeasure V.variation]
     (hLen : (∑' j, eVariationOn (F j) univ) = V.variation univ)
     (hRep : ∀ t : Set (Torus basis), HasSum (fun j => (projectedPlanePathMeasure (F j)) t) (V t)) :
-    ∃ D : SupportedLoopFamily (univ : Set (Torus basis)), D.Represents V ∧ D.totalLength = V.variation.real univ := by
+    ∃ D : SupportedLoopFamily (univ : Set (Torus basis)), D.Represents V ∧ D.totalLength = V.variation.real univ ∧
+      ∀ j, InjOn (D.loop j) {t : I | t.val < 1} := by
   let R := (V.variation univ).toNNReal
   have hR : V.variation univ ≤ R := (ENNReal.coe_toNNReal (measure_ne_top V.variation univ)).ge
   have hEval (ω : ContinuousOneForm basis) (hω : ContDiff ℝ 1 (fun p : Plane => ω (p : Torus basis))) :
@@ -238,7 +239,7 @@ theorem exists_mass_additive_simpleTorusLoopFamily {J : Type} [Countable J]
     (hPLen.trans_lt (measure_lt_top V.variation univ)) V hPEval
   let γ (j : B) := projectedPlanarLoop (hPDisp j)
   have hγL (j : B) : eVariationOn (γ j) univ = eVariationOn (P j) univ := eVariationOn_projectedPath_eq basis _
-  have hPSimple (j : B) : InjOn (γ j) {t : I | 0 < t.val ∧ t.val < 1} :=
+  have hPSimple (j : B) : InjOn (γ j) {t : I | t.val < 1} :=
     rankedTorus_min_component_simple V hR hE hMin j.val j.property (hP j) (hPDisp j)
       (fun ω => hPA j _ (ω.continuous.comp QuotientAddGroup.continuous_mk))
   have hFin : (∑' j : B, eVariationOn (P j) univ) ≠ ∞ := (hPLen.trans_lt (measure_lt_top _ _)).ne
@@ -249,13 +250,13 @@ theorem exists_mass_additive_simpleTorusLoopFamily {J : Type} [Countable J]
       loop := γ
       lipschitzBound := fun j => (eVariationOn (E j.val) univ).toNNReal
       lipschitz := fun j => lipschitzWith_projectedPlanarLoop (hPDisp j) (hP j)
-      simple := hPSimple
+      simple := fun j => (hPSimple j).mono (fun _ ht => ht.2)
       supported := fun _ => subset_univ _
       summableLength := by
         change Summable (fun j : B => (eVariationOn (γ j) univ).toReal)
         simp only [hγL]
         exact ENNReal.summable_toReal hFin }
-  refine ⟨D, ?_, ?_⟩
+  refine ⟨D, ?_, ?_, hPSimple⟩
   · intro s _
     have he (j : B) : projectedPlanePathMeasure (P j) = D.loopMeasure j :=
       (projectedPlanePathMeasure_eq_loop (hPDisp j)).trans
@@ -266,6 +267,18 @@ theorem exists_mass_additive_simpleTorusLoopFamily {J : Type} [Countable J]
     have hOneFin (j : B) : eVariationOn (P j) univ ≠ ∞ :=
       ((ENNReal.le_tsum j).trans_lt (lt_top_iff_ne_top.mpr hFin)).ne
     rw [← ENNReal.tsum_toReal_eq hOneFin, hPLen.antisymm hPMass]
+
+/-- A projected loop representation with additive mass admits a countable
+simple-loop representation with the same total length. -/
+theorem exists_mass_additive_simpleTorusLoopFamily {J : Type} [Countable J]
+    (F : J → C(I, Plane)) {K : J → ℝ≥0} (hF : ∀ j, LipschitzWith (K j) (F j))
+    (hDisp : ∀ j, F j 1 - F j 0 ∈ lattice basis)
+    (V : VectorMeasure (Torus basis) Plane) [IsFiniteMeasure V.variation]
+    (hLen : (∑' j, eVariationOn (F j) univ) = V.variation univ)
+    (hRep : ∀ t : Set (Torus basis), HasSum (fun j => (projectedPlanePathMeasure (F j)) t) (V t)) :
+    ∃ D : SupportedLoopFamily (univ : Set (Torus basis)), D.Represents V ∧ D.totalLength = V.variation.real univ := by
+  obtain ⟨D, hD, hDL, _⟩ := exists_mass_additive_embeddedTorusLoopFamily F hF hDisp V hLen hRep
+  exact ⟨D, hD, hDL⟩
 
 /-- A weak limit with matching total length has a mass-additive countable
 simple-loop representation on the torus. -/
