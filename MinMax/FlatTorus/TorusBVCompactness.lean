@@ -18,7 +18,7 @@ open scoped Convolution
 
 variable {basis : LatticeBasis}
 
-private theorem exists_torus_averaging_kernel (r : ℝ) (hr : 0 < r) :
+theorem exists_torus_averaging_kernel (r : ℝ) (hr : 0 < r) :
     ∃ κ : C(Torus basis, ℝ), (∀ x, 0 ≤ κ x) ∧
       (∫ x, κ x ∂latticeProbability basis) = 1 ∧ ∀ x, r ≤ ‖x‖ → κ x = 0 := by
   let μ := latticeProbability basis
@@ -35,7 +35,7 @@ private theorem exists_torus_averaging_kernel (r : ℝ) (hr : 0 < r) :
     change g x / a = 0
     rw [show g x = 0 from max_eq_right (sub_nonpos.mpr hx), zero_div]
 
-private noncomputable def torusAverage (κ : C(Torus basis, ℝ)) (u : Lp ℝ 1 (latticeProbability basis)) :
+noncomputable def torusAverage (κ : C(Torus basis, ℝ)) (u : Lp ℝ 1 (latticeProbability basis)) :
     C(Torus basis, ℝ) := by
   let L := ContinuousLinearMap.mul ℝ ℝ
   refine ⟨(u : Torus basis → ℝ) ⋆[L, latticeProbability basis] κ, ?_⟩
@@ -44,15 +44,15 @@ private noncomputable def torusAverage (κ : C(Torus basis, ℝ)) (u : Lp ℝ 1 
     exact κ.norm_coe_le_norm x⟩
   exact hκ.continuous_convolution_right_of_integrable L (L1.integrable_coeFn u) κ.continuous
 
-private theorem torusAverage_apply (κ : C(Torus basis, ℝ)) (u : Lp ℝ 1 (latticeProbability basis))
+theorem torusAverage_apply (κ : C(Torus basis, ℝ)) (u : Lp ℝ 1 (latticeProbability basis))
     (x : Torus basis) : torusAverage κ u x = ∫ y, u y * κ (x - y) ∂latticeProbability basis :=
   rfl
 
-private theorem torusAverage_apply_swap (κ : C(Torus basis, ℝ)) (u : Lp ℝ 1 (latticeProbability basis))
+theorem torusAverage_apply_swap (κ : C(Torus basis, ℝ)) (u : Lp ℝ 1 (latticeProbability basis))
     (x : Torus basis) : torusAverage κ u x = ∫ y, u (x - y) * κ y ∂latticeProbability basis :=
   convolution_mul_swap
 
-private theorem abs_torusAverage_le (κ : C(Torus basis, ℝ)) (u : Lp ℝ 1 (latticeProbability basis))
+theorem abs_torusAverage_le (κ : C(Torus basis, ℝ)) (u : Lp ℝ 1 (latticeProbability basis))
     (x : Torus basis) : ‖torusAverage κ u x‖ ≤ ‖u‖ * ‖κ‖ := by
   rw [torusAverage_apply, L1.norm_eq_integral_norm, ← integral_mul_const]
   refine norm_integral_le_of_norm_le ((L1.integrable_coeFn u).norm.mul_const _) ?_
@@ -75,7 +75,7 @@ private theorem dist_torusAverage_le (κ : C(Torus basis, ℝ)) (u : Lp ℝ 1 (l
   rw [← mul_sub, norm_mul]
   exact mul_le_mul_of_nonneg_left (by simpa only [dist_eq_norm] using hη y) (norm_nonneg _)
 
-private theorem norm_torusAverage_sub_le (κ : C(Torus basis, ℝ))
+theorem norm_torusAverage_sub_le (κ : C(Torus basis, ℝ))
     (hκ₀ : ∀ x, 0 ≤ κ x) (hκ₁ : (∫ x, κ x ∂latticeProbability basis) = 1)
     {r : ℝ} (hκr : ∀ x, r ≤ ‖x‖ → κ x = 0)
     (u : Lp ℝ 1 (latticeProbability basis)) {B : ℝ} (hB : 0 ≤ B) (hvar : TorusVariationBound u B) :

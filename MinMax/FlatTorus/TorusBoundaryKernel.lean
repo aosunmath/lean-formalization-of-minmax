@@ -56,17 +56,27 @@ theorem hasDerivAt_integral_mul_translate {u : Torus basis → ℝ}
   · exact Eventually.of_forall fun x s _ => hpoint x s
 
 /-- Translate a periodic test by the image of a plane vector. -/
-def translateTest (ψ : C(Torus basis, ℝ)) (v : Plane) : C(Torus basis, ℝ) :=
+def translateTest {E : Type*} [TopologicalSpace E] (ψ : C(Torus basis, E)) (v : Plane) :
+    C(Torus basis, E) :=
   ⟨fun x => ψ (x + (v : Torus basis)), ψ.continuous.comp (continuous_id.add continuous_const)⟩
 
-theorem translateTest_mem {ψ : C(Torus basis, ℝ)} (hψ : ψ ∈ differentiableTestAlgebra basis) (v : Plane) :
-    translateTest ψ v ∈ differentiableTestAlgebra basis := by
+theorem contDiff_translateTest {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {ψ : C(Torus basis, E)} (hψ : ContDiff ℝ 1 (fun x : Plane => ψ (x : Torus basis))) (v : Plane) :
+    ContDiff ℝ 1 (fun x : Plane => translateTest ψ v (x : Torus basis)) := by
   change ContDiff ℝ 1 (fun x : Plane => ψ ((x : Torus basis) + (v : Torus basis)))
   simp only [← QuotientAddGroup.mk_add]
-  exact (show ContDiff ℝ 1 (fun x : Plane => ψ (x : Torus basis)) from hψ).comp
-    (contDiff_id.add (contDiff_const (c := v)))
+  exact hψ.comp (contDiff_id.add (contDiff_const (c := v)))
 
-theorem testDerivative_translateTest (ψ : C(Torus basis, ℝ))
+theorem translateTest_mem {ψ : C(Torus basis, ℝ)} (hψ : ψ ∈ differentiableTestAlgebra basis) (v : Plane) :
+    translateTest ψ v ∈ differentiableTestAlgebra basis :=
+  contDiff_translateTest hψ v
+
+theorem norm_translateTest_le {E : Type*} [NormedAddCommGroup E] (ψ : C(Torus basis, E)) (v : Plane) :
+    ‖translateTest ψ v‖ ≤ ‖ψ‖ :=
+  (ContinuousMap.norm_le _ (norm_nonneg ψ)).mpr fun _ => ψ.norm_coe_le_norm _
+
+theorem testDerivative_translateTest {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (ψ : C(Torus basis, E))
     (v : Plane) (x : Torus basis) :
     testDerivative (translateTest ψ v) x = testDerivative ψ (x + (v : Torus basis)) := by
   obtain ⟨p, rfl⟩ := QuotientAddGroup.mk_surjective x

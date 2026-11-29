@@ -29,12 +29,6 @@ def TorusDirectionalVariationBound (u : Torus basis → ℝ) (v : Plane) (B : �
   ∀ ψ : C(Torus basis, ℝ), ψ ∈ differentiableTestAlgebra basis →
     ‖∫ x, u x * testDerivative ψ x v ∂latticeProbability basis‖ ≤ B * ‖ψ‖
 
-private theorem norm_translateTest_le (ψ : C(Torus basis, ℝ)) (v : Plane) :
-    ‖translateTest ψ v‖ ≤ ‖ψ‖ := by
-  apply (ContinuousMap.norm_le _ (norm_nonneg ψ)).2
-  intro x
-  exact ψ.norm_coe_le_norm _
-
 private theorem norm_integral_translate_sub_le_smooth {u : Torus basis → ℝ}
     (hu : Integrable u (latticeProbability basis)) {v : Plane} {B : ℝ}
     (hB : 0 ≤ B) (hvar : TorusDirectionalVariationBound u v B)
