@@ -282,6 +282,12 @@ private theorem planePathOneFormEval_eq_add {F : C(I, Plane)} {K : ℝ≥0} (hF 
         ∫ᵛ x, ω x (coordinateVector 1) ∂<•vectorMeasureCoordinate (planePathVectorMeasure F) 1 :=
   (integral_mappedPathOneForm hF (F.continuous.comp continuous_projIcc).measurable hω.measurable hA).symm
 
+/-- Evaluation of the planar path measure is the velocity integral. -/
+theorem vectorMeasureOneFormEval_planePath {F : C(I, Plane)} {K : ℝ≥0} (hF : LipschitzWith K F)
+    {ω : Plane → Plane →L[ℝ] ℝ} (hω : Continuous ω) {A : ℝ} (hA : ∀ x, ‖ω x‖ ≤ A) :
+    vectorMeasureOneFormEval (planePathVectorMeasure F) ω = planePathOneFormEval F ω :=
+  (planePathOneFormEval_eq_add hF hω hA).symm
+
 /-- Integrating an exact one-form against the vector measure of a torus
 path gives the difference of its potential at the endpoints. -/
 theorem vectorMeasureOneFormEval_torusPath_exact {basis : LatticeBasis} (x : Plane) {a b : Torus basis}

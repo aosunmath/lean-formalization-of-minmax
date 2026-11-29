@@ -1,5 +1,6 @@
 import MinMax.FlatTorus.CanonicalLoopFilling
 import MinMax.FlatTorus.TorusBVCompactness
+import MinMax.VolumeSpectrum.VectorMeasureSeries
 
 /-!
 # Fillings of countable loop families
@@ -13,6 +14,27 @@ namespace MinMax.FlatTorus
 
 open Filter Function MeasureTheory Set unitInterval
 open scoped ENNReal NNReal Topology
+
+/-- A convergent `L¹` sum of integer-valued densities has integer values. -/
+theorem ae_integer_of_hasSum_L1 {X J : Type*} [MeasurableSpace X] [Countable J] {μ : Measure X}
+    {v : J → Lp ℝ 1 μ} {u : Lp ℝ 1 μ} (hv : ∀ j, ∀ᵐ q ∂μ, ∃ k : ℤ, v j q = k)
+    (hSum : HasSum v u) : ∀ᵐ q ∂μ, ∃ k : ℤ, u q = k := by
+  let S := {w : Lp ℝ 1 μ | ∀ᵐ q ∂μ, ∃ k : ℤ, w q = k}
+  have hS : IsClosed S := by
+    convert isClosed_ae_mem_of_closed μ Real.isClosed_range_intCast using 1
+    ext w
+    simp only [S, mem_ofPred_eq, mem_range, eq_comm]
+  change u ∈ S
+  apply hS.mem_of_tendsto hSum
+  refine Eventually.of_forall fun s => ?_
+  change ∀ᵐ q ∂μ, ∃ k : ℤ, (∑ j ∈ s, v j) q = k
+  have hTerm : ∀ᵐ q ∂μ, ∀ j, ∃ k : ℤ, v j q = k := ae_all_iff.mpr hv
+  filter_upwards [hTerm, Lp.coeFn_finsetSum s v] with q hq he
+  choose k hk using hq
+  refine ⟨∑ j ∈ s, k j, ?_⟩
+  change (∑ j ∈ s, v j) q = _ at he
+  rw [he]
+  simp only [Finset.sum_apply, hk, Int.cast_sum]
 
 /-- A countable family of oriented simple Lipschitz loops on a common
 support, with summable lengths. -/
@@ -41,6 +63,11 @@ theorem length_nonneg (D : SupportedLoopFamily H) (j : D.Index) : 0 ≤ D.length
 
 /-- The sum of the component lengths. -/
 noncomputable def totalLength (D : SupportedLoopFamily H) : ℝ := ∑' j, D.length j
+
+theorem length_le_totalLength (D : SupportedLoopFamily H) (j : D.Index) : D.length j ≤ D.totalLength := by
+  classical
+  have h : Summable D.length := D.summableLength
+  simpa only [Finset.sum_singleton, totalLength] using h.sum_le_tsum {j} (fun i _ => D.length_nonneg i)
 
 noncomputable def initialLift (D : SupportedLoopFamily H) (j : D.Index) : Plane :=
   (QuotientAddGroup.mk_surjective (D.base j)).choose
@@ -98,45 +125,31 @@ theorem hasSum_filling (D : SupportedLoopFamily H) (hH : (μH[1] : Measure (Toru
     (hI : ArcInessential H) : HasSum (D.fillingTerm hH hI) (D.filling hH hI) :=
   (Summable.of_norm (D.summable_norm_fillingTerm hH hI)).hasSum
 
-theorem norm_filling_le (D : SupportedLoopFamily H) (hH : (μH[1] : Measure (Torus basis)) H < ∞)
-    (hI : ArcInessential H) : ‖D.filling hH hI‖ ≤ D.totalLength^2 / (4 * Real.pi) := by
+theorem norm_tsum_le_of_component_filling_bounds {E : Type*} [NormedAddCommGroup E] [CompleteSpace E]
+    (D : SupportedLoopFamily H) (u : D.Index → E) (hu : ∀ j, ‖u j‖ ≤ (D.length j)^2 / (4 * Real.pi)) :
+    ‖∑' j, u j‖ ≤ D.totalLength^2 / (4 * Real.pi) := by
   have hs : Summable D.length := D.summableLength
-  have hℓ (j : D.Index) : D.length j ≤ D.totalLength := by
-    classical
-    simpa only [Finset.sum_singleton, totalLength] using hs.sum_le_tsum {j} (fun i _ => D.length_nonneg i)
+  have hn : Summable fun j => ‖u j‖ :=
+    Summable.of_nonneg_of_le (fun _ => norm_nonneg _) hu (D.summable_sq_length.div_const (4 * Real.pi))
   calc
-    _ ≤ ∑' j, ‖D.fillingTerm hH hI j‖ := norm_tsum_le_tsum_norm (D.summable_norm_fillingTerm hH hI)
-    _ ≤ ∑' j, (D.length j)^2 / (4 * Real.pi) := (D.summable_norm_fillingTerm hH hI).tsum_le_tsum
-      (fun j => (D.fillingTerm_spec hH hI j).2.1) (D.summable_sq_length.div_const _)
+    _ ≤ ∑' j, ‖u j‖ := norm_tsum_le_tsum_norm hn
+    _ ≤ ∑' j, (D.length j)^2 / (4 * Real.pi) := hn.tsum_le_tsum hu (D.summable_sq_length.div_const _)
     _ = (∑' j, (D.length j)^2) / (4 * Real.pi) := tsum_div_const
     _ ≤ D.totalLength^2 / (4 * Real.pi) := by
       apply div_le_div_of_nonneg_right _ (by positivity)
       calc
         _ ≤ ∑' j, D.totalLength * D.length j := D.summable_sq_length.tsum_le_tsum
-          (fun j => by rw [pow_two]; exact mul_le_mul_of_nonneg_right (hℓ j) (D.length_nonneg j))
+          (fun j => by rw [pow_two]; exact mul_le_mul_of_nonneg_right (D.length_le_totalLength j) (D.length_nonneg j))
           (hs.mul_left _)
         _ = _ := by rw [hs.tsum_mul_left, ← totalLength, pow_two]
 
+theorem norm_filling_le (D : SupportedLoopFamily H) (hH : (μH[1] : Measure (Torus basis)) H < ∞)
+    (hI : ArcInessential H) : ‖D.filling hH hI‖ ≤ D.totalLength^2 / (4 * Real.pi) :=
+  D.norm_tsum_le_of_component_filling_bounds _ (fun j => (D.fillingTerm_spec hH hI j).2.1)
+
 theorem ae_integer_filling (D : SupportedLoopFamily H) (hH : (μH[1] : Measure (Torus basis)) H < ∞)
-    (hI : ArcInessential H) : ∀ᵐ q ∂latticeArea basis, ∃ k : ℤ, D.filling hH hI q = k := by
-  let μ := latticeArea basis
-  let S := {v : Lp ℝ 1 μ | ∀ᵐ q ∂μ, ∃ k : ℤ, v q = k}
-  have hS : IsClosed S := by
-    convert isClosed_ae_mem_of_closed μ Real.isClosed_range_intCast using 1
-    ext v
-    simp only [S, mem_ofPred_eq, mem_range, eq_comm]
-  change D.filling hH hI ∈ S
-  apply hS.mem_of_tendsto (D.hasSum_filling hH hI)
-  refine Eventually.of_forall fun s => ?_
-  change ∀ᵐ q ∂μ, ∃ k : ℤ, (∑ j ∈ s, D.fillingTerm hH hI j) q = k
-  have hTerm : ∀ᵐ q ∂μ, ∀ j, ∃ k : ℤ, D.fillingTerm hH hI j q = k :=
-    ae_all_iff.mpr fun j => (D.fillingTerm_spec hH hI j).1
-  filter_upwards [hTerm, Lp.coeFn_finsetSum s (D.fillingTerm hH hI)] with q hq he
-  choose k hk using hq
-  refine ⟨∑ j ∈ s, k j, ?_⟩
-  change (∑ j ∈ s, D.fillingTerm hH hI j) q = _ at he
-  rw [he]
-  simp only [Finset.sum_apply, hk, Int.cast_sum]
+    (hI : ArcInessential H) : ∀ᵐ q ∂latticeArea basis, ∃ k : ℤ, D.filling hH hI q = k :=
+  ae_integer_of_hasSum_L1 (fun j => (D.fillingTerm_spec hH hI j).1) (D.hasSum_filling hH hI)
 
 /-- Join two families on the same support by disjoint union of the indices. -/
 def concat (D E : SupportedLoopFamily H) : SupportedLoopFamily H where
@@ -241,12 +254,8 @@ private theorem variation_loopMeasure_lt_top (D : SupportedLoopFamily H) (j : D.
 /-- Setwise summation cannot increase variation beyond the sum of the
 component variations. -/
 theorem variation_le_sum_of_represents {D : SupportedLoopFamily H} {U : VectorMeasure (Torus basis) Plane}
-    (hD : D.Represents U) : U.variation ≤ Measure.sum (fun j => (D.loopMeasure j).variation) := by
-  apply VectorMeasure.variation_le_of_forall_enorm_le
-  intro s hs
-  rw [Measure.sum_apply _ hs]
-  exact (hD s hs).enorm_le_of_bounded ENNReal.summable.hasSum
-    (fun j => (D.loopMeasure j).enorm_measure_le_variation s)
+    (hD : D.Represents U) : U.variation ≤ Measure.sum (fun j => (D.loopMeasure j).variation) :=
+  variation_le_sum_of_vectorMeasure_hasSum D.loopMeasure U hD
 
 /-- A representation with additive total mass has additive mass on every
 Borel set. -/

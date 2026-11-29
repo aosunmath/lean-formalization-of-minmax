@@ -70,6 +70,12 @@ theorem closedPlanePathFilling_spec {F : C(I, Plane)} {K : ℝ≥0}
   obtain ⟨hi, hm, _, hbd⟩ := (exists_integralDensity_of_closed_planePath_length hF hclosed).choose_spec
   exact ⟨hi, hm, hbd⟩
 
+theorem closedPlanePathFilling_eq_zero_outside {F : C(I, Plane)} {K : ℝ≥0}
+    (hF : LipschitzWith K F) (hclosed : F 0 = F 1) :
+    ∀ᵐ p ∂(volume : Measure Plane), p ∉ Metric.closedBall (F 0) (eVariationOn F univ).toReal →
+      closedPlanePathFilling hF hclosed p = 0 :=
+  (exists_integralDensity_of_closed_planePath_length hF hclosed).choose_spec.2.2.1
+
 /-- Any integrable density with the distributional boundary of the path
 is its canonical planar filling. -/
 theorem eq_closedPlanePathFilling_of_boundary {F : C(I, Plane)} {K : ℝ≥0}

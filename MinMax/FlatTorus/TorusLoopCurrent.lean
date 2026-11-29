@@ -98,6 +98,24 @@ noncomputable def torusPathVectorMeasure (x : Plane) {a b : Torus basis} (γ : P
     (hx : (x : Torus basis) = a) : VectorMeasure (Torus basis) Plane :=
   (loopParameterMeasure.withDensityᵥ (planePathVelocity (liftTorusPath basis x γ hx))).map γ.extend
 
+/-- Projecting the measure of a lifted path gives its torus path measure. -/
+theorem map_planePathVectorMeasure_liftTorusPath (x : Plane) {a b : Torus basis} (γ : Path a b)
+    (hx : (x : Torus basis) = a) :
+    (planePathVectorMeasure (liftTorusPath basis x γ hx)).map (fun y : Plane => (y : Torus basis)) =
+      torusPathVectorMeasure x γ hx := by
+  let F := liftTorusPath basis x γ hx
+  have hπ : Measurable (fun y : Plane => (y : Torus basis)) := QuotientAddGroup.continuous_mk.measurable
+  have hF : Measurable (pathExtension F) := (F.continuous.comp continuous_projIcc).measurable
+  apply VectorMeasure.ext
+  intro s hs
+  have hPre : pathExtension F ⁻¹' ((fun y : Plane => (y : Torus basis)) ⁻¹' s) = γ.extend ⁻¹' s := by
+    ext t
+    change (pathExtension F t : Torus basis) ∈ s ↔ γ.extend t ∈ s
+    rw [show (pathExtension F t : Torus basis) = γ.extend t from
+      congrFun (liftTorusPath_lifts basis x γ hx) (projIcc 0 1 zero_le_one t)]
+  rw [VectorMeasure.map_apply _ hπ hs, planePathVectorMeasure, VectorMeasure.map_apply _ hF (hπ hs),
+    torusPathVectorMeasure, VectorMeasure.map_apply _ γ.extend.continuous.measurable hs, hPre]
+
 theorem torusPathVectorMeasure_cast (x : Plane) {a b a' b' : Torus basis} (γ : Path a b)
     (hx : (x : Torus basis) = a) (ha : a' = a) (hb : b' = b) :
     torusPathVectorMeasure x (γ.cast ha hb) (hx.trans ha.symm) = torusPathVectorMeasure x γ hx := by
