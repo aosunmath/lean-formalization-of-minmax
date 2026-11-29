@@ -1,0 +1,141 @@
+import MinMax.FlatTorus.TorusDensityMass
+import MinMax.FlatTorus.TorusModTwoTrace
+
+/-!
+# Parity boundary mass in flat area
+
+Taking the parity of a torus density contracts boundary mass with the
+unnormalized flat area as well. At zero winding, the reference terms
+vanish, so the boundary of a parity filling minimizes mass among the
+representatives in its parity class.
+-/
+
+namespace MinMax.FlatTorus
+
+open Filter MeasureTheory Set
+open scoped ENNReal
+
+variable {basis : LatticeBasis}
+
+private theorem vectorMeasureOneFormEval_smul (c : ℝ)
+    (U : VectorMeasure (Torus basis) Plane) (ω : ContinuousOneForm basis) :
+    vectorMeasureOneFormEval (c • U) ω = c * vectorMeasureOneFormEval U ω := by
+  have h (i : Fin 2) : vectorMeasureCoordinate (c • U) i = c • vectorMeasureCoordinate U i := by
+    apply VectorMeasure.ext
+    intro s hs
+    simp only [vectorMeasureCoordinate_apply, smul_apply, PiLp.smul_apply]
+  simp only [vectorMeasureOneFormEval, h, VectorMeasure.integral_smul_vectorMeasure, smul_eq_mul, mul_add]
+
+private theorem variation_real_smul (c : ℝ) (hc : 0 ≤ c) (U : VectorMeasure (Torus basis) Plane) :
+    (c • U).variation.real univ = c * U.variation.real univ := by
+  rw [Measure.real, VectorMeasure.variation_smul, Measure.smul_apply, Measure.nnreal_smul_coe_apply,
+    ENNReal.toReal_mul]
+  rw [ENNReal.coe_toReal, coe_nnnorm, Real.norm_eq_abs, abs_of_nonneg hc]
+  rfl
+
+set_option maxHeartbeats 850000 in
+/-- Taking density parity contracts the mass of the distributional
+boundary measured with flat area. -/
+theorem exists_torusAreaDensityParityBoundary_mass_le (u : Lp ℝ 1 (latticeArea basis))
+    (U : VectorMeasure (Torus basis) Plane) [IsFiniteMeasure U.variation]
+    (hU : ∀ ω : SmoothTorusOneForm basis, areaDensityBoundary ω.val ω.property u = vectorMeasureOneFormEval U ω.val) :
+    ∃ W : VectorMeasure (Torus basis) Plane, IsFiniteMeasure W.variation ∧
+      (∀ ω : SmoothTorusOneForm basis, areaDensityBoundary ω.val ω.property (densityParity u) =
+        vectorMeasureOneFormEval W ω.val) ∧ W.variation.real univ ≤ U.variation.real univ := by
+  let a := |signedLatticeArea basis|
+  have ha : 0 < a := abs_pos.mpr (signedLatticeArea_ne_zero basis)
+  have ha' : ENNReal.ofReal a ≠ 0 := ENNReal.ofReal_ne_zero_iff.mpr ha
+  have hI : Integrable (⇑u) (latticeProbability basis) :=
+    (integrable_smul_measure ha' ENNReal.ofReal_ne_top).mp (L1.integrable_coeFn u)
+  let hMem := memLp_one_iff_integrable.mpr hI
+  let v := hMem.toLp u
+  have hv : (⇑v : Torus basis → ℝ) =ᵐ[latticeProbability basis] u := hMem.coeFn_toLp
+  let V : VectorMeasure (Torus basis) Plane := a⁻¹ • U
+  have hV : ∀ ω : SmoothTorusOneForm basis, densityBoundaryTrace basis v ω = vectorMeasureOneFormEval V ω.val := by
+    intro ω
+    have h := hU ω
+    change (∫ x, u x * exteriorDerivativeCoefficient ω.val x ∂(ENNReal.ofReal a • latticeProbability basis)) =
+      vectorMeasureOneFormEval U ω.val at h
+    rw [integral_smul_measure, ENNReal.toReal_ofReal ha.le, smul_eq_mul] at h
+    change (∫ x, v x * exteriorDerivativeCoefficient ω.val x ∂latticeProbability basis) =
+      vectorMeasureOneFormEval (a⁻¹ • U) ω.val
+    rw [vectorMeasureOneFormEval_smul, ← h, ← mul_assoc, inv_mul_cancel₀ ha.ne', one_mul]
+    exact integral_congr_ae (hv.mono fun x hx => congrArg (fun r => r * exteriorDerivativeCoefficient ω.val x) hx)
+  obtain ⟨W, hWfin, hW, hMass⟩ := exists_torusDensityParityBoundary_mass_le v V hV
+  let _ := hWfin
+  refine ⟨a • W, inferInstance, ?_, ?_⟩
+  · intro ω
+    have hA : (⇑(densityParity u) : Torus basis → ℝ) =ᵐ[latticeProbability basis] densityParityValue ∘ u :=
+      (Measure.ae_ennreal_smul_measure_iff ha').mp (coeFn_densityParity u)
+    have hvP : densityParityValue ∘ (⇑v : Torus basis → ℝ) =ᵐ[latticeProbability basis] densityParityValue ∘ u :=
+      hv.mono fun x hx => congrArg densityParityValue hx
+    have hP : (⇑(densityParity u) : Torus basis → ℝ) =ᵐ[latticeProbability basis] densityParity v :=
+      hA.trans (hvP.symm.trans (coeFn_densityParity v).symm)
+    change (∫ x, densityParity u x * exteriorDerivativeCoefficient ω.val x
+      ∂(ENNReal.ofReal a • latticeProbability basis)) = vectorMeasureOneFormEval (a • W) ω.val
+    rw [integral_smul_measure, ENNReal.toReal_ofReal ha.le, smul_eq_mul,
+      vectorMeasureOneFormEval_smul, ← hW ω]
+    congr 1
+    exact integral_congr_ae (hP.mono fun x hx => congrArg (fun r => r * exteriorDerivativeCoefficient ω.val x) hx)
+  · rw [variation_real_smul a ha.le]
+    change W.variation.real univ ≤ (a⁻¹ • U).variation.real univ at hMass
+    rw [variation_real_smul a⁻¹ (inv_nonneg.mpr ha.le)] at hMass
+    exact (mul_le_mul_of_nonneg_left hMass ha.le).trans_eq (by rw [← mul_assoc, mul_inv_cancel₀ ha.ne', one_mul])
+
+private theorem areaDensityBoundary_complement (f : IndicatorFilling (latticeArea basis))
+    (ω : SmoothTorusOneForm basis) :
+    areaDensityBoundary ω.val ω.property (IndicatorFilling.complement (latticeArea basis) f).val =
+      -areaDensityBoundary ω.val ω.property f.val := by
+  change areaDensityBoundary ω.val ω.property (Lp.const 1 (latticeArea basis) (1 : ℝ) - f.val) = _
+  rw [map_sub]
+  have h : areaDensityBoundary ω.val ω.property (Lp.const 1 (latticeArea basis) (1 : ℝ)) = 0 := by
+    rw [areaDensityBoundary_apply]
+    have he := Lp.coeFn_const (p := 1) (μ := latticeArea basis) (1 : ℝ)
+    calc
+      _ = ∫ x, exteriorDerivativeCoefficient ω.val x ∂latticeArea basis := by
+        apply integral_congr_ae
+        filter_upwards [he] with x hx
+        change (Lp.const 1 (latticeArea basis) (1 : ℝ)) x = 1 at hx
+        simp only [hx, one_mul]
+      _ = 0 := integral_exteriorDerivativeCoefficient_eq_zero ω.val ω.property
+  rw [h, zero_sub]
+
+private theorem exists_parityFilling_boundary_of_zero_label (U : VectorMeasure (Torus basis) Plane)
+    [IsFiniteMeasure U.variation] (hZero : U univ = 0)
+    {σ : IndicatorFilling.ComplementQuotient (latticeArea basis)} (hσ : HasTorusDensityParity U σ) :
+    ∃ (f : IndicatorFilling (latticeArea basis)) (W : VectorMeasure (Torus basis) Plane),
+      IndicatorFilling.project (latticeArea basis) f = σ ∧ IsFiniteMeasure W.variation ∧
+      (∀ ω : SmoothTorusOneForm basis, areaDensityBoundary ω.val ω.property f.val =
+        vectorMeasureOneFormEval W ω.val) ∧ W.variation.real univ ≤ U.variation.real univ := by
+  obtain ⟨u, hu, hσ⟩ := hσ
+  have hU (ω : SmoothTorusOneForm basis) :
+      areaDensityBoundary ω.val ω.property u = vectorMeasureOneFormEval U ω.val := by
+    rw [hu.2 ω.val ω.property, hZero]
+    simp [latticeReferenceEval]
+  obtain ⟨W, hWfin, hW, hm⟩ := exists_torusAreaDensityParityBoundary_mass_le u U hU
+  exact ⟨densityParityFilling u hu.1, W, hσ, hWfin, hW, hm⟩
+
+/-- The mass of the parity filling's boundary is a lower bound for
+every finite-mass representative of the same parity at zero winding. -/
+theorem parityFilling_boundaryMass_le_of_zero_label (U W : VectorMeasure (Torus basis) Plane)
+    [IsFiniteMeasure U.variation] [IsFiniteMeasure W.variation] (hZero : U univ = 0)
+    (f : IndicatorFilling (latticeArea basis))
+    (hU : HasTorusDensityParity U (IndicatorFilling.project (latticeArea basis) f))
+    (hW : ∀ ω : SmoothTorusOneForm basis, areaDensityBoundary ω.val ω.property f.val =
+      vectorMeasureOneFormEval W ω.val) : W.variation.real univ ≤ U.variation.real univ := by
+  obtain ⟨e, V, he, hVfin, hV, hMass⟩ := exists_parityFilling_boundary_of_zero_label U hZero hU
+  let _ := hVfin
+  rcases (IndicatorFilling.project_eq_iff (latticeArea basis)).mp he with h | h
+  · have hEq : V = W := by
+      apply torusVectorMeasure_ext_of_smooth_tests
+      intro ω hω
+      rw [← hV ⟨ω, hω⟩, ← hW ⟨ω, hω⟩, h]
+    rwa [hEq] at hMass
+  · have hEq : V = -W := by
+      apply torusVectorMeasure_ext_of_smooth_tests
+      intro ω hω
+      rw [← hV ⟨ω, hω⟩, h, areaDensityBoundary_complement f ⟨ω, hω⟩,
+        hW ⟨ω, hω⟩, vectorMeasureOneFormEval_neg]
+    rwa [hEq, VectorMeasure.variation_neg] at hMass
+
+end MinMax.FlatTorus
