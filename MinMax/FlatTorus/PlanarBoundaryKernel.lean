@@ -186,6 +186,24 @@ private noncomputable def integralAgainstCompactTest (μ : Measure Plane) (ψ : 
   let hB := (hsupp.exists_bound_of_continuous hψ).choose_spec
   exact integralAgainstBoundedTest μ ψ hψ.aestronglyMeasurable (Eventually.of_forall hB)
 
+/-- An integrable top-degree planar filling is uniquely determined by
+its boundary on compactly supported smooth one-forms. -/
+theorem eq_planarDensity_of_same_boundary {μ : Measure Plane} {u v : Lp ℝ 1 μ}
+    (h : ∀ ω : Plane → Plane →L[ℝ] ℝ, ContDiff ℝ 1 ω → HasCompactSupport ω →
+      (∫ x, u x * planarExteriorDerivativeCoefficient ω x ∂μ) =
+        ∫ x, v x * planarExteriorDerivativeCoefficient ω x ∂μ) : u = v := by
+  apply sub_eq_zero.mp
+  apply Lp.ext
+  have hzero (ω : Plane → Plane →L[ℝ] ℝ) (hω : ContDiff ℝ 1 ω) (hωs : HasCompactSupport ω) :
+      (∫ x, (u - v) x * planarExteriorDerivativeCoefficient ω x ∂μ) = 0 := by
+    let L := integralAgainstCompactTest μ (planarExteriorDerivativeCoefficient ω)
+      (continuous_planarExteriorDerivativeCoefficient hω) (hasCompactSupport_planarExteriorDerivativeCoefficient hωs)
+    change L (u - v) = 0
+    rw [map_sub]
+    exact sub_eq_zero.mpr (h ω hω hωs)
+  exact (ae_eq_zero_of_zero_planar_distributional_boundary (L1.integrable_coeFn (u - v)) hzero).trans
+    (Lp.coeFn_zero ℝ 1 μ).symm
+
 set_option maxHeartbeats 600000 in
 /-- If the boundary evaluations of a mass-summable series of planar
 densities cancel, the sum of the densities is zero in `L¹`. -/

@@ -49,7 +49,8 @@ private theorem absolutelyContinuous_pathExtension_coord {F : C(I, Plane)} {K : 
   let p : Plane →L[ℝ] ℝ := PiLp.proj 2 (fun _ : Fin 2 => ℝ) i
   exact (p.lipschitzWith.comp (lipschitzWith_pathExtension hF)).lipschitzOnWith.absolutelyContinuousOnInterval
 
-private theorem integrable_planePathVelocity {F : C(I, Plane)} {K : ℝ≥0} (hF : LipschitzWith K F) :
+/-- The almost-everywhere velocity of a Lipschitz path is integrable on its parameter interval. -/
+theorem integrable_planePathVelocity {F : C(I, Plane)} {K : ℝ≥0} (hF : LipschitzWith K F) :
     Integrable (planePathVelocity F) loopParameterMeasure := by
   apply Integrable.of_eval_piLp
   intro i
@@ -292,6 +293,25 @@ theorem torusLoopWinding_enorm_le_variation (x : Plane) (γ : Path (x : Torus ba
   rw [← torusLoopVectorMeasure_univ x γ hγ]
   exact (torusLoopVectorMeasure x γ).enorm_measure_le_variation univ
 
+/-- A closed plane path admits an integer density on its initial-point
+ball whose boundary agrees with the velocity integral. -/
+theorem exists_integralDensity_of_closed_planePath {F : C(I, Plane)} {K : ℝ≥0}
+    (hF : LipschitzWith K F) (hclosed : F 0 = F 1) :
+    ∃ U : Lp ℝ 1 (volume : Measure Plane), (∀ᵐ p ∂(volume : Measure Plane), ∃ k : ℤ, U p = k) ∧
+      ‖U‖ ≤ (K : ℝ)^2 / 4 ∧
+      (∀ᵐ p ∂(volume : Measure Plane), p ∉ Metric.closedBall (F 0) K → U p = 0) ∧
+      ∀ ω : Plane → Plane →L[ℝ] ℝ, ContDiff ℝ 1 ω →
+        (∫ p, U p * planarExteriorDerivativeCoefficient ω p) =
+          ∫ t in Ioc (0 : ℝ) 1, ω (F (projIcc 0 1 zero_le_one t)) (planePathVelocity F t) := by
+  have hc : pathExtension F 0 = pathExtension F 1 := by rwa [pathExtension_zero, pathExtension_one]
+  have hInt : IntervalIntegrable (planePathVelocity F) volume 0 1 :=
+    ⟨integrable_planePathVelocity hF, by simp⟩
+  obtain ⟨u, hu, hm, hs, hbd⟩ := exists_integral_planar_filling_of_closed_lipschitz
+    (lipschitzWith_pathExtension hF) hc (ae_hasDerivAt_planePathVelocity hF) hInt
+  refine ⟨u, hu, hm, ?_, fun ω hω => ?_⟩
+  · simpa only [pathExtension_zero] using hs
+  · simpa only [intervalIntegral.integral_of_le zero_le_one, pathExtension] using hbd ω hω
+
 /-- The plane lift of a zero-winding Lipschitz torus loop bounds an
 integer density. Lattice projection gives a torus density with the loop
 as boundary on all smooth periodic one-forms. -/
@@ -307,12 +327,8 @@ theorem exists_integralDensity_of_zero_winding_torusLoop (x : Plane)
   have hF := lipschitzWith_liftTorusLoop basis x γ hγ
   have hw' := congrArg Subtype.val hw
   change F 1 - x = 0 at hw'
-  have hc : pathExtension F 0 = pathExtension F 1 := by
-    rw [pathExtension_zero, pathExtension_one, liftTorusLoop_zero, sub_eq_zero.mp hw']
-  have hInt : IntervalIntegrable (planePathVelocity F) volume 0 1 :=
-    ⟨integrable_planePathVelocity hF, by simp⟩
-  obtain ⟨u, hu, hm, _, hbd⟩ := exists_integral_planar_filling_of_closed_lipschitz
-    (lipschitzWith_pathExtension hF) hc (ae_hasDerivAt_planePathVelocity hF) hInt
+  have hc : F 0 = F 1 := (liftTorusLoop_zero basis x γ).trans (sub_eq_zero.mp hw').symm
+  obtain ⟨u, hu, hm, _, hbd⟩ := exists_integralDensity_of_closed_planePath hF hc
   refine ⟨projectPlanarDensityL1 basis u, ae_projectPlanarDensityL1_integer basis u hu,
     (norm_projectPlanarDensityL1_le basis u).trans hm, ?_⟩
   intro ω hω
@@ -327,7 +343,7 @@ theorem exists_integralDensity_of_zero_winding_torusLoop (x : Plane)
   change (∫ q, projectPlanarDensityL1 basis u q * ψ q ∂latticeArea basis) = _
   rw [integral_projectPlanarDensityL1_mul basis u ψ]
   simp_rw [hD]
-  rw [hbd ω₀ hω, intervalIntegral.integral_of_le zero_le_one]
+  rw [hbd ω₀ hω]
   change (∫ t, ω (pathExtension F t : Torus basis) (planePathVelocity F t) ∂loopParameterMeasure) = _
   exact integral_congr_ae (Filter.Eventually.of_forall fun t =>
     congrArg (fun q : Torus basis => ω q (planePathVelocity F t)) (hproj t))
