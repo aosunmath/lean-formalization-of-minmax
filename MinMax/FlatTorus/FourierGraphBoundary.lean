@@ -92,6 +92,24 @@ noncomputable def latticeGraphChart (basis : LatticeBasis) (swapAxes : Bool) (g 
     (z : ℝ × ℝ) : Torus basis :=
   (latticePlaneLift basis swapAxes (z.1, z.2 + g z.1) : Plane)
 
+theorem measurable_latticeGraphChart (basis : LatticeBasis) (swapAxes : Bool)
+    {g : ℝ → ℝ} (hgm : Measurable g) : Measurable (latticeGraphChart basis swapAxes g) :=
+  QuotientAddGroup.continuous_mk.measurable.comp
+    ((latticePlaneLift basis swapAxes).continuous.measurable.comp (graphShear g hgm).measurable)
+
+private theorem injOn_latticeGraphChart {basis : LatticeBasis} (swapAxes : Bool)
+    {g : ℝ → ℝ} (hgm : Measurable g) {a b : ℝ} {S : Set (ℝ × ℝ)}
+    (hCell : graphShear g hgm '' S ⊆ openLatticeCell a b) :
+    InjOn (latticeGraphChart basis swapAxes g) S := by
+  let e := graphShear g hgm
+  intro x hx y hy heq
+  apply e.injective
+  apply injOn_orderedRealLatticeCoordinates basis swapAxes a b
+    (hCell (mem_image_of_mem e hx)) (hCell (mem_image_of_mem e hy))
+  change realLatticeCoordinates basis (latticeAxisOrder swapAxes (e x)) =
+    realLatticeCoordinates basis (latticeAxisOrder swapAxes (e y))
+  rwa [← latticePlaneLift_coe, ← latticePlaneLift_coe]
+
 /-- For a graph box where each side lies entirely inside or outside the
 negative sublevel, the distributional boundary on forms supported in the
 box is integration along the graph with multiplicity `-1`, `0`, or `1`. -/
@@ -134,11 +152,7 @@ theorem LatticePolygon.fourierBoundaryCurrent_eq_localGraphIntegral {basis : Lat
   have hQ : Q = q ∘ e := funext fun z => latticePlaneLift_coe basis swapAxes (e z)
   have hQS (z : ℝ × ℝ) : Q z = (H z : Torus basis) := rfl
   have hIS : I ⊆ S := fun z hz => ⟨⟨hz.1.1.le, hz.2.1.le⟩, ⟨hz.1.2.le, hz.2.2.le⟩⟩
-  have hInj : InjOn Q S := by
-    rw [hQ]
-    intro x hx y hy heq
-    exact e.injective (injOn_orderedRealLatticeCoordinates basis swapAxes a b
-      (hCell (mem_image_of_mem e hx)) (hCell (mem_image_of_mem e hy)) heq)
+  have hInj : InjOn Q S := injOn_latticeGraphChart swapAxes hgm hCell
   have hzero (z : ℝ × ℝ) (hz : z ∈ S) (hzi : z ∉ I) : ω (Q z) = 0 := by
     apply image_eq_zero_of_notMem_tsupport
     intro hzsup
@@ -185,10 +199,7 @@ theorem LatticePolygon.fourierBoundaryCurrent_eq_localGraphIntegral {basis : Lat
     rw [show V = _ from negativeIndicator_mul_eq_indicator f.val (exteriorDerivativeCoefficient ω)]
     have hc := LatticePolygon.continuous_exteriorDerivativeCoefficient ω hω
     exact hc.measurable.indicator (measurableSet_lt f.val.continuous.measurable measurable_const)
-  have hQmeas : Measurable Q := by
-    rw [hQ]
-    exact ((measurePreserving_realLatticeCoordinates basis a b).measurable.comp
-      (latticeAxisOrder swapAxes).measurable).comp e.measurable
+  have hQmeas : Measurable Q := measurable_latticeGraphChart basis swapAxes hgm
   have hbnd : P.fourierBoundaryCurrent f ω = |signedLatticeArea basis| * ∫ z in S, V (Q z) := by
     rw [P.fourierBoundaryCurrent_apply_of_contDiff f ω hω]
     change (∫ x, V x ∂latticeArea basis) = _
@@ -253,7 +264,10 @@ theorem LatticePolygon.fourierBoundaryCurrent_locally_graphIntegral_off_finite {
     ∃ bad : Set (Torus basis), bad.Finite ∧ P.fourierPerimeterMeasure f bad = 0 ∧
       ∀ x ∉ bad, f.val x = 0 →
         ∃ (swapAxes : Bool) (g : ℝ → ℝ) (u v t : ℝ) (m : ℤ),
-          (-1 ≤ m ∧ m ≤ 1) ∧ (∀ a ∈ Icc u v, ContDiffAt ℝ 2 g a) ∧
+          u < v ∧ 0 < t ∧ Measurable g ∧ (-1 ≤ m ∧ m ≤ 1) ∧
+          (∀ a ∈ Icc u v, ContDiffAt ℝ 2 g a) ∧
+          InjOn (latticeGraphChart basis swapAxes g) (Icc (u, -t) (v, t)) ∧
+          (∀ a ∈ Icc u v, f.val (latticeGraphChart basis swapAxes g (a, 0)) = 0) ∧
           IsOpen (latticeGraphChart basis swapAxes g '' (Ioo u v ×ˢ Ioo (-t) t)) ∧
           x ∈ latticeGraphChart basis swapAxes g '' (Ioo u v ×ˢ Ioo (-t) t) ∧
           ∀ (ω : ContinuousOneForm basis), ContDiff ℝ 1 (fun y : Plane => ω (y : Torus basis)) →
@@ -327,13 +341,21 @@ theorem LatticePolygon.fourierBoundaryCurrent_locally_graphIntegral_off_finite {
       simpa [hp, hp.asymm] using hsign z ⟨hz.1.1, hz.2.1⟩ ⟨(neg_nonpos.mpr htp.le).trans hz.1.2, hz.2.2⟩)
     (fun z hz hn => by
       simpa [hn, hn.asymm] using hsign z ⟨hz.1.1, hz.2.1⟩ ⟨hz.1.2, hz.2.2.trans htp.le⟩)
-  refine ⟨swapAxes, g', u, v, t, m, hm, hg', isOpen_latticeGraphChart_rect swapAxes hgm (fun p hp =>
+  refine ⟨swapAxes, g', u, v, t, m, hcu.trans hcv, htp, hgm, hm, hg',
+    injOn_latticeGraphChart swapAxes hgm hCell, ?_, isOpen_latticeGraphChart_rect swapAxes hgm (fun p hp =>
     (hg' p ⟨hp.1.le, hp.2.le⟩).continuousAt), ?_, hformula⟩
-  refine ⟨(c, 0), ⟨⟨hcu, hcv⟩, ⟨neg_lt_zero.mpr htp, htp⟩⟩, ?_⟩
-  change Q (c, 0) = x
-  rw [hQ]
-  change q (c, 0 + g' c) = x
-  rw [zero_add, hGeq c ⟨hcu.le, hcv.le⟩]
-  exact hpoint
+  · intro p hp
+    change f.val (Q (p, 0)) = 0
+    rw [hQ]
+    change f.val (q (p, 0 + g' p)) = 0
+    rw [zero_add, hGeq p hp]
+    have hzero := (hsigns p (hX p hp) 0 ⟨neg_lt_zero.mpr hs, hs⟩).1.mpr rfl
+    simpa using hzero
+  · refine ⟨(c, 0), ⟨⟨hcu, hcv⟩, ⟨neg_lt_zero.mpr htp, htp⟩⟩, ?_⟩
+    change Q (c, 0) = x
+    rw [hQ]
+    change q (c, 0 + g' c) = x
+    rw [zero_add, hGeq c ⟨hcu.le, hcv.le⟩]
+    exact hpoint
 
 end MinMax.FlatTorus

@@ -221,9 +221,11 @@ private theorem projectionMass_fourierUnitNormal_restrict
         measureReal_def, withDensity_apply _ hs,
         integral_norm_eq_lintegral_enorm hi.integrableOn.aestronglyMeasurable]
 
-private theorem integral_signedDensity {X : Type*} [TopologicalSpace X] [CompactSpace X]
-    [MeasurableSpace X] [BorelSpace X] {μ : Measure X} {g : X → ℝ}
-    (hg : Integrable g μ) (hmeas : Measurable g) (ψ : C(X, ℝ)) :
+/-- Integrate a bounded measurable test against a signed density. -/
+theorem integral_signedDensity_of_bounded_measurable {X : Type*}
+    [MeasurableSpace X] {μ : Measure X} {g ψ : X → ℝ}
+    (hg : Integrable g μ) (hmeas : Measurable g) (hψ : Measurable ψ)
+    {C : ℝ} (hbound : ∀ x, ‖ψ x‖ ≤ C) :
     ∫ᵛ x, ψ x ∂<•(μ.withDensityᵥ g) = ∫ x, ψ x * g x ∂μ := by
   let p : X → ℝ≥0∞ := fun x => ENNReal.ofReal (g x)
   let n : X → ℝ≥0∞ := fun x => ENNReal.ofReal (-g x)
@@ -240,7 +242,7 @@ private theorem integral_signedDensity {X : Type*} [TopologicalSpace X] [Compact
   have hin (m : Measure X) [IsFiniteMeasure m] : VectorMeasure.Integrable m.toSignedMeasure ψ := by
     change Integrable ψ m.toSignedMeasure.variation
     rw [Measure.variation_toSignedMeasure]
-    exact ψ.continuous.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+    exact Integrable.of_bound hψ.aestronglyMeasurable C (.of_forall hbound)
   have hpoint (x : X) : (p x).toReal - (n x).toReal = g x := by
     rcases le_total (g x) 0 with hx | hx
     · simp [p, n, ENNReal.ofReal_of_nonpos hx, ENNReal.toReal_ofReal (neg_nonneg.mpr hx)]
@@ -259,15 +261,20 @@ private theorem integral_signedDensity {X : Type*} [TopologicalSpace X] [Compact
     integral_withDensity_eq_integral_toReal_smul hnm
       (Filter.Eventually.of_forall fun _ => ENNReal.ofReal_lt_top)]
   simp only [smul_eq_mul]
-  have hψ := ψ.continuous.aestronglyMeasurable (μ := μ)
-  have hbnd := Filter.Eventually.of_forall (f := ae μ) fun x => ψ.norm_coe_le_norm x
-  rw [← integral_sub (hgp.mul_bdd hψ hbnd) (hgn.mul_bdd hψ hbnd)]
+  have hbnd := Filter.Eventually.of_forall (f := ae μ) hbound
+  rw [← integral_sub (hgp.mul_bdd hψ.aestronglyMeasurable hbnd) (hgn.mul_bdd hψ.aestronglyMeasurable hbnd)]
   apply integral_congr_ae
   filter_upwards with x
   rw [← hpoint x, mul_sub]
   ring
 
-private theorem norm_clockwiseQuarterTurn (v : Plane) :
+private theorem integral_signedDensity {X : Type*} [TopologicalSpace X] [CompactSpace X]
+    [MeasurableSpace X] [BorelSpace X] {μ : Measure X} {g : X → ℝ}
+    (hg : Integrable g μ) (hmeas : Measurable g) (ψ : C(X, ℝ)) :
+    ∫ᵛ x, ψ x ∂<•(μ.withDensityᵥ g) = ∫ x, ψ x * g x ∂μ :=
+  integral_signedDensity_of_bounded_measurable hg hmeas ψ.continuous.measurable ψ.norm_coe_le_norm
+
+theorem norm_clockwiseQuarterTurn (v : Plane) :
     ‖clockwiseQuarterTurn v‖ = ‖v‖ := by
   rw [EuclideanSpace.norm_eq, EuclideanSpace.norm_eq, Fin.sum_univ_two, Fin.sum_univ_two]
   change √(‖v 1‖ ^ 2 + ‖-v 0‖ ^ 2) = √(‖v 0‖ ^ 2 + ‖v 1‖ ^ 2)

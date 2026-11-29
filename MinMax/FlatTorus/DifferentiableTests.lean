@@ -1,7 +1,9 @@
 import MinMax.FlatTorus.NodalSets
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import Mathlib.Topology.ContinuousMap.StoneWeierstrass
+import Mathlib.Topology.UrysohnsLemma
 
 /-!
 # Differentiable tests on flat tori
@@ -183,5 +185,43 @@ theorem dense_differentiableTestAlgebra (basis : LatticeBasis) :
   apply dense_iff_closure_eq.mpr
   exact congrArg (fun A : Subalgebra ℝ C(Torus basis, ℝ) => (A : Set C(Torus basis, ℝ)))
     (ContinuousMap.subalgebra_topologicalClosure_eq_top_of_separatesPoints _ hsep)
+
+/-- A compact subset of an open torus set admits a differentiable cutoff
+equal to one on the compact subset and supported inside the open set. -/
+theorem exists_differentiableCutoff {K U : Set (Torus basis)}
+    (hK : IsCompact K) (hU : IsOpen U) (hsub : K ⊆ U) :
+    ∃ χ : C(Torus basis, ℝ), χ ∈ differentiableTestAlgebra basis ∧
+      tsupport (fun x => χ x) ⊆ U ∧ EqOn χ 1 K ∧ ∀ x, χ x ∈ Icc (0 : ℝ) 1 := by
+  have hdisj : Disjoint Uᶜ K := disjoint_left.mpr fun x hx hKx => hx (hsub hKx)
+  obtain ⟨φ, hzero, hone, _⟩ :=
+    exists_continuous_zero_one_of_isClosed hU.isClosed_compl hK.isClosed hdisj
+  obtain ⟨ψ, hψdist, hψ⟩ := (Metric.dense_iff.mp (dense_differentiableTestAlgebra basis)) φ (1 / 8) (by norm_num)
+  have hdist : ‖ψ - φ‖ < 1 / 8 := by simpa only [Metric.mem_ball, dist_eq_norm] using hψdist
+  have hpoint (x : Torus basis) : |ψ x - φ x| < 1 / 8 := by
+    have h := ((ψ - φ).norm_coe_le_norm x).trans_lt hdist
+    simpa only [ContinuousMap.sub_apply, Real.norm_eq_abs] using h
+  let χ : C(Torus basis, ℝ) := ⟨fun x => Real.smoothTransition (2 * (ψ x - 1 / 4)),
+    Real.smoothTransition.continuous.comp (continuous_const.mul (ψ.continuous.sub continuous_const))⟩
+  refine ⟨χ, ?_, ?_, ?_, fun x => ⟨Real.smoothTransition.nonneg _, Real.smoothTransition.le_one _⟩⟩
+  · have hψdiff : ContDiff ℝ 1 (fun y : Plane => ψ (y : Torus basis)) := hψ
+    exact Real.smoothTransition.contDiff.comp (contDiff_const.mul (hψdiff.sub contDiff_const))
+  · have hlevel : tsupport (fun x => χ x) ⊆ {x | (1 / 4 : ℝ) ≤ ψ x} := by
+      apply closure_minimal _ (isClosed_le continuous_const ψ.continuous)
+      intro x hx
+      have hn : Real.smoothTransition (2 * (ψ x - 1 / 4)) ≠ 0 := hx
+      change (1 / 4 : ℝ) ≤ ψ x
+      by_contra! h
+      exact hn (Real.smoothTransition.zero_of_nonpos (by linarith))
+    intro x hx
+    by_contra hxu
+    have hh₀ : φ x = 0 := hzero hxu
+    have hh₁ : (1 / 4 : ℝ) ≤ ψ x := hlevel hx
+    have hh₂ := (abs_lt.mp (hpoint x)).2
+    linarith
+  · intro x hx
+    change Real.smoothTransition (2 * (ψ x - 1 / 4)) = 1
+    have hh₁ : φ x = 1 := hone hx
+    have hh₂ := (abs_lt.mp (hpoint x)).1
+    exact Real.smoothTransition.one_of_one_le (by linarith)
 
 end MinMax.FlatTorus

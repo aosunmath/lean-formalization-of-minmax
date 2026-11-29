@@ -17,7 +17,8 @@ open MeasureTheory
 
 variable {basis : LatticeBasis}
 
-private noncomputable abbrev coordinateVector (i : Fin 2) : Plane := EuclideanSpace.single i 1
+/-- A standard orthonormal coordinate vector of the covering plane. -/
+noncomputable abbrev coordinateVector (i : Fin 2) : Plane := EuclideanSpace.single i 1
 
 /-- The continuous one-forms in the flat trivialization. -/
 abbrev ContinuousOneForm (basis : LatticeBasis) := C(Torus basis, Plane →L[ℝ] ℝ)
