@@ -204,19 +204,15 @@ private theorem exists_even_shiftedReferenceDensity (U : VectorMeasure (Torus ba
     vectorMeasureOneFormEval_neg, shiftedReferenceMeasure_eval, latticeReferenceEval, hRepr, hRepr]
   ring
 
-private theorem variation_restrict_sub_of_null (U R : VectorMeasure (Torus basis) Plane)
-    {S : Set (Torus basis)} (hS : MeasurableSet S) (hR : R.variation S = 0) :
-    (U - R).variation.restrict S = U.variation.restrict S := by
-  have hZero : R.restrict S = 0 := by
-    apply VectorMeasure.ext
-    intro E hE
-    rw [VectorMeasure.restrict_apply _ hS hE, zero_apply]
-    apply enorm_eq_zero.mp
-    apply le_antisymm _ bot_le
-    exact (VectorMeasure.enorm_measure_le_variation R (E ∩ S)).trans
-      ((measure_mono inter_subset_right).trans_eq hR)
-  rw [← VectorMeasure.variation_restrict hS, ← VectorMeasure.variation_restrict hS,
-    VectorMeasure.restrict_sub, hZero, sub_zero]
+private theorem restrict_eq_zero_of_variation_null (R : VectorMeasure (Torus basis) Plane)
+    {S : Set (Torus basis)} (hS : MeasurableSet S) (hR : R.variation S = 0) : R.restrict S = 0 := by
+  apply VectorMeasure.ext
+  intro E hE
+  rw [VectorMeasure.restrict_apply _ hS hE, zero_apply]
+  apply enorm_eq_zero.mp
+  apply le_antisymm _ bot_le
+  exact (VectorMeasure.enorm_measure_le_variation R (E ∩ S)).trans
+    ((measure_mono inter_subset_right).trans_eq hR)
 
 private theorem axesSupport_three_inter_eq_empty :
     (axesSupport (basis := basis) ((0 : ℝ) : UnitAddCircle) ∩
@@ -236,46 +232,50 @@ private theorem axesSupport_three_inter_eq_empty :
   simp only [axesSupport, mem_ofPred_eq] at h₀ h₁ h₂
   rcases h₀ with h₀ | h₀ <;> rcases h₁ with h₁ | h₁ <;> rcases h₂ with h₂ | h₂ <;> grind
 
-set_option maxHeartbeats 1200000 in
-/-- At any even winding, the boundary variation of the parity filling is
-dominated by the variation of a finite-mass representative of its class. -/
-theorem parityFilling_boundaryVariation_le_of_even_label (U W : VectorMeasure (Torus basis) Plane)
-    [IsFiniteMeasure U.variation] [IsFiniteMeasure W.variation]
+set_option maxHeartbeats 1300000 in
+private theorem mappedParityFilling_boundaryVariation_le_of_even_label
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (F : VectorMeasure (Torus basis) Plane →ₗ[ℝ] VectorMeasure (Torus basis) E)
+    (hRestrict : ∀ (R : VectorMeasure (Torus basis) Plane) {S : Set (Torus basis)},
+      MeasurableSet S → F (R.restrict S) = (F R).restrict S)
+    (hParity : ∀ (u : Lp ℝ 1 (latticeArea basis)) (U W : VectorMeasure (Torus basis) Plane)
+      [IsFiniteMeasure U.variation] [IsFiniteMeasure W.variation],
+      (∀ ω : SmoothTorusOneForm basis, areaDensityBoundary ω.val ω.property u = vectorMeasureOneFormEval U ω.val) →
+      (∀ ω : SmoothTorusOneForm basis, areaDensityBoundary ω.val ω.property (densityParity u) =
+        vectorMeasureOneFormEval W ω.val) → (F W).variation ≤ (F U).variation)
+    (U W : VectorMeasure (Torus basis) Plane) [IsFiniteMeasure U.variation] [IsFiniteMeasure W.variation]
     (z : lattice basis) (hz : U univ = (2 : ℝ) • (z : Plane))
     (f : IndicatorFilling (latticeArea basis))
     (hU : HasTorusDensityParity U (IndicatorFilling.project (latticeArea basis) f))
     (hW : ∀ ω : SmoothTorusOneForm basis, areaDensityBoundary ω.val ω.property f.val =
-      vectorMeasureOneFormEval W ω.val) : W.variation ≤ U.variation := by
+      vectorMeasureOneFormEval W ω.val) : (F W).variation ≤ (F U).variation := by
   obtain ⟨u, hu, hσ⟩ := hU
   have hDom (r : ℝ) :
-      W.variation.restrict (axesSupport (basis := basis) (r : UnitAddCircle))ᶜ ≤
-        U.variation.restrict (axesSupport (basis := basis) (r : UnitAddCircle))ᶜ := by
+      (F W).variation.restrict (axesSupport (basis := basis) (r : UnitAddCircle))ᶜ ≤
+        (F U).variation.restrict (axesSupport (basis := basis) (r : UnitAddCircle))ᶜ := by
     let S := axesSupport (basis := basis) (r : UnitAddCircle)
-    have hS := (isClosed_axesSupport (basis := basis) (r : UnitAddCircle)).measurableSet
+    have hS := (isClosed_axesSupport (basis := basis) (r : UnitAddCircle)).measurableSet.compl
     let R := shiftedReferenceMeasure z r
     obtain ⟨v, hP, hv⟩ := exists_even_shiftedReferenceDensity U z hz u hu r
     let _ : IsFiniteMeasure (U - R).variation := isFiniteMeasure_of_le _ VectorMeasure.variation_sub_le
-    obtain ⟨V, hVfin, hV, hLe⟩ := exists_torusAreaDensityParityBoundary_variation_le v (U - R) hv
-    let _ := hVfin
-    have hEqVar : V.variation = W.variation := by
+    have hLe : (F W).variation ≤ (F (U - R)).variation := by
       rcases (IndicatorFilling.project_eq_iff (latticeArea basis)).mp hσ with he | he
-      · have h : V = W := by
-          apply torusVectorMeasure_ext_of_smooth_tests
-          intro ω hω
-          rw [← hV ⟨ω, hω⟩, hP, ← hW ⟨ω, hω⟩]
-          exact congrArg (areaDensityBoundary ω hω) (congrArg Subtype.val he)
-        rw [h]
-      · have h : V = -W := by
-          apply torusVectorMeasure_ext_of_smooth_tests
-          intro ω hω
-          rw [← hV ⟨ω, hω⟩, hP, vectorMeasureOneFormEval_neg, ← hW ⟨ω, hω⟩,
-            ← areaDensityBoundary_complement f ⟨ω, hω⟩]
-          exact congrArg (areaDensityBoundary ω hω) (congrArg Subtype.val he)
-        rw [h, VectorMeasure.variation_neg]
-    have hRestricted := Measure.restrict_mono (le_refl Sᶜ) hLe
-    rw [hEqVar, variation_restrict_sub_of_null U R hS.compl (shiftedReferenceMeasure_variation_compl_zero z r)]
-      at hRestricted
-    exact hRestricted
+      · apply hParity v (U - R) W hv
+        intro ω
+        rw [hP, show densityParity u = f.val from congrArg Subtype.val he, hW ω]
+      · let _ : IsFiniteMeasure (-W).variation := by rw [VectorMeasure.variation_neg]; infer_instance
+        have hNeg : ∀ ω : SmoothTorusOneForm basis, areaDensityBoundary ω.val ω.property (densityParity v) =
+            vectorMeasureOneFormEval (-W) ω.val := by
+          intro ω
+          rw [hP, show densityParity u = (IndicatorFilling.complement (latticeArea basis) f).val from
+            congrArg Subtype.val he, areaDensityBoundary_complement f ω, hW ω, vectorMeasureOneFormEval_neg]
+        simpa only [map_neg, VectorMeasure.variation_neg] using hParity v (U - R) (-W) hv hNeg
+    have hZero : R.restrict Sᶜ = 0 :=
+      restrict_eq_zero_of_variation_null R hS (shiftedReferenceMeasure_variation_compl_zero z r)
+    have hEq : (F (U - R)).variation.restrict Sᶜ = (F U).variation.restrict Sᶜ := by
+      rw [← VectorMeasure.variation_restrict hS, ← VectorMeasure.variation_restrict hS,
+        ← hRestrict (U - R) hS, VectorMeasure.restrict_sub, hZero, sub_zero, hRestrict U hS]
+    exact (Measure.restrict_mono (le_refl Sᶜ) hLe).trans_eq hEq
   let S₀ := axesSupport (basis := basis) ((0 : ℝ) : UnitAddCircle)
   let S₁ := axesSupport (basis := basis) ((1 / 3 : ℝ) : UnitAddCircle)
   let S₂ := axesSupport (basis := basis) ((2 / 3 : ℝ) : UnitAddCircle)
@@ -288,7 +288,7 @@ theorem parityFilling_boundaryVariation_le_of_even_label (U W : VectorMeasure (T
     exact he
   have hSub (r : ℝ) (E : Set (Torus basis)) (hE : MeasurableSet E)
       (h : E ⊆ (axesSupport (basis := basis) (r : UnitAddCircle))ᶜ) :
-      W.variation E ≤ U.variation E := by
+      (F W).variation E ≤ (F U).variation E := by
     have he := Measure.le_iff.mp (hDom r) E hE
     rwa [Measure.restrict_apply hE, Measure.restrict_apply hE, inter_eq_left.mpr h] at he
   apply Measure.le_iff.mpr
@@ -298,11 +298,37 @@ theorem parityFilling_boundaryVariation_le_of_even_label (U W : VectorMeasure (T
   have h₂ := hSub (2 / 3) ((E ∩ S₀) ∩ S₁) ((hE.inter hS₀).inter hS₁)
     ((show (E ∩ S₀) ∩ S₁ ⊆ S₀ ∩ S₁ from fun _ h => ⟨h.1.2, h.2⟩).trans hCovered)
   calc
-    W.variation E = W.variation ((E ∩ S₀) ∩ S₁) + W.variation ((E ∩ S₀) \ S₁) + W.variation (E \ S₀) := by
+    (F W).variation E = (F W).variation ((E ∩ S₀) ∩ S₁) + (F W).variation ((E ∩ S₀) \ S₁) + (F W).variation (E \ S₀) := by
       rw [measure_inter_add_sdiff _ hS₁, measure_inter_add_sdiff _ hS₀]
-    _ ≤ U.variation ((E ∩ S₀) ∩ S₁) + U.variation ((E ∩ S₀) \ S₁) + U.variation (E \ S₀) :=
+    _ ≤ (F U).variation ((E ∩ S₀) ∩ S₁) + (F U).variation ((E ∩ S₀) \ S₁) + (F U).variation (E \ S₀) :=
       add_le_add (add_le_add h₂ h₁) h₀
-    _ = U.variation E := by rw [measure_inter_add_sdiff _ hS₁, measure_inter_add_sdiff _ hS₀]
+    _ = (F U).variation E := by rw [measure_inter_add_sdiff _ hS₁, measure_inter_add_sdiff _ hS₀]
+
+/-- At any even winding, the boundary variation of the parity filling is
+dominated by the variation of a finite-mass representative of its class. -/
+theorem parityFilling_boundaryVariation_le_of_even_label (U W : VectorMeasure (Torus basis) Plane)
+    [IsFiniteMeasure U.variation] [IsFiniteMeasure W.variation]
+    (z : lattice basis) (hz : U univ = (2 : ℝ) • (z : Plane))
+    (f : IndicatorFilling (latticeArea basis))
+    (hU : HasTorusDensityParity U (IndicatorFilling.project (latticeArea basis) f))
+    (hW : ∀ ω : SmoothTorusOneForm basis, areaDensityBoundary ω.val ω.property f.val =
+      vectorMeasureOneFormEval W ω.val) : W.variation ≤ U.variation :=
+  mappedParityFilling_boundaryVariation_le_of_even_label LinearMap.id (fun _ _ _ => rfl)
+    torusAreaDensityParityBoundary_variation_le U W z hz f hU hW
+
+/-- At any even winding, parity also contracts the variation of each
+scalar projection of the representative. -/
+theorem parityFilling_projectionVariation_le_of_even_label (U W : VectorMeasure (Torus basis) Plane)
+    [IsFiniteMeasure U.variation] [IsFiniteMeasure W.variation]
+    (z : lattice basis) (hz : U univ = (2 : ℝ) • (z : Plane))
+    (f : IndicatorFilling (latticeArea basis))
+    (hU : HasTorusDensityParity U (IndicatorFilling.project (latticeArea basis) f))
+    (hW : ∀ ω : SmoothTorusOneForm basis, areaDensityBoundary ω.val ω.property f.val =
+      vectorMeasureOneFormEval W ω.val) (a : Plane) :
+    (vectorMeasureProjection a W).variation ≤ (vectorMeasureProjection a U).variation :=
+  mappedParityFilling_boundaryVariation_le_of_even_label (vectorMeasureProjection a)
+    (vectorMeasureProjection_restrict a) (fun u U W _ _ hU hW =>
+      torusAreaDensityParityBoundary_projectionVariation_le u U W hU hW a) U W z hz f hU hW
 
 /-- The sharp lower mass bound for any representative at even winding. -/
 theorem parityFilling_boundaryMass_le_of_even_label (U W : VectorMeasure (Torus basis) Plane)

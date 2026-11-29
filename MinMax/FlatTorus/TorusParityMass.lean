@@ -28,6 +28,58 @@ theorem vectorMeasureOneFormEval_smul (c : ℝ)
     simp only [vectorMeasureCoordinate_apply, smul_apply, PiLp.smul_apply]
   simp only [vectorMeasureOneFormEval, h, VectorMeasure.integral_smul_vectorMeasure, smul_eq_mul, mul_add]
 
+private theorem densityBoundaryTrace_of_flatArea (u : Lp ℝ 1 (latticeArea basis))
+    (U : VectorMeasure (Torus basis) Plane)
+    (hU : ∀ ω : SmoothTorusOneForm basis,
+      areaDensityBoundary ω.val ω.property u = vectorMeasureOneFormEval U ω.val)
+    (ω : SmoothTorusOneForm basis) :
+    densityBoundaryTrace basis (areaProbabilityDensity basis u) ω =
+      vectorMeasureOneFormEval (|signedLatticeArea basis|⁻¹ • U) ω.val := by
+  have ha := abs_ne_zero.mpr (signedLatticeArea_ne_zero basis)
+  rw [vectorMeasureOneFormEval_smul, ← hU ω, areaDensityBoundary_eq_normalized,
+    ← mul_assoc, inv_mul_cancel₀ ha, one_mul]
+
+private theorem measure_le_of_inv_norm_smul_le {μ ν : Measure (Torus basis)} {a : ℝ} (ha : a ≠ 0)
+    (h : ‖a⁻¹‖₊ • μ ≤ ‖a⁻¹‖₊ • ν) : μ ≤ ν := by
+  have hCancel (η : Measure (Torus basis)) : ‖a‖₊ • (‖a⁻¹‖₊ • η) = η := by
+    rw [smul_smul, ← nnnorm_mul, mul_inv_cancel₀ ha, nnnorm_one, one_smul]
+  rw [← hCancel μ, ← hCancel ν]
+  apply Measure.le_iff'.mpr
+  intro s
+  rw [Measure.smul_apply, Measure.smul_apply]
+  change (↑‖a‖₊ : ℝ≥0∞) * _ ≤ (↑‖a‖₊ : ℝ≥0∞) * _
+  exact mul_le_mul_of_nonneg_left (Measure.le_iff'.mp h s) bot_le
+
+/-- Taking density parity contracts the boundary variation in flat area. -/
+theorem torusAreaDensityParityBoundary_variation_le (u : Lp ℝ 1 (latticeArea basis))
+    (U W : VectorMeasure (Torus basis) Plane) [IsFiniteMeasure U.variation] [IsFiniteMeasure W.variation]
+    (hU : ∀ ω : SmoothTorusOneForm basis,
+      areaDensityBoundary ω.val ω.property u = vectorMeasureOneFormEval U ω.val)
+    (hW : ∀ ω : SmoothTorusOneForm basis,
+      areaDensityBoundary ω.val ω.property (densityParity u) = vectorMeasureOneFormEval W ω.val) :
+    W.variation ≤ U.variation := by
+  let a := |signedLatticeArea basis|
+  have h := torusDensityParityBoundary_variation_le (areaProbabilityDensity basis u)
+    (a⁻¹ • U) (a⁻¹ • W) (densityBoundaryTrace_of_flatArea u U hU)
+    (by simpa only [areaProbabilityDensity_densityParity] using densityBoundaryTrace_of_flatArea _ W hW)
+  simp only [VectorMeasure.variation_smul] at h
+  exact measure_le_of_inv_norm_smul_le (abs_ne_zero.mpr (signedLatticeArea_ne_zero basis)) h
+
+/-- Taking density parity contracts every scalar boundary projection in flat area. -/
+theorem torusAreaDensityParityBoundary_projectionVariation_le (u : Lp ℝ 1 (latticeArea basis))
+    (U W : VectorMeasure (Torus basis) Plane) [IsFiniteMeasure U.variation] [IsFiniteMeasure W.variation]
+    (hU : ∀ ω : SmoothTorusOneForm basis,
+      areaDensityBoundary ω.val ω.property u = vectorMeasureOneFormEval U ω.val)
+    (hW : ∀ ω : SmoothTorusOneForm basis,
+      areaDensityBoundary ω.val ω.property (densityParity u) = vectorMeasureOneFormEval W ω.val)
+    (d : Plane) : (vectorMeasureProjection d W).variation ≤ (vectorMeasureProjection d U).variation := by
+  let a := |signedLatticeArea basis|
+  have h := torusDensityParityBoundary_projectionVariation_le (areaProbabilityDensity basis u)
+    (a⁻¹ • U) (a⁻¹ • W) (densityBoundaryTrace_of_flatArea u U hU)
+    (by simpa only [areaProbabilityDensity_densityParity] using densityBoundaryTrace_of_flatArea _ W hW) d
+  simp only [map_smul, VectorMeasure.variation_smul] at h
+  exact measure_le_of_inv_norm_smul_le (abs_ne_zero.mpr (signedLatticeArea_ne_zero basis)) h
+
 set_option maxHeartbeats 850000 in
 /-- Taking density parity contracts the variation of the distributional
 boundary measured with flat area. -/
@@ -42,11 +94,7 @@ theorem exists_torusAreaDensityParityBoundary_variation_le (u : Lp ℝ 1 (lattic
   let v := areaProbabilityDensity basis u
   let V : VectorMeasure (Torus basis) Plane := a⁻¹ • U
   have hV : ∀ ω : SmoothTorusOneForm basis, densityBoundaryTrace basis v ω = vectorMeasureOneFormEval V ω.val := by
-    intro ω
-    change _ = vectorMeasureOneFormEval (a⁻¹ • U) ω.val
-    rw [vectorMeasureOneFormEval_smul, ← hU ω, areaDensityBoundary_eq_normalized]
-    change densityBoundaryTrace basis v ω = a⁻¹ * (a * densityBoundaryTrace basis v ω)
-    rw [← mul_assoc, inv_mul_cancel₀ ha.ne', one_mul]
+    exact densityBoundaryTrace_of_flatArea u U hU
   obtain ⟨W, hWfin, hW, hLe⟩ := exists_torusDensityParityBoundary_variation_le v V hV
   let _ := hWfin
   refine ⟨a • W, inferInstance, ?_, ?_⟩

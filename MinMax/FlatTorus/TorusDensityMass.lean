@@ -1,3 +1,4 @@
+import MinMax.FlatTorus.TorusBoundaryProjection
 import MinMax.FlatTorus.TorusDensityBoundary
 import MinMax.FlatTorus.TorusWeightedVariation
 import MinMax.VolumeSpectrum.IntegralDensityParity
@@ -62,7 +63,7 @@ private theorem densityDirectional_eq_polar (u : Lp ℝ 1 (latticeProbability ba
     _ = _ := by
       exact integral_congr_ae (Eventually.of_forall fun q => mul_comm (ψ q) ⟪a, g q⟫_ℝ)
 
-private theorem exists_unitPlaneDensity (U : VectorMeasure (Torus basis) Plane) [IsFiniteMeasure U.variation] :
+theorem exists_torusVectorMeasure_unitDensity (U : VectorMeasure (Torus basis) Plane) [IsFiniteMeasure U.variation] :
     ∃ g : Torus basis → Plane, Measurable g ∧ Integrable g U.variation ∧
       U.variation.withDensityᵥ g = U ∧ ∀ x, ‖g x‖ = 1 := by
   obtain ⟨f, hf, hfI, hD, hfN⟩ := exists_planeVectorMeasure_polar U
@@ -137,6 +138,50 @@ private theorem measure_le_of_nonneg_continuous_integrals (μ ν : Measure (Toru
   rw [hS.measure_eq_iSup_isCompact μ]
   exact iSup_le fun K => iSup_le fun hKS => iSup_le fun hK => (hCompact hK).trans (measure_mono hKS)
 
+set_option maxHeartbeats 950000 in
+/-- Parity contracts the variation measure of every scalar projection. -/
+theorem torusDensityParityBoundary_projectionVariation_le (u : Lp ℝ 1 (latticeProbability basis))
+    (U W : VectorMeasure (Torus basis) Plane) [IsFiniteMeasure U.variation] [IsFiniteMeasure W.variation]
+    (hU : ∀ ω : SmoothTorusOneForm basis, densityBoundaryTrace basis u ω = vectorMeasureOneFormEval U ω.val)
+    (hW : ∀ ω : SmoothTorusOneForm basis, densityBoundaryTrace basis (densityParity u) ω =
+      vectorMeasureOneFormEval W ω.val) (a : Plane) :
+    (vectorMeasureProjection a W).variation ≤ (vectorMeasureProjection a U).variation := by
+  obtain ⟨g, hg, hgI, hgD, -⟩ := exists_planeVectorMeasure_polar U
+  obtain ⟨w, hw, hwI, hwD, -⟩ := exists_planeVectorMeasure_polar W
+  apply measure_le_of_nonneg_continuous_integrals
+  intro B hB
+  let G (x : Torus basis) := |⟪a, g x⟫_ℝ|
+  let K (x : Torus basis) := |⟪a, w x⟫_ℝ|
+  have hG : Measurable G := continuous_abs.measurable.comp ((innerSL ℝ a).continuous.measurable.comp hg)
+  have hK : Measurable K := continuous_abs.measurable.comp ((innerSL ℝ a).continuous.measurable.comp hw)
+  have hGI : Integrable G U.variation := ((innerSL ℝ a).integrable_comp hgI).abs
+  let ν := U.variation.withDensity (fun x => ENNReal.ofReal (G x))
+  let _ : IsFiniteMeasure ν := isFiniteMeasure_withDensity_ofReal hGI.2
+  have hCtrl : TorusDirectionalVariationControlled u (clockwiseQuarterTurn a) ν := by
+    intro ψ hψ
+    rw [densityDirectional_eq_polar u hU hg hgI hgD a ψ hψ,
+      integral_weighted_measure U.variation hG (fun _ => abs_nonneg _) (fun x => ‖ψ x‖)]
+    refine (norm_integral_le_integral_norm _).trans_eq ?_
+    simp only [norm_mul, Real.norm_eq_abs, G]
+  have hParity := hCtrl.comp_lipschitz (L1.integrable_coeFn u) lipschitzWith_densityParityValue densityParityValue_zero
+  have hP (q : C(Torus basis, ℝ)) (hq : q ∈ differentiableTestAlgebra basis) :
+      ‖∫ x, ⟪a, w x⟫_ℝ * q x ∂W.variation‖ ≤ ∫ x, ‖q x‖ ∂ν := by
+    rw [← densityDirectional_eq_polar (densityParity u) hW hw hwI hwD a q hq]
+    have hEq := (coeFn_densityParity u).mono fun x hx =>
+      congrArg (fun r => r * testDerivative q x (clockwiseQuarterTurn a)) hx
+    rw [integral_congr_ae hEq]
+    exact hParity q hq
+  have hLe := integral_nonneg_weight_mul_norm_le_of_smooth_pairings
+    ((innerSL ℝ a).integrable_comp hwI) hP B hB
+  rw [show (vectorMeasureProjection a W).variation = W.variation.withDensity (fun x => ENNReal.ofReal (K x)) by
+      nth_rw 1 [← hwD]
+      exact variation_vectorMeasureProjection_withDensity hwI a,
+    show (vectorMeasureProjection a U).variation = ν by
+      nth_rw 1 [← hgD]
+      exact variation_vectorMeasureProjection_withDensity hgI a,
+    integral_weighted_measure W.variation hK (fun _ => abs_nonneg _) B]
+  simpa only [Real.norm_eq_abs, innerSL_apply_apply, K, mul_comm (_ : ℝ)] using hLe
+
 set_option maxHeartbeats 1300000 in
 /-- The parity boundary's variation is dominated by the original
 boundary variation as a measure on the torus. -/
@@ -145,8 +190,8 @@ theorem torusDensityParityBoundary_variation_le (u : Lp ℝ 1 (latticeProbabilit
     (hU : ∀ ω : SmoothTorusOneForm basis, densityBoundaryTrace basis u ω = vectorMeasureOneFormEval U ω.val)
     (hW : ∀ ω : SmoothTorusOneForm basis, densityBoundaryTrace basis (densityParity u) ω =
       vectorMeasureOneFormEval W ω.val) : W.variation ≤ U.variation := by
-  obtain ⟨g, hg, hgI, hgD, hgN⟩ := exists_unitPlaneDensity U
-  obtain ⟨w, hw, hwI, hwD, hwN⟩ := exists_unitPlaneDensity W
+  obtain ⟨g, hg, hgI, hgD, hgN⟩ := exists_torusVectorMeasure_unitDensity U
+  obtain ⟨w, hw, hwI, hwD, hwN⟩ := exists_torusVectorMeasure_unitDensity W
   apply measure_le_of_nonneg_continuous_integrals
   intro B hB
   let μ (V : VectorMeasure (Torus basis) Plane) := V.variation.withDensity (fun x => ENNReal.ofReal (B x))
@@ -159,32 +204,26 @@ theorem torusDensityParityBoundary_variation_le (u : Lp ℝ 1 (latticeProbabilit
     change (∫ _ : Torus basis, (1 : ℝ) ∂μ V) = _ at h
     simpa only [integral_const, smul_eq_mul, mul_one] using h
   have hProj (a : Plane) : projectionMass (μ W) w a ≤ projectionMass (μ U) g a := by
-    let G (x : Torus basis) := |⟪a, g x⟫_ℝ|
-    have hG : Measurable G := continuous_abs.measurable.comp ((innerSL ℝ a).continuous.measurable.comp hg)
-    have hGI : Integrable G U.variation := ((innerSL ℝ a).integrable_comp hgI).abs
-    let ν := U.variation.withDensity (fun x => ENNReal.ofReal (G x))
-    let _ : IsFiniteMeasure ν := isFiniteMeasure_withDensity_ofReal hGI.2
-    have hCtrl : TorusDirectionalVariationControlled u (clockwiseQuarterTurn a) ν := by
-      intro ψ hψ
-      rw [densityDirectional_eq_polar u hU hg hgI hgD a ψ hψ,
-        integral_weighted_measure U.variation hG (fun _ => abs_nonneg _) (fun x => ‖ψ x‖)]
-      refine (norm_integral_le_integral_norm _).trans_eq ?_
-      simp only [norm_mul, Real.norm_eq_abs, G]
-    have hParity := hCtrl.comp_lipschitz (L1.integrable_coeFn u) lipschitzWith_densityParityValue densityParityValue_zero
-    have hP (q : C(Torus basis, ℝ)) (hq : q ∈ differentiableTestAlgebra basis) :
-        ‖∫ x, ⟪a, w x⟫_ℝ * q x ∂W.variation‖ ≤ ∫ x, ‖q x‖ ∂ν := by
-      rw [← densityDirectional_eq_polar (densityParity u) hW hw hwI hwD a q hq]
-      have hEq := (coeFn_densityParity u).mono fun x hx =>
-        congrArg (fun r => r * testDerivative q x (clockwiseQuarterTurn a)) hx
-      rw [integral_congr_ae hEq]
-      exact hParity q hq
-    have hLe := integral_nonneg_weight_mul_norm_le_of_smooth_pairings
-      ((innerSL ℝ a).integrable_comp hwI) hP B hB
-    rw [integral_weighted_measure U.variation hG (fun _ => abs_nonneg _) B] at hLe
-    change (∫ x, |⟪a, w x⟫_ℝ| ∂μ W) ≤ ∫ x, G x ∂μ U
+    have h := torusDensityParityBoundary_projectionVariation_le u U W hU hW a
+    have hUI : Integrable B (vectorMeasureProjection a U).variation :=
+      B.continuous.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+    have hLe := integral_mono_measure h (Eventually.of_forall hB) hUI
+    have hProjU : (vectorMeasureProjection a U).variation =
+        U.variation.withDensity (fun x => ENNReal.ofReal |⟪a, g x⟫_ℝ|) := by
+      nth_rw 1 [← hgD]
+      exact variation_vectorMeasureProjection_withDensity hgI a
+    have hProjW : (vectorMeasureProjection a W).variation =
+        W.variation.withDensity (fun x => ENNReal.ofReal |⟪a, w x⟫_ℝ|) := by
+      nth_rw 1 [← hwD]
+      exact variation_vectorMeasureProjection_withDensity hwI a
+    have hG : Measurable (fun x => |⟪a, g x⟫_ℝ|) := continuous_abs.measurable.comp ((innerSL ℝ a).continuous.measurable.comp hg)
+    have hF : Measurable (fun x => |⟪a, w x⟫_ℝ|) := continuous_abs.measurable.comp ((innerSL ℝ a).continuous.measurable.comp hw)
+    rw [hProjW, hProjU, integral_weighted_measure W.variation hF (fun _ => abs_nonneg _) B,
+      integral_weighted_measure U.variation hG (fun _ => abs_nonneg _) B] at hLe
+    change (∫ x, |⟪a, w x⟫_ℝ| ∂μ W) ≤ ∫ x, |⟪a, g x⟫_ℝ| ∂μ U
     rw [integral_weighted_measure W.variation B.continuous.measurable hB,
       integral_weighted_measure U.variation B.continuous.measurable hB]
-    simpa only [Real.norm_eq_abs, innerSL_apply_apply, G, mul_comm (_ : ℝ)] using hLe
+    simpa only [mul_comm (B _)] using hLe
   have h := intervalIntegral.integral_mono_on Real.pi_pos.le
     (intervalIntegrable_projectionMass hw hwN) (intervalIntegrable_projectionMass hg hgN)
     fun θ _ => hProj (LatticePolygon.direction θ)
