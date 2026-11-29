@@ -104,6 +104,7 @@ import MinMax.FlatTorus.RegularAffineLoops
 import MinMax.FlatTorus.TorusWindingFourierApproximation
 import MinMax.FlatTorus.TorusAffineLevelApproximation
 import MinMax.FlatTorus.TorusAffineBoundaryIdentity
+import MinMax.FlatTorus.TorusCommonSecants
 import MinMax.FlatTorus.TorusLoopFlatCompactness
 import MinMax.FlatTorus.TorusRankedLoopClosure
 import MinMax.FlatTorus.TorusSimpleLoopDecomposition
