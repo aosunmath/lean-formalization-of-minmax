@@ -94,4 +94,23 @@ theorem exists_subseq_torusVectorMeasure_weak (U : ℕ → VectorMeasure (Torus 
   exact ⟨V, k, hV, hk₀.comp hk₁, torusVectorMeasure_variation_le_of_weak_convergence
     (fun n => U (k n)) V (fun n => hB (k n)) tendsto_const_nhds (fun ω _ => hWeak ω), hWeak⟩
 
+/-- Under a uniform mass bound, weak convergence on smooth periodic
+one-forms gives weak convergence on all continuous one-forms. -/
+theorem tendsto_torusVectorMeasure_eval_of_smooth_tests (U : ℕ → VectorMeasure (Torus basis) Plane)
+    [∀ n, IsFiniteMeasure (U n).variation] (A : VectorMeasure (Torus basis) Plane) [IsFiniteMeasure A.variation]
+    {B : ℝ} (hB : ∀ n, (U n).variation.real univ ≤ B)
+    (hU : ∀ ω : ContinuousOneForm basis, ContDiff ℝ 1 (fun p : Plane => ω (p : Torus basis)) →
+      Tendsto (fun n => vectorMeasureOneFormEval (U n) ω) atTop (𝓝 (vectorMeasureOneFormEval A ω)))
+    (ω : ContinuousOneForm basis) :
+    Tendsto (fun n => vectorMeasureOneFormEval (U n) ω) atTop (𝓝 (vectorMeasureOneFormEval A ω)) := by
+  apply tendsto_of_subseq_tendsto
+  intro r hr
+  obtain ⟨V, k, hV, hk, -, hWeak⟩ := exists_subseq_torusVectorMeasure_weak (fun n => U (r n)) (fun n => hB (r n))
+  let _ := hV
+  have hEq : V = A := by
+    apply torusVectorMeasure_ext_of_smooth_tests
+    intro ψ hψ
+    exact tendsto_nhds_unique (hWeak ψ) ((hU ψ hψ).comp (hr.comp hk.tendsto_atTop))
+  exact ⟨k, hEq ▸ hWeak ω⟩
+
 end MinMax.FlatTorus
