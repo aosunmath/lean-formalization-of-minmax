@@ -1,5 +1,5 @@
 import MinMax.FlatTorus.FourierCurrent
-import MinMax.FlatTorus.PlanarSharpFilling
+import MinMax.FlatTorus.PlanarArcLengthParametrization
 import MinMax.FlatTorus.Winding
 import MinMax.VolumeSpectrum.SimpleArcMeasure
 import Mathlib.Analysis.Calculus.Rademacher
@@ -118,6 +118,15 @@ theorem torusPathVectorMeasure_eq_of_same_source (x y : Plane) {a b : Torus basi
 noncomputable def torusLoopVectorMeasure (x : Plane) (γ : Path (x : Torus basis) (x : Torus basis)) :
     VectorMeasure (Torus basis) Plane := torusPathVectorMeasure x γ rfl
 
+private theorem eVariationOn_pathExtension (F : C(I, Plane)) :
+    eVariationOn (pathExtension F) (Icc 0 1) = eVariationOn F univ := by
+  change eVariationOn ((F : I → Plane) ∘ projIcc 0 1 zero_le_one) (Icc 0 1) = eVariationOn F univ
+  rw [eVariationOn.comp_eq_of_monotoneOn F _ ((monotone_projIcc zero_le_one).monotoneOn _)]
+  congr 1
+  apply eq_univ_of_forall
+  intro t
+  exact ⟨t.val, t.property, projIcc_of_mem zero_le_one t.property⟩
+
 /-- Integrating the speed of a Lipschitz plane path gives its arc length. -/
 theorem ofReal_integral_planePathVelocity_norm_eq_length {F : C(I, Plane)}
     {K : ℝ≥0} (hF : LipschitzWith K F) :
@@ -127,13 +136,7 @@ theorem ofReal_integral_planePathVelocity_norm_eq_length {F : C(I, Plane)}
     ⟨integrable_planePathVelocity hF, by simp⟩
   rw [← intervalIntegral.integral_of_le zero_le_one,
     ofReal_integral_speed_eq_variation (lipschitzWith_pathExtension hF) zero_le_one
-      (ae_hasDerivAt_planePathVelocity hF) hvi]
-  change eVariationOn ((F : I → Plane) ∘ projIcc 0 1 zero_le_one) (Icc 0 1) = eVariationOn F univ
-  rw [eVariationOn.comp_eq_of_monotoneOn F _ ((monotone_projIcc zero_le_one).monotoneOn _)]
-  congr 1
-  apply eq_univ_of_forall
-  intro t
-  exact ⟨t.val, t.property, projIcc_of_mem zero_le_one t.property⟩
+      (ae_hasDerivAt_planePathVelocity hF) hvi, eVariationOn_pathExtension]
 
 private theorem variation_velocity_univ_eq_length {F : C(I, Plane)} {K : ℝ≥0}
     (hF : LipschitzWith K F) :
@@ -355,14 +358,33 @@ theorem exists_integralDensity_of_closed_planePath {F : C(I, Plane)} {K : ℝ≥
   · simpa only [pathExtension_zero] using hs
   · simpa only [intervalIntegral.integral_of_le zero_le_one, pathExtension] using hbd ω hω
 
+/-- The closed path's integer filling is supported within one arc length
+of its initial point, with mass at most length squared divided by `4π`. -/
+theorem exists_integralDensity_of_closed_planePath_length {F : C(I, Plane)} {K : ℝ≥0}
+    (hF : LipschitzWith K F) (hclosed : F 0 = F 1) :
+    let L := (eVariationOn F univ).toReal
+    ∃ U : Lp ℝ 1 (volume : Measure Plane), (∀ᵐ p ∂(volume : Measure Plane), ∃ k : ℤ, U p = k) ∧
+      ‖U‖ ≤ L^2 / (4 * Real.pi) ∧
+      (∀ᵐ p ∂(volume : Measure Plane), p ∉ Metric.closedBall (F 0) L → U p = 0) ∧
+      ∀ ω : Plane → Plane →L[ℝ] ℝ, ContDiff ℝ 1 ω →
+        (∫ p, U p * planarExteriorDerivativeCoefficient ω p) =
+          ∫ t in Ioc (0 : ℝ) 1, ω (F (projIcc 0 1 zero_le_one t)) (planePathVelocity F t) := by
+  have hc : pathExtension F 0 = pathExtension F 1 := by rwa [pathExtension_zero, pathExtension_one]
+  obtain ⟨u, hu, hm, hs, hbd⟩ := exists_integral_planar_filling_of_closed_lipschitz_length
+    (lipschitzWith_pathExtension hF) hc (ae_hasDerivAt_planePathVelocity hF)
+  refine ⟨u, hu, ?_, ?_, fun ω hω => ?_⟩
+  · simpa only [eVariationOn_pathExtension] using hm
+  · simpa only [eVariationOn_pathExtension, pathExtension_zero] using hs
+  · simpa only [intervalIntegral.integral_of_le zero_le_one, pathExtension] using hbd ω hω
+
 /-- The plane lift of a zero-winding Lipschitz torus loop bounds an
 integer density. Lattice projection gives a torus density with the loop
-as boundary on all smooth periodic one-forms. -/
-theorem exists_integralDensity_of_zero_winding_torusLoop (x : Plane)
+as boundary and mass at most the square of its length divided by `4π`. -/
+theorem exists_integralDensity_of_zero_winding_torusLoop_length (x : Plane)
     (γ : Path (x : Torus basis) (x : Torus basis)) {K : ℝ≥0} (hγ : LipschitzWith K γ)
     (hw : torusLoopWinding basis x γ = 0) :
     ∃ U : Lp ℝ 1 (latticeArea basis), (∀ᵐ q ∂latticeArea basis, ∃ k : ℤ, U q = k) ∧
-      ‖U‖ ≤ (K : ℝ)^2 / (4 * Real.pi) ∧
+      ‖U‖ ≤ (eVariationOn γ univ).toReal^2 / (4 * Real.pi) ∧
       ∀ ω : ContinuousOneForm basis, ContDiff ℝ 1 (fun p : Plane => ω (p : Torus basis)) →
         (∫ q, U q * exteriorDerivativeCoefficient ω q ∂latticeArea basis) =
           ∫ t, ω (γ.extend t) (planePathVelocity (liftTorusLoop basis x γ) t) ∂loopParameterMeasure := by
@@ -371,9 +393,9 @@ theorem exists_integralDensity_of_zero_winding_torusLoop (x : Plane)
   have hw' := congrArg Subtype.val hw
   change F 1 - x = 0 at hw'
   have hc : F 0 = F 1 := (liftTorusLoop_zero basis x γ).trans (sub_eq_zero.mp hw').symm
-  obtain ⟨u, hu, hm, _, hbd⟩ := exists_integralDensity_of_closed_planePath hF hc
+  obtain ⟨u, hu, hm, _, hbd⟩ := exists_integralDensity_of_closed_planePath_length hF hc
   refine ⟨projectPlanarDensityL1 basis u, ae_projectPlanarDensityL1_integer basis u hu,
-    (norm_projectPlanarDensityL1_le basis u).trans hm, ?_⟩
+    (norm_projectPlanarDensityL1_le basis u).trans (by simpa only [F, eVariationOn_liftTorusLoop] using hm), ?_⟩
   intro ω hω
   let ω₀ (p : Plane) := ω (p : Torus basis)
   let ψ : C(Torus basis, ℝ) := ⟨exteriorDerivativeCoefficient ω,
@@ -390,6 +412,24 @@ theorem exists_integralDensity_of_zero_winding_torusLoop (x : Plane)
   change (∫ t, ω (pathExtension F t : Torus basis) (planePathVelocity F t) ∂loopParameterMeasure) = _
   exact integral_congr_ae (Filter.Eventually.of_forall fun t =>
     congrArg (fun q : Torus basis => ω q (planePathVelocity F t)) (hproj t))
+
+/-- The length-based filling bound also gives the squared Lipschitz bound. -/
+theorem exists_integralDensity_of_zero_winding_torusLoop (x : Plane)
+    (γ : Path (x : Torus basis) (x : Torus basis)) {K : ℝ≥0} (hγ : LipschitzWith K γ)
+    (hw : torusLoopWinding basis x γ = 0) :
+    ∃ U : Lp ℝ 1 (latticeArea basis), (∀ᵐ q ∂latticeArea basis, ∃ k : ℤ, U q = k) ∧
+      ‖U‖ ≤ (K : ℝ)^2 / (4 * Real.pi) ∧
+      ∀ ω : ContinuousOneForm basis, ContDiff ℝ 1 (fun p : Plane => ω (p : Torus basis)) →
+        (∫ q, U q * exteriorDerivativeCoefficient ω q ∂latticeArea basis) =
+          ∫ t, ω (γ.extend t) (planePathVelocity (liftTorusLoop basis x γ) t) ∂loopParameterMeasure := by
+  obtain ⟨u, hu, hm, hbd⟩ := exists_integralDensity_of_zero_winding_torusLoop_length x γ hγ hw
+  have hL : (eVariationOn γ univ).toReal ≤ (K : ℝ) := by
+    have h := eVariationOn_Icc_le_of_lipschitz
+      (lipschitzWith_pathExtension (lipschitzWith_liftTorusLoop basis x γ hγ)) 0 1
+    rw [eVariationOn_pathExtension, eVariationOn_liftTorusLoop, sub_zero, ENNReal.ofReal_one, mul_one] at h
+    exact ENNReal.toReal_mono ENNReal.coe_ne_top h
+  exact ⟨u, hu, hm.trans (div_le_div_of_nonneg_right ((sq_le_sq₀ ENNReal.toReal_nonneg K.coe_nonneg).2 hL)
+    (by positivity)), hbd⟩
 
 /-- An exact one-form evaluates on a Lipschitz torus path by its endpoint difference. -/
 theorem integral_planePathVelocity_exact_torusPath_eq_sub (x : Plane) {a b : Torus basis}

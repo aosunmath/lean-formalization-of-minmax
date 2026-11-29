@@ -142,19 +142,19 @@ theorem exists_coherent_lifts_and_cancelling_fillings {basis : LatticeBasis}
     {J : Type*} [Countable J] (z : J → Torus basis) (γ : ∀ j, Path (z j) (z j)) (K : J → ℝ≥0)
     (hγ : ∀ j, LipschitzWith (K j) (γ j))
     (hinj : ∀ j, InjOn (γ j) {t : I | 0 < t.val ∧ t.val < 1}) (hsupp : ∀ j, range (γ j) ⊆ H)
-    (c : J → ℝ) (hLength : Summable fun j => |c j| * (eVariationOn (γ j) univ).toReal)
-    (hLipschitz : Summable fun j => |c j| * (K j : ℝ)^2) (x₀ : J → Plane)
+    (c : J → ℤ) (hLength : Summable fun j => |(c j : ℝ)| * (eVariationOn (γ j) univ).toReal)
+    (x₀ : J → Plane)
     (hx₀ : ∀ j, (x₀ j : Torus basis) = z j)
     (hZero : ∀ s : Set (Torus basis), MeasurableSet s →
-      HasSum (fun j => (c j • torusPathVectorMeasure (x₀ j) (γ j) (hx₀ j)) s) 0) :
+      HasSum (fun j => ((c j : ℝ) • torusPathVectorMeasure (x₀ j) (γ j) (hx₀ j)) s) 0) :
     ∃ (L : Torus basis → Plane) (x : J → Plane) (hx : ∀ j, (x j : Torus basis) = z j)
       (u : J → Lp ℝ 1 (volume : Measure Plane)),
       Measurable L ∧ (∀ j, L ∘ γ j = liftTorusPath basis (x j) (γ j) (hx j)) ∧
       (∀ j, ∀ᵐ p ∂(volume : Measure Plane), ∃ k : ℤ, u j p = k) ∧
-      (∀ j, ‖u j‖ ≤ (K j : ℝ)^2 / (4 * Real.pi)) ∧
+      (∀ j, ‖u j‖ ≤ (eVariationOn (γ j) univ).toReal ^ 2 / (4 * Real.pi)) ∧
       (∀ j ω, ContDiff ℝ 1 ω → (∫ p, u j p * planarExteriorDerivativeCoefficient ω p) =
         planePathOneFormEval (liftTorusPath basis (x j) (γ j) (hx j)) ω) ∧
-      HasSum (fun j => c j • projectPlanarDensityL1 basis (u j)) 0 := by
+      HasSum (fun j => (c j : ℝ) • projectPlanarDensityL1 basis (u j)) 0 := by
   obtain ⟨L, x, hx, hL, hcoh⟩ := exists_measurable_coherent_lift_of_countable_simple_loops hH hI z γ K hγ hinj hsupp
   let β (j : J) : Path (x j : Torus basis) (x j : Torus basis) := (γ j).cast (hx j) (hx j)
   have hβ (j : J) : LipschitzWith (K j) (β j) := hγ j
@@ -167,10 +167,10 @@ theorem exists_coherent_lifts_and_cancelling_fillings {basis : LatticeBasis}
     rw [hSameLift]
     exact hcoh j
   have hCancel (s : Set (Torus basis)) (hs : MeasurableSet s) :
-      HasSum (fun j => (c j • torusLoopVectorMeasure (x j) (β j)) s) 0 := by
+      HasSum (fun j => ((c j : ℝ) • torusLoopVectorMeasure (x j) (β j)) s) 0 := by
     simpa only [hSameMeasure] using hZero s hs
   obtain ⟨u, hu, hm, hbd, hsum⟩ :=
-    exists_integer_fillings_of_coherent_torus_cancellation x β K hβ c hLength hLipschitz hL hCoherent hCancel
+    exists_integer_fillings_of_coherent_torus_cancellation x β K hβ c hLength hL hCoherent hCancel
   refine ⟨L, x, hx, u, hL, hcoh, hu, hm, ?_, hsum⟩
   simpa only [hSameLift] using hbd
 

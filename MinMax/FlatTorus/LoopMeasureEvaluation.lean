@@ -332,37 +332,63 @@ theorem hasSum_projected_fillings_eq_zero_of_coherent_torus_cancellation
   rw [hsum, map_zero] at H
   simpa only [w, map_smul] using H
 
+theorem summable_abs_mul_sq_of_integer_weights {J : Type*} {l : J → ℝ}
+    (hl : ∀ j, 0 ≤ l j) (c : J → ℤ)
+    (hc : Summable fun j => |(c j : ℝ)| * l j) : Summable fun j => |(c j : ℝ)| * (l j)^2 := by
+  let a (j : J) := |(c j : ℝ)| * l j
+  let S := ∑' j, a j
+  have ha (j : J) : 0 ≤ a j := mul_nonneg (abs_nonneg _) (hl j)
+  apply Summable.of_nonneg_of_le (fun _ => mul_nonneg (abs_nonneg _) (sq_nonneg _)) _ (hc.mul_left S)
+  intro j
+  by_cases hj : c j = 0
+  · simp [hj]
+  have hC : 1 ≤ |(c j : ℝ)| := by
+    have h : 1 ≤ |c j| := by
+      rcases lt_or_gt_of_ne hj with hp | hp
+      · rw [abs_of_neg hp]; omega
+      · rw [abs_of_pos hp]; omega
+    exact_mod_cast h
+  have hAJ : a j ≤ S := by
+    classical
+    simpa only [Finset.sum_singleton] using hc.sum_le_tsum {j} (fun i _ => ha i)
+  have hL : l j ≤ S := (le_mul_of_one_le_left (hl j) hC).trans hAJ
+  calc
+    _ = l j * a j := by dsimp [a]; ring
+    _ ≤ S * a j := mul_le_mul_of_nonneg_right hL (ha j)
+
 /-- Coherently lifted cancelling loops have a family of integer planar
-fillings whose projections cancel, provided their squared Lipschitz bounds
-are summable with the indicated weights. -/
+fillings whose projections cancel. For integer weights, summable weighted
+lengths suffice for summability of the filling masses. -/
 theorem exists_integer_fillings_of_coherent_torus_cancellation
     {basis : LatticeBasis} {J : Type*} [Countable J] (x : J → Plane)
     (γ : ∀ j, Path (x j : Torus basis) (x j : Torus basis)) (K : J → ℝ≥0)
-    (hγ : ∀ j, LipschitzWith (K j) (γ j)) (c : J → ℝ)
-    (hLength : Summable fun j => |c j| * (eVariationOn (γ j) univ).toReal)
-    (hLipschitz : Summable fun j => |c j| * (K j : ℝ)^2)
+    (hγ : ∀ j, LipschitzWith (K j) (γ j)) (c : J → ℤ)
+    (hLength : Summable fun j => |(c j : ℝ)| * (eVariationOn (γ j) univ).toReal)
     {L : Torus basis → Plane} (hL : Measurable L)
     (hCoherent : ∀ j, L ∘ γ j = liftTorusLoop basis (x j) (γ j))
     (hZero : ∀ s : Set (Torus basis), MeasurableSet s →
-      HasSum (fun j => (c j • torusLoopVectorMeasure (x j) (γ j)) s) 0) :
+      HasSum (fun j => ((c j : ℝ) • torusLoopVectorMeasure (x j) (γ j)) s) 0) :
     ∃ u : J → Lp ℝ 1 (volume : Measure Plane), (∀ j, ∀ᵐ p ∂(volume : Measure Plane), ∃ k : ℤ, u j p = k) ∧
-      (∀ j, ‖u j‖ ≤ (K j : ℝ)^2 / (4 * Real.pi)) ∧
+      (∀ j, ‖u j‖ ≤ (eVariationOn (γ j) univ).toReal ^ 2 / (4 * Real.pi)) ∧
       (∀ j ω, ContDiff ℝ 1 ω →
         (∫ p, u j p * planarExteriorDerivativeCoefficient ω p) =
           planePathOneFormEval (liftTorusLoop basis (x j) (γ j)) ω) ∧
-      HasSum (fun j => c j • projectPlanarDensityL1 basis (u j)) 0 := by
+      HasSum (fun j => (c j : ℝ) • projectPlanarDensityL1 basis (u j)) 0 := by
   classical
   have hclosed (j : J) : liftTorusLoop basis (x j) (γ j) 0 = liftTorusLoop basis (x j) (γ j) 1 := by
     rw [← hCoherent j, Function.comp_apply, Function.comp_apply, (γ j).source, (γ j).target]
-  choose u hu hm _ hbd using fun j => exists_integralDensity_of_closed_planePath
+  choose u hu hm _ hbd using fun j => exists_integralDensity_of_closed_planePath_length
     (lipschitzWith_liftTorusLoop basis (x j) (γ j) (hγ j)) (hclosed j)
-  refine ⟨u, hu, hm, hbd, ?_⟩
-  have hMass : Summable fun j => ‖c j • u j‖ := by
-    apply Summable.of_nonneg_of_le (fun _ => norm_nonneg _) _ (hLipschitz.div_const (4 * Real.pi))
+  have hm' (j : J) : ‖u j‖ ≤ (eVariationOn (γ j) univ).toReal ^ 2 / (4 * Real.pi) := by
+    simpa only [eVariationOn_liftTorusLoop] using hm j
+  refine ⟨u, hu, hm', hbd, ?_⟩
+  have hSquare := summable_abs_mul_sq_of_integer_weights (fun _ => ENNReal.toReal_nonneg) c hLength
+  have hMass : Summable fun j => ‖(c j : ℝ) • u j‖ := by
+    apply Summable.of_nonneg_of_le (fun _ => norm_nonneg _) _ (hSquare.div_const (4 * Real.pi))
     intro j
     rw [norm_smul, Real.norm_eq_abs, mul_div_assoc]
-    exact mul_le_mul_of_nonneg_left (hm j) (abs_nonneg _)
-  exact hasSum_projected_fillings_eq_zero_of_coherent_torus_cancellation x γ K hγ c hLength hL hCoherent
+    exact mul_le_mul_of_nonneg_left (hm' j) (abs_nonneg _)
+  exact hasSum_projected_fillings_eq_zero_of_coherent_torus_cancellation x γ K hγ (fun j => (c j : ℝ)) hLength hL hCoherent
     hZero u hMass (fun j ω hω _ => hbd j ω hω)
 
 end MinMax.FlatTorus
