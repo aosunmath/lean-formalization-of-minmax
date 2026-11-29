@@ -15,14 +15,15 @@ open Function MeasureTheory Set Topology
 
 variable {G : Type*} [Group G] {basis : LatticeBasis} (A : AffineTorusAction G basis)
 
-private def smulHomeomorph (g : G) : Torus basis ≃ₜ Torus basis := by
+/-- The homeomorphism induced by an affine torus symmetry. -/
+def smulHomeomorph (g : G) : Torus basis ≃ₜ Torus basis := by
   letI := A.torusMulAction
   exact
     { toEquiv := MulAction.toPerm g
       continuous_toFun := (A.isometry_smul g).continuous
       continuous_invFun := (A.isometry_smul g⁻¹).continuous }
 
-private theorem smul_homeomorph_lift (g : G) (t : Plane) (ht : (t : Torus basis) = A.translation g)
+theorem smul_homeomorph_lift (g : G) (t : Plane) (ht : (t : Torus basis) = A.translation g)
     (x : Plane) : A.smulHomeomorph g (x : Torus basis) = ((A.linear g x + t : Plane) : Torus basis) := by
   change A.linearTorus g (x : Torus basis) + A.translation g = _
   rw [QuotientAddGroup.mk_add, ht, linearTorus, mapTorus_coe]

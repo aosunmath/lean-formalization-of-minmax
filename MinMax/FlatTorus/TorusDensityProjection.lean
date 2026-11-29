@@ -123,6 +123,33 @@ theorem latticeArea_eq_map_fundamentalDomain :
       (hF.covolume_eq_volume.trans hEq.symm)
   exact hF.addProjection_respects_measure μ
 
+private theorem sectionProject_eq_self (F : Torus basis → Plane)
+    (hD : ∀ q, F q ∈ ZSpan.fundamentalDomain basis) (hq : ∀ q, (F q : Torus basis) = q)
+    {x : Plane} (hx : x ∈ ZSpan.fundamentalDomain basis) : F (x : Torus basis) = x := by
+  have he : (⟨F (x : Torus basis), hD _⟩ : ZSpan.fundamentalDomain basis) = ⟨x, hx⟩ :=
+    injective_fundamentalDomain_project basis (hq (x : Torus basis))
+  exact congrArg Subtype.val he
+
+private theorem measurePreserving_fundamentalDomain_section (F : Torus basis → Plane) (hF : Measurable F)
+    (hD : ∀ q, F q ∈ ZSpan.fundamentalDomain basis) (hq : ∀ q, (F q : Torus basis) = q) :
+    MeasurePreserving F (latticeArea basis) (volume.restrict (ZSpan.fundamentalDomain basis)) := by
+  refine ⟨hF, ?_⟩
+  rw [latticeArea_eq_map_fundamentalDomain basis, Measure.map_map hF QuotientAddGroup.continuous_mk.measurable]
+  have h : (F ∘ fun x : Plane => (x : Torus basis)) =ᵐ[volume.restrict (ZSpan.fundamentalDomain basis)] id := by
+    filter_upwards [ae_restrict_mem (ZSpan.fundamentalDomain_measurableSet basis)] with x hx
+    exact sectionProject_eq_self basis F hD hq hx
+  rw [Measure.map_congr h, Measure.map_id]
+
+private theorem ae_all_lattice_translates (F : Torus basis → Plane) (hF : Measurable F)
+    (hD : ∀ q, F q ∈ ZSpan.fundamentalDomain basis) (hq : ∀ q, (F q : Torus basis) = q)
+    {p : Plane → Prop} (hp : ∀ᵐ x ∂(volume : Measure Plane), p x) :
+    ∀ᵐ q ∂latticeArea basis, ∀ z : lattice basis, p ((z : Plane) + F q) := by
+  have hmp := measurePreserving_fundamentalDomain_section basis F hF hD hq
+  apply ae_all_iff.mpr
+  intro z
+  have htranslate := (measurePreserving_add_left (volume : Measure Plane) (z : Plane)).quasiMeasurePreserving
+  exact (htranslate.comp (hmp.quasiMeasurePreserving.mono_right Measure.restrict_le_self.absolutelyContinuous)).ae hp
+
 /-- Periodize a plane density by summing its lattice translates. -/
 noncomputable def projectPlanarDensity (f : Plane → ℝ) : Torus basis → ℝ :=
   QuotientAddGroup.automorphize f
@@ -147,6 +174,105 @@ theorem measurable_projectPlanarDensity {f : Plane → ℝ} (hf : Measurable f) 
   rw [he]
   exact Measurable.tsum fun z => hf.comp (measurable_const.add hF)
 
+private theorem lintegral_sum_lattice_translates (f : Plane → ℝ≥0∞) (hf : Measurable f)
+    (F : Torus basis → Plane) (hF : Measurable F)
+    (hDomain : ∀ q, F q ∈ ZSpan.fundamentalDomain basis) (hq : ∀ q, (F q : Torus basis) = q) :
+    (∫⁻ q, ∑' z : lattice basis, f ((z : Plane) + F q) ∂latticeArea basis) = ∫⁻ x : Plane, f x := by
+  let D := ZSpan.fundamentalDomain basis
+  have hm : Measurable (fun q => ∑' z : lattice basis, f ((z : Plane) + F q)) :=
+    Measurable.tsum fun z => hf.comp (measurable_const.add hF)
+  rw [latticeArea_eq_map_fundamentalDomain basis, lintegral_map hm QuotientAddGroup.continuous_mk.measurable]
+  calc
+    (∫⁻ x in D, ∑' z : lattice basis, f ((z : Plane) + F (x : Torus basis))) =
+        ∫⁻ x in D, ∑' z : lattice basis, f ((z : Plane) + x) := by
+      apply lintegral_congr_ae
+      filter_upwards [ae_restrict_mem (ZSpan.fundamentalDomain_measurableSet basis)] with x hx
+      rw [sectionProject_eq_self basis F hDomain hq hx]
+    _ = ∑' z : lattice basis, ∫⁻ x in D, f ((z : Plane) + x) := by
+      exact lintegral_tsum (f := fun (z : lattice basis) x => f ((z : Plane) + x))
+        (fun _ => (hf.comp (measurable_const.add measurable_id)).aemeasurable)
+    _ = _ := by
+      let _ : VAddInvariantMeasure (Submodule.span ℤ (range basis)) Plane (volume : Measure Plane) :=
+        ⟨fun z _ hs => by
+          have hp := measurePreserving_add_left (volume : Measure Plane) (z : Plane)
+          change volume ((fun x : Plane => (z : Plane) + x) ⁻¹' _) = _
+          rw [← Measure.map_apply hp.measurable hs, hp.map_eq]⟩
+      exact ((ZSpan.isAddFundamentalDomain basis (volume : Measure Plane)).lintegral_eq_tsum'' f).symm
+
+private theorem ae_summable_lattice_translates (f : Plane → ℝ) (hf : Measurable f)
+    (hfi : Integrable f volume) (F : Torus basis → Plane) (hF : Measurable F)
+    (hDomain : ∀ q, F q ∈ ZSpan.fundamentalDomain basis) (hq : ∀ q, (F q : Torus basis) = q) :
+    ∀ᵐ q ∂latticeArea basis, Summable (fun z : lattice basis => f ((z : Plane) + F q)) := by
+  have hmeas : Measurable (fun q => ∑' z : lattice basis, ‖f ((z : Plane) + F q)‖ₑ) :=
+    Measurable.tsum fun _ => hf.enorm.comp (measurable_const.add hF)
+  have hI : (∫⁻ q, ∑' z : lattice basis, ‖f ((z : Plane) + F q)‖ₑ ∂latticeArea basis) ≠ ∞ :=
+    (lintegral_sum_lattice_translates basis (fun x => ‖f x‖ₑ) hf.enorm F hF hDomain hq).trans_ne
+      (hasFiniteIntegral_iff_enorm.mp hfi.2).ne
+  exact (ae_lt_top hmeas hI).mono fun q hq' => Summable.of_enorm hq'.ne
+
+/-- Lattice projection respects equality almost everywhere. -/
+theorem ae_projectPlanarDensity_congr {f g : Plane → ℝ}
+    (h : f =ᵐ[(volume : Measure Plane)] g) :
+    projectPlanarDensity basis f =ᵐ[latticeArea basis] projectPlanarDensity basis g := by
+  obtain ⟨F, hF, hD, hq⟩ := exists_measurable_fundamentalDomain_section basis
+  filter_upwards [ae_all_lattice_translates basis F hF hD hq h] with q hfg
+  rw [← hq q, projectPlanarDensity_coe basis, projectPlanarDensity_coe basis]
+  exact tsum_congr hfg
+
+private theorem ae_projectPlanarDensity_add_of_measurable {f g : Plane → ℝ} (hf : Measurable f) (hg : Measurable g)
+    (hfi : Integrable f volume) (hgi : Integrable g volume) :
+    projectPlanarDensity basis (f + g) =ᵐ[latticeArea basis]
+      projectPlanarDensity basis f + projectPlanarDensity basis g := by
+  obtain ⟨F, hF, hD, hq⟩ := exists_measurable_fundamentalDomain_section basis
+  filter_upwards [ae_summable_lattice_translates basis f hf hfi F hF hD hq,
+    ae_summable_lattice_translates basis g hg hgi F hF hD hq] with q hfq hgq
+  change projectPlanarDensity basis (f + g) q = projectPlanarDensity basis f q + projectPlanarDensity basis g q
+  rw [← hq q, projectPlanarDensity_coe basis, projectPlanarDensity_coe basis, projectPlanarDensity_coe basis]
+  exact hfq.tsum_add hgq
+
+/-- The lattice projection of integrable densities is additive almost everywhere. -/
+theorem ae_projectPlanarDensity_add {f g : Plane → ℝ} (hf : Integrable f volume) (hg : Integrable g volume) :
+    projectPlanarDensity basis (f + g) =ᵐ[latticeArea basis]
+      projectPlanarDensity basis f + projectPlanarDensity basis g := by
+  let f' := hf.aestronglyMeasurable.mk f
+  let g' := hg.aestronglyMeasurable.mk g
+  have he : f =ᵐ[(volume : Measure Plane)] f' := hf.aestronglyMeasurable.ae_eq_mk
+  have hg' : g =ᵐ[(volume : Measure Plane)] g' := hg.aestronglyMeasurable.ae_eq_mk
+  exact (ae_projectPlanarDensity_congr basis (he.add hg')).trans
+    ((ae_projectPlanarDensity_add_of_measurable basis
+      hf.aestronglyMeasurable.stronglyMeasurable_mk.measurable
+      hg.aestronglyMeasurable.stronglyMeasurable_mk.measurable (hf.congr he) (hg.congr hg')).trans
+      ((ae_projectPlanarDensity_congr basis he.symm).add (ae_projectPlanarDensity_congr basis hg'.symm)))
+
+theorem projectPlanarDensity_const_mul (r : ℝ) (f : Plane → ℝ) :
+    projectPlanarDensity basis (fun x => r * f x) = fun q => r * projectPlanarDensity basis f q := by
+  funext q
+  obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective q
+  simp only [projectPlanarDensity_coe basis, tsum_mul_left]
+
+/-- Lattice projection is mass-nonincreasing for every measurable
+planar density, with the integral expressed in extended nonnegative reals. -/
+theorem lintegral_enorm_projectPlanarDensity_le (f : Plane → ℝ) (hf : Measurable f) :
+    (∫⁻ q, ‖projectPlanarDensity basis f q‖ₑ ∂latticeArea basis) ≤ ∫⁻ x : Plane, ‖f x‖ₑ := by
+  obtain ⟨F, hF, hD, hq⟩ := exists_measurable_fundamentalDomain_section basis
+  calc
+    _ ≤ ∫⁻ q, ∑' z : lattice basis, ‖f ((z : Plane) + F q)‖ₑ ∂latticeArea basis := by
+      apply lintegral_mono
+      intro q
+      have hEval : projectPlanarDensity basis f q = ∑' z : lattice basis, f ((z : Plane) + F q) := by
+        rw [← projectPlanarDensity_coe basis f, hq]
+      change ‖projectPlanarDensity basis f q‖ₑ ≤ ∑' z : lattice basis, ‖f ((z : Plane) + F q)‖ₑ
+      rw [hEval]
+      exact enorm_tsum_le_tsum_enorm
+    _ = _ := lintegral_sum_lattice_translates basis (fun x => ‖f x‖ₑ) hf.enorm F hF hD hq
+
+theorem integrable_projectPlanarDensity_of_integrable {f : Plane → ℝ}
+    (hf : Measurable f) (hfi : Integrable f volume) :
+    Integrable (projectPlanarDensity basis f) (latticeArea basis) := by
+  refine ⟨(measurable_projectPlanarDensity basis hf).aestronglyMeasurable, hasFiniteIntegral_iff_enorm.mpr ?_⟩
+  exact (lintegral_enorm_projectPlanarDensity_le basis f hf).trans_lt
+    (hasFiniteIntegral_iff_enorm.mp hfi.2)
+
 private theorem exists_finset_support_translates {f : Plane → ℝ} (hf : HasCompactSupport f) :
     ∃ s : Finset (lattice basis), ∀ x ∈ ZSpan.fundamentalDomain basis,
       ∀ z : lattice basis, z ∉ s → f ((z : Plane) + x) = 0 := by
@@ -167,16 +293,9 @@ private theorem exists_finset_support_translates {f : Plane → ℝ} (hf : HasCo
 
 /-- Bounded compactly supported planar densities give integrable periodized densities. -/
 theorem integrable_projectPlanarDensity {f : Plane → ℝ} (hf : Measurable f) (hfc : HasCompactSupport f)
-    {C : ℝ} (hC : ∀ x, ‖f x‖ ≤ C) : Integrable (projectPlanarDensity basis f) (latticeArea basis) := by
-  obtain ⟨s, hs⟩ := exists_finset_support_translates basis hfc
-  obtain ⟨F, _, hF, hq⟩ := exists_measurable_fundamentalDomain_section basis
-  refine (integrable_const ((s.card : ℝ) * C)).mono' (measurable_projectPlanarDensity basis hf).aestronglyMeasurable
-    (Eventually.of_forall fun q => ?_)
-  rw [← hq q, projectPlanarDensity_coe basis, tsum_eq_sum (fun z hz => hs (F q) (hF q) z hz)]
-  calc
-    _ ≤ ∑ z ∈ s, ‖f ((z : Plane) + F q)‖ := norm_sum_le _ _
-    _ ≤ ∑ _z ∈ s, C := Finset.sum_le_sum fun z _ => hC ((z : Plane) + F q)
-    _ = _ := by rw [Finset.sum_const, nsmul_eq_mul]
+    {C : ℝ} (hC : ∀ x, ‖f x‖ ≤ C) : Integrable (projectPlanarDensity basis f) (latticeArea basis) :=
+  integrable_projectPlanarDensity_of_integrable basis hf
+    ((memLp_one_iff_integrable).mp (hfc.memLp_of_bound hf.aestronglyMeasurable C (Eventually.of_forall hC)))
 
 /-- Periodization of an integer-valued compactly supported planar
 density gives an integer-valued torus density. -/
@@ -214,29 +333,131 @@ theorem integral_projectPlanarDensity_mul {f : Plane → ℝ} (hf : Integrable f
   rw [← hμ]
   simpa only [mul_comm, projectPlanarDensity] using h.symm
 
+/-- The total variation of a measurable integrable density cannot
+increase when periodized onto the torus. -/
+theorem integral_norm_projectPlanarDensity_le_of_integrable {f : Plane → ℝ} (hf : Measurable f)
+    (hfi : Integrable f volume) :
+    (∫ q, ‖projectPlanarDensity basis f q‖ ∂latticeArea basis) ≤ ∫ x : Plane, ‖f x‖ := by
+  rw [integral_norm_eq_lintegral_enorm (measurable_projectPlanarDensity basis hf).aestronglyMeasurable,
+    integral_norm_eq_lintegral_enorm hf.aestronglyMeasurable]
+  exact ENNReal.toReal_mono (hasFiniteIntegral_iff_enorm.mp hfi.2).ne
+    (lintegral_enorm_projectPlanarDensity_le basis f hf)
+
 /-- The total variation of a bounded compactly supported density cannot
 increase when periodized onto the torus. -/
-theorem integral_norm_projectPlanarDensity_le {f : Plane → ℝ} (hf : Measurable f) (hfc : HasCompactSupport f)
-    {C : ℝ} (hC : ∀ x, ‖f x‖ ≤ C) :
+theorem integral_norm_projectPlanarDensity_le {f : Plane → ℝ} (hf : Measurable f)
+    (hfc : HasCompactSupport f) {C : ℝ} (hC : ∀ x, ‖f x‖ ≤ C) :
+    (∫ q, ‖projectPlanarDensity basis f q‖ ∂latticeArea basis) ≤ ∫ x : Plane, ‖f x‖ :=
+  integral_norm_projectPlanarDensity_le_of_integrable basis hf
+    ((memLp_one_iff_integrable).mp (hfc.memLp_of_bound hf.aestronglyMeasurable C (Eventually.of_forall hC)))
+
+private theorem integrable_projectPlanarDensity_ae {f : Plane → ℝ} (hf : Integrable f volume) :
+    Integrable (projectPlanarDensity basis f) (latticeArea basis) := by
+  let f' := hf.aestronglyMeasurable.mk f
+  have he : f =ᵐ[(volume : Measure Plane)] f' := hf.aestronglyMeasurable.ae_eq_mk
+  exact (integrable_projectPlanarDensity_of_integrable basis hf.aestronglyMeasurable.stronglyMeasurable_mk.measurable
+    (hf.congr he)).congr (ae_projectPlanarDensity_congr basis he.symm)
+
+private theorem integral_norm_projectPlanarDensity_le_ae {f : Plane → ℝ} (hf : Integrable f volume) :
     (∫ q, ‖projectPlanarDensity basis f q‖ ∂latticeArea basis) ≤ ∫ x : Plane, ‖f x‖ := by
-  have hnormCompact : HasCompactSupport (fun x => ‖f x‖) := hfc.comp_left norm_zero
-  have hnormF : Measurable (fun x => ‖f x‖) := hf.norm
-  have hnormInt : Integrable (fun x => ‖f x‖) volume := (memLp_one_iff_integrable).mp
-    (hnormCompact.memLp_of_bound hnormF.aestronglyMeasurable C
-      (Eventually.of_forall fun x => by simpa only [Real.norm_of_nonneg (norm_nonneg _)] using hC x))
-  have hi := integral_projectPlanarDensity_mul basis hnormInt hnormF (1 : C(Torus basis, ℝ))
-  simp only [ContinuousMap.one_apply, mul_one] at hi
-  rw [← hi]
-  apply integral_mono (integrable_projectPlanarDensity basis hf hfc hC).norm
-    (integrable_projectPlanarDensity basis hnormF hnormCompact
-      (fun x => by simpa only [Real.norm_of_nonneg (norm_nonneg _)] using hC x))
-  obtain ⟨s, hs⟩ := exists_finset_support_translates basis hfc
-  obtain ⟨F, _, hF, hq⟩ := exists_measurable_fundamentalDomain_section basis
-  intro q
-  change ‖projectPlanarDensity basis f q‖ ≤ projectPlanarDensity basis (fun x => ‖f x‖) q
-  rw [← hq q, projectPlanarDensity_coe basis, projectPlanarDensity_coe basis,
-    tsum_eq_sum (fun z hz => hs (F q) (hF q) z hz),
-    tsum_eq_sum (fun z hz => by rw [hs (F q) (hF q) z hz, norm_zero])]
-  exact norm_sum_le _ _
+  let f' := hf.aestronglyMeasurable.mk f
+  have he : f =ᵐ[(volume : Measure Plane)] f' := hf.aestronglyMeasurable.ae_eq_mk
+  have hp := ae_projectPlanarDensity_congr basis he
+  rw [integral_congr_ae (hp.mono fun _ hx => congrArg norm hx),
+    integral_congr_ae (he.mono fun _ hx => congrArg norm hx)]
+  exact integral_norm_projectPlanarDensity_le_of_integrable basis
+    hf.aestronglyMeasurable.stronglyMeasurable_mk.measurable (hf.congr he)
+
+private noncomputable def projectPlanarDensityToLp (u : Lp ℝ 1 (volume : Measure Plane)) :
+    Lp ℝ 1 (latticeArea basis) :=
+  ((memLp_one_iff_integrable).mpr (integrable_projectPlanarDensity_ae basis (L1.integrable_coeFn u))).toLp _
+
+private theorem ae_projectPlanarDensityToLp (u : Lp ℝ 1 (volume : Measure Plane)) :
+    projectPlanarDensityToLp basis u =ᵐ[latticeArea basis] projectPlanarDensity basis u :=
+  MemLp.coeFn_toLp _
+
+/-- The covering projection gives a continuous linear, mass-nonincreasing
+map from integrable planar densities to integrable torus densities. -/
+noncomputable def projectPlanarDensityL1 :
+    Lp ℝ 1 (volume : Measure Plane) →L[ℝ] Lp ℝ 1 (latticeArea basis) := by
+  let L : Lp ℝ 1 (volume : Measure Plane) →ₗ[ℝ] Lp ℝ 1 (latticeArea basis) :=
+    { toFun := projectPlanarDensityToLp basis
+      map_add' := fun u v => by
+        apply Lp.ext
+        exact (ae_projectPlanarDensityToLp basis (u + v)).trans
+          ((ae_projectPlanarDensity_congr basis (Lp.coeFn_add u v)).trans
+          ((ae_projectPlanarDensity_add basis (L1.integrable_coeFn u) (L1.integrable_coeFn v)).trans
+          (((ae_projectPlanarDensityToLp basis u).symm.add (ae_projectPlanarDensityToLp basis v).symm).trans
+            (Lp.coeFn_add _ _).symm)))
+      map_smul' := fun c u => by
+        apply Lp.ext
+        have he : (⇑(c • u) : Plane → ℝ) =ᵐ[(volume : Measure Plane)] fun x => c * u x := Lp.coeFn_smul c u
+        exact (ae_projectPlanarDensityToLp basis (c • u)).trans
+          ((ae_projectPlanarDensity_congr basis he).trans (by
+            rw [projectPlanarDensity_const_mul]
+            filter_upwards [ae_projectPlanarDensityToLp basis u, Lp.coeFn_smul c (projectPlanarDensityToLp basis u)]
+              with q hu hs
+            change c * projectPlanarDensity basis u q = (c • projectPlanarDensityToLp basis u) q
+            rw [hs, Pi.smul_apply, hu, smul_eq_mul])) }
+  refine L.mkContinuous 1 fun u => ?_
+  change ‖projectPlanarDensityToLp basis u‖ ≤ 1 * ‖u‖
+  rw [one_mul, L1.norm_eq_integral_norm, L1.norm_eq_integral_norm,
+    integral_congr_ae ((ae_projectPlanarDensityToLp basis u).mono fun _ hx => congrArg norm hx)]
+  exact integral_norm_projectPlanarDensity_le_ae basis (L1.integrable_coeFn u)
+
+theorem ae_projectPlanarDensityL1 (u : Lp ℝ 1 (volume : Measure Plane)) :
+    projectPlanarDensityL1 basis u =ᵐ[latticeArea basis] projectPlanarDensity basis u :=
+  ae_projectPlanarDensityToLp basis u
+
+/-- Projection preserves almost-everywhere integer values. Absolute
+summability and the discrete range imply that almost every sum is finite. -/
+theorem ae_projectPlanarDensityL1_integer (u : Lp ℝ 1 (volume : Measure Plane))
+    (hu : ∀ᵐ x ∂(volume : Measure Plane), ∃ n : ℤ, u x = n) :
+    ∀ᵐ q ∂latticeArea basis, ∃ n : ℤ, projectPlanarDensityL1 basis u q = n := by
+  classical
+  have hInt := L1.integrable_coeFn u
+  let f := hInt.aestronglyMeasurable.mk u
+  have he : (u : Plane → ℝ) =ᵐ[(volume : Measure Plane)] f := hInt.aestronglyMeasurable.ae_eq_mk
+  have hfi : Integrable f volume := hInt.congr he
+  have hf := hInt.aestronglyMeasurable.stronglyMeasurable_mk.measurable
+  obtain ⟨F, hF, hD, hq⟩ := exists_measurable_fundamentalDomain_section basis
+  have hi : ∀ᵐ q ∂latticeArea basis, ∀ z : lattice basis, ∃ n : ℤ, f ((z : Plane) + F q) = n :=
+    ae_all_lattice_translates basis F hF hD hq (p := fun x => ∃ n : ℤ, f x = n) (by
+      filter_upwards [hu, he] with x ⟨n, hn⟩ hx
+      exact ⟨n, hx.symm.trans hn⟩)
+  have hp := (ae_projectPlanarDensityL1 basis u).trans (ae_projectPlanarDensity_congr basis he)
+  filter_upwards [hi, hp, ae_summable_lattice_translates basis f hf hfi F hF hD hq]
+    with q hIq hpq hSum
+  have hSmall : ∀ᶠ z : lattice basis in cofinite, ‖f ((z : Plane) + F q)‖ < 1 := by
+    simpa only [dist_zero_right] using Metric.tendsto_nhds.mp hSum.tendsto_cofinite_zero 1 zero_lt_one
+  let s : Set (lattice basis) := {z | ¬ ‖f ((z : Plane) + F q)‖ < 1}
+  have hFinite : s.Finite := mem_cofinite.mp hSmall
+  choose n hn using hIq
+  have hZero (z : lattice basis) (hz : z ∉ hFinite.toFinset) : f ((z : Plane) + F q) = 0 := by
+    have hs : ‖f ((z : Plane) + F q)‖ < 1 := not_not.mp (fun h => hz (hFinite.mem_toFinset.mpr h))
+    rw [hn z, Real.norm_eq_abs, abs_lt] at hs
+    have h₁ : (-1 : ℤ) < n z := by exact_mod_cast hs.1
+    have h₂ : n z < (1 : ℤ) := by exact_mod_cast hs.2
+    rw [hn z, show n z = 0 by omega, Int.cast_zero]
+  refine ⟨∑ z ∈ hFinite.toFinset, n z, ?_⟩
+  have hEval : projectPlanarDensity basis f q = ∑ z ∈ hFinite.toFinset, f ((z : Plane) + F q) := by
+    conv_lhs => rw [← hq q, projectPlanarDensity_coe basis]
+    exact tsum_eq_sum hZero
+  rw [hpq, hEval]
+  simp only [hn, Int.cast_sum]
+
+/-- The continuous linear projection pulls each torus test back to the plane. -/
+theorem integral_projectPlanarDensityL1_mul (u : Lp ℝ 1 (volume : Measure Plane))
+    (ψ : C(Torus basis, ℝ)) :
+    (∫ q, projectPlanarDensityL1 basis u q * ψ q ∂latticeArea basis) =
+      ∫ x : Plane, u x * ψ (x : Torus basis) := by
+  have hInt := L1.integrable_coeFn u
+  let f := hInt.aestronglyMeasurable.mk u
+  have he : (u : Plane → ℝ) =ᵐ[(volume : Measure Plane)] f := hInt.aestronglyMeasurable.ae_eq_mk
+  have hp := (ae_projectPlanarDensityL1 basis u).trans (ae_projectPlanarDensity_congr basis he)
+  rw [integral_congr_ae (hp.mono fun _ hx => congrArg (· * ψ _) hx),
+    integral_congr_ae (he.mono fun _ hx => congrArg (· * ψ _) hx)]
+  exact integral_projectPlanarDensity_mul basis (hInt.congr he)
+    hInt.aestronglyMeasurable.stronglyMeasurable_mk.measurable ψ
 
 end MinMax.FlatTorus
