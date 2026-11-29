@@ -80,6 +80,7 @@ import MinMax.FlatTorus.CenteredReflectionQuotient
 import MinMax.FlatTorus.DoubleSquareSphere
 import MinMax.FlatTorus.SquareRotationLattice
 import MinMax.FlatTorus.SphereRotationQuotient
+import MinMax.FlatTorus.TriangularRotationQuotient
 import MinMax.FlatTorus.OrbifoldAngles
 import MinMax.VolumeSpectrum.LipschitzZeroSets
 import MinMax.VolumeSpectrum.CoverPowerVanishing

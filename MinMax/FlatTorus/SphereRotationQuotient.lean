@@ -76,7 +76,8 @@ theorem complexRadialSquare_eq_iff (z w : ℂ) : complexRadialSquare z = complex
     · rfl
     · simp [complexRadialSquare]
 
-private abbrev LatitudeSphere := {p : ℝ × ℂ // p.1 ^ 2 + ‖p.2‖ ^ 2 = 1}
+/-- A sphere represented by a real axis and a complex transverse plane. -/
+abbrev LatitudeSphere := {p : ℝ × ℂ // p.1 ^ 2 + ‖p.2‖ ^ 2 = 1}
 
 private noncomputable def latitudeCoordinates (p : ThreeSpace) : ℝ × ℂ :=
   ((p 0 + p 1) / Real.sqrt 2, (↑((p 0 - p 1) / Real.sqrt 2) : ℂ) + (p 2 : ℂ) * Complex.I)
@@ -138,7 +139,8 @@ private theorem continuous_latitudeCoordinates : Continuous latitudeCoordinates 
     ((Complex.continuous_ofReal.comp (((HC 0).sub (HC 1)).div_const _)).add
       ((Complex.continuous_ofReal.comp (HC 2)).mul_const _))
 
-private noncomputable def sphereLatitudeHomeomorph : sphere (0 : ThreeSpace) 1 ≃ₜ LatitudeSphere := by
+/-- Coordinates with the real axis aligned with the first two coordinate axes' diagonal. -/
+noncomputable def sphereLatitudeHomeomorph : sphere (0 : ThreeSpace) 1 ≃ₜ LatitudeSphere := by
   let F (p : sphere (0 : ThreeSpace) 1) : LatitudeSphere := ⟨latitudeCoordinates p.val, by
     rw [latitudeCoordinates_norm_sq, mem_sphere_zero_iff_norm.mp p.property, one_pow]⟩
   let G (p : LatitudeSphere) : sphere (0 : ThreeSpace) 1 := ⟨ofLatitudeCoordinates p.val, by
@@ -164,20 +166,21 @@ private theorem latitudeCoordinates_swapNegThird (p : ThreeSpace) :
       (-((↑((p 0 - p 1) / Real.sqrt 2) : ℂ) + (p 2 : ℂ) * Complex.I)).im
     simp [Complex.add_im, Complex.mul_im]
 
-private noncomputable def latitudeFold (p : LatitudeSphere) : LatitudeSphere :=
+/-- Double the angular coordinate around the real axis. -/
+noncomputable def latitudeFold (p : LatitudeSphere) : LatitudeSphere :=
   ⟨(p.val.1, complexRadialSquare p.val.2), by simpa only [norm_complexRadialSquare] using p.property⟩
 
-private theorem continuous_latitudeFold : Continuous latitudeFold :=
+theorem continuous_latitudeFold : Continuous latitudeFold :=
   ((continuous_fst.comp continuous_subtype_val).prodMk
     (continuous_complexRadialSquare.comp (continuous_snd.comp continuous_subtype_val))).subtype_mk _
 
-private theorem latitudeFold_surjective : Surjective latitudeFold := by
+theorem latitudeFold_surjective : Surjective latitudeFold := by
   intro p
   obtain ⟨z, hz⟩ := complexRadialSquare_surjective p.val.2
   have hn : ‖z‖ = ‖p.val.2‖ := (norm_complexRadialSquare z).symm.trans (congrArg norm hz)
   exact ⟨⟨(p.val.1, z), by simpa only [hn] using p.property⟩, Subtype.ext (Prod.ext rfl hz)⟩
 
-private theorem latitudeFold_eq_iff (p q : LatitudeSphere) :
+theorem latitudeFold_eq_iff (p q : LatitudeSphere) :
     latitudeFold p = latitudeFold q ↔ p.val = q.val ∨ p.val = (q.val.1, -q.val.2) := by
   calc
     latitudeFold p = latitudeFold q ↔ (latitudeFold p).val = (latitudeFold q).val :=
@@ -243,7 +246,8 @@ namespace AffineTorusAction
 
 variable {G : Type*} [Group G] {basis : LatticeBasis} (A : AffineTorusAction G basis)
 
-private theorem exists_fixedOrigin (g : G) (hL : A.linear g ≠ 1)
+/-- An affine planar rotation with nontrivial linear part has a fixed point on the torus. -/
+theorem exists_fixedOrigin (g : G) (hL : A.linear g ≠ 1)
     (hdet : 0 < LinearMap.det (A.linear g).toLinearMap) :
     letI := A.torusMulAction
     ∃ x : Torus basis, g • x = x := by
