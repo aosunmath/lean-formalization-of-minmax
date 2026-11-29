@@ -25,6 +25,12 @@ noncomputable def complexAxis (c : Plane ≃ₗᵢ[ℝ] ℂ) (u : ℂ) : ℝ →
 private theorem complexAxis_coordinates (c : Plane ≃ₗᵢ[ℝ] ℂ) (u : ℂ) (t : ℝ) :
     c (complexAxis c u t) = t • u := c.apply_symm_apply _
 
+private theorem complexAxis_add_coordinates (c : Plane ≃ₗᵢ[ℝ] ℂ) (p : Plane) :
+    complexAxis c 1 (c p).re + complexAxis c Complex.I (c p).im = p := by
+  apply c.injective
+  rw [map_add, complexAxis_coordinates, complexAxis_coordinates]
+  simpa only [Complex.real_smul, mul_one] using Complex.re_add_im (c p)
+
 private theorem isometry_complexAxis (c : Plane ≃ₗᵢ[ℝ] ℂ) {u : ℂ} (hu : ‖u‖ = 1) :
     Isometry (complexAxis c u) := by
   apply Isometry.of_dist_eq
@@ -180,10 +186,7 @@ theorem exists_reversing_fixedSet_eq_parallelLineImages (g : G)
   have hIm (r s : ℝ) : (c (u r + v s)).im = s := by
     rw [map_add, hu, hv]
     simp [Complex.add_im]
-  have hSum (y : Plane) : u (c y).re + v (c y).im = y := by
-    apply c.injective
-    rw [map_add, hu, hv]
-    simpa only [Complex.real_smul, mul_one] using Complex.re_add_im (c y)
+  have hSum (y : Plane) : u (c y).re + v (c y).im = y := complexAxis_add_coordinates c y
   refine ⟨c, a, hc, ?_⟩
   ext p
   constructor
@@ -257,6 +260,207 @@ private theorem exists_horizontal_axis_period (g : G) (c : Plane ≃ₗᵢ[ℝ] 
   intro hzero
   rw [hzero, mul_zero, mul_eq_zero] at hn
   exact hn.elim (by norm_num) hi
+
+private theorem exists_transverse_axis_period (g : G) (c : Plane ≃ₗᵢ[ℝ] ℂ)
+    (hc : ∀ p, c (A.linear g p) = conj (c p)) :
+    ∃ a : ℝ, a ≠ 0 ∧ ∀ t : ℝ, complexAxis c Complex.I t ∈ lattice basis ↔ ∃ n : ℤ, t = (n : ℝ) * a := by
+  obtain ⟨a, ha⟩ := exists_axis_lattice_period basis (complexAxis c Complex.I) (isometry_complexAxis c Complex.norm_I)
+  let r : Plane →ₗ[ℝ] ℝ := Complex.imCLM.toLinearMap.comp c.toLinearMap
+  have h : ∃ i, r (basis i) ≠ 0 := by
+    by_contra! h
+    have hz : r = 0 := basis.ext fun i => h i
+    have he := LinearMap.congr_fun hz (c.symm Complex.I)
+    change (c (c.symm Complex.I)).im = 0 at he
+    simp at he
+  obtain ⟨i, hi⟩ := h
+  let z := latticeBasisVector basis i
+  have hz : complexAxis c Complex.I (2 * r (z : Plane)) ∈ lattice basis :=
+    A.sub_reversing_eq_complexAxis g c hc (z : Plane) ▸ (lattice basis).sub_mem z.property (A.lattice_mem g z)
+  obtain ⟨n, hn⟩ := (ha _).mp hz
+  refine ⟨a, ?_, ha⟩
+  intro hzero
+  rw [hzero, mul_zero, mul_eq_zero] at hn
+  exact hn.elim (by norm_num) hi
+
+private theorem eq_half_integer_mul_of_double_eq {x a : ℝ} {n : ℤ} (h : 2 * x = (n : ℝ) * a) :
+    x = (((n / 2 : ℤ) : ℝ) + ((n % 2 : ℤ) : ℝ) / 2) * a := by
+  have hn : (n : ℝ) = 2 * ((n / 2 : ℤ) : ℝ) + ((n % 2 : ℤ) : ℝ) := by
+    exact_mod_cast (show n = 2 * (n / 2) + n % 2 by omega)
+  calc
+    x = (2 * x) / 2 := by ring
+    _ = _ := by rw [h, hn]; ring
+
+set_option maxHeartbeats 1300000 in
+/-- A lattice preserved by a reflection is rectangular or centered
+rectangular in reflection coordinates. In the centered case it consists
+of the rectangular grid and its translate by both half-periods. -/
+theorem exists_rectangular_or_centered_reflection_lattice (g : G)
+    (hg : LinearMap.det (A.linear g).toLinearMap < 0) :
+    ∃ (c : Plane ≃ₗᵢ[ℝ] ℂ) (a b : ℝ), (∀ p, c (A.linear g p) = conj (c p)) ∧ a ≠ 0 ∧ b ≠ 0 ∧
+      let grid (η : ℝ) := range fun mn : ℤ × ℤ =>
+        complexAxis c 1 (((mn.1 : ℝ) + η) * a) + complexAxis c Complex.I (((mn.2 : ℝ) + η) * b)
+      ((lattice basis : Set Plane) = grid 0 ∨ (lattice basis : Set Plane) = grid 0 ∪ grid (1 / 2)) := by
+  obtain ⟨c, hc⟩ := exists_complexCoordinates_reversing (A.linear g) hg
+  obtain ⟨a, ha, hU⟩ := A.exists_horizontal_axis_period g c hc
+  obtain ⟨b, hb, hV⟩ := A.exists_transverse_axis_period g c hc
+  let u := complexAxis c 1
+  let v := complexAxis c Complex.I
+  let grid (η : ℝ) := range fun mn : ℤ × ℤ => u (((mn.1 : ℝ) + η) * a) + v (((mn.2 : ℝ) + η) * b)
+  let center := u (a / 2) + v (b / 2)
+  have huLat (m : ℤ) : u ((m : ℝ) * a) ∈ lattice basis := (hU _).mpr ⟨m, rfl⟩
+  have hvLat (n : ℤ) : v ((n : ℝ) * b) ∈ lattice basis := (hV _).mpr ⟨n, rfl⟩
+  have hAdd (z : Plane) : z + A.linear g z = u (2 * (c z).re) := by
+    apply c.injective
+    rw [map_add, hc, show c (u (2 * (c z).re)) = (2 * (c z).re) • (1 : ℂ) from complexAxis_coordinates c 1 _]
+    apply Complex.ext
+    · simp [Complex.add_re]
+      ring
+    · simp
+  have hDecomp (z : Plane) : u (c z).re + v (c z).im = z := complexAxis_add_coordinates c z
+  have hRectangle : grid 0 ⊆ (lattice basis : Set Plane) := by
+    rintro _ ⟨⟨m, n⟩, rfl⟩
+    exact (lattice basis).add_mem (by simpa only [add_zero] using huLat m)
+      (by simpa only [add_zero] using hvLat n)
+  have hUpper : (lattice basis : Set Plane) ⊆ grid 0 ∪ grid (1 / 2) := by
+    intro z hz
+    let x := (c z).re
+    let y := (c z).im
+    let Z : lattice basis := ⟨z, hz⟩
+    have hx : u (2 * x) ∈ lattice basis := hAdd z ▸ (lattice basis).add_mem hz (A.lattice_mem g Z)
+    have hy : v (2 * y) ∈ lattice basis :=
+      A.sub_reversing_eq_complexAxis g c hc z ▸ (lattice basis).sub_mem hz (A.lattice_mem g Z)
+    obtain ⟨m, hm⟩ := (hU (2 * x)).mp hx
+    obtain ⟨n, hn⟩ := (hV (2 * y)).mp hy
+    have hX := eq_half_integer_mul_of_double_eq hm
+    have hY := eq_half_integer_mul_of_double_eq hn
+    have hEvenX (he : m % 2 = 0) : n % 2 = 0 := by
+      have hLat : u x ∈ lattice basis := by
+        rw [hX, he, Int.cast_zero, zero_div, add_zero]
+        exact huLat (m / 2)
+      have heq : z - u x = v y := by rw [← hDecomp z]; change u x + v y - u x = v y; abel
+      obtain ⟨j, hj⟩ := (hV y).mp (heq ▸ (lattice basis).sub_mem hz hLat)
+      have hN : (n : ℝ) = 2 * (j : ℝ) := mul_right_cancel₀ hb (by rw [← hn, hj]; ring)
+      have hN' : n = 2 * j := by exact_mod_cast hN
+      omega
+    have hEvenY (he : n % 2 = 0) : m % 2 = 0 := by
+      have hLat : v y ∈ lattice basis := by
+        rw [hY, he, Int.cast_zero, zero_div, add_zero]
+        exact hvLat (n / 2)
+      have heq : z - v y = u x := by rw [← hDecomp z]; change u x + v y - v y = u x; abel
+      obtain ⟨j, hj⟩ := (hU x).mp (heq ▸ (lattice basis).sub_mem hz hLat)
+      have hM : (m : ℝ) = 2 * (j : ℝ) := mul_right_cancel₀ ha (by rw [← hm, hj]; ring)
+      have hM' : m = 2 * j := by exact_mod_cast hM
+      omega
+    rcases Int.emod_two_eq_zero_or_one m with he | ho
+    · have hn' := hEvenX he
+      refine Or.inl ⟨(m / 2, n / 2), ?_⟩
+      simp only [he, hn', Int.cast_zero, zero_div] at hX hY
+      change u ((((m / 2 : ℤ) : ℝ) + 0) * a) + v ((((n / 2 : ℤ) : ℝ) + 0) * b) = z
+      rw [← hX, ← hY]
+      exact hDecomp z
+    · have hn' : n % 2 = 1 := (Int.emod_two_eq_zero_or_one n).resolve_left (fun h => by
+        have hzero := hEvenY h
+        omega)
+      refine Or.inr ⟨(m / 2, n / 2), ?_⟩
+      simp only [ho, hn', Int.cast_one] at hX hY
+      change u ((((m / 2 : ℤ) : ℝ) + 1 / 2) * a) + v ((((n / 2 : ℤ) : ℝ) + 1 / 2) * b) = z
+      rw [← hX, ← hY]
+      exact hDecomp z
+  have hCenter (m n : ℤ) : u (((m : ℝ) + 1 / 2) * a) + v (((n : ℝ) + 1 / 2) * b) =
+      (u ((m : ℝ) * a) + v ((n : ℝ) * b)) + center := by
+    rw [add_mul, add_mul, map_add, map_add, show 1 / 2 * a = a / 2 by ring, show 1 / 2 * b = b / 2 by ring]
+    dsimp [center]
+    abel
+  refine ⟨c, a, b, hc, ha, hb, ?_⟩
+  change (lattice basis : Set Plane) = grid 0 ∨ (lattice basis : Set Plane) = grid 0 ∪ grid (1 / 2)
+  by_cases h : center ∈ lattice basis
+  · refine Or.inr (Subset.antisymm hUpper ?_)
+    rintro z (hz | ⟨⟨m, n⟩, rfl⟩)
+    · exact hRectangle hz
+    · change u (((m : ℝ) + 1 / 2) * a) + v (((n : ℝ) + 1 / 2) * b) ∈ lattice basis
+      rw [hCenter]
+      exact (lattice basis).add_mem ((lattice basis).add_mem (huLat m) (hvLat n)) h
+  · refine Or.inl (Subset.antisymm ?_ hRectangle)
+    intro z hz
+    rcases hUpper hz with hGrid | ⟨⟨m, n⟩, hm⟩
+    · exact hGrid
+    · change u (((m : ℝ) + 1 / 2) * a) + v (((n : ℝ) + 1 / 2) * b) = z at hm
+      rw [hCenter] at hm
+      have hLat := (lattice basis).sub_mem hz ((lattice basis).add_mem (huLat m) (hvLat n))
+      exact (h (by rwa [← hm, add_sub_cancel_left] at hLat)).elim
+
+private theorem exists_rebased_affine_reflection_parallel_shift (g : G) (c : Plane ≃ₗᵢ[ℝ] ℂ)
+    (hc : ∀ p, c (A.linear g p) = conj (c p)) :
+    letI := A.torusMulAction
+    ∃ (x : Plane) (r : ℝ), ∀ y : Plane,
+      g • ((x + y : Plane) : Torus basis) = ((x + A.linear g y + complexAxis c 1 r : Plane) : Torus basis) := by
+  let _ := A.torusMulAction
+  obtain ⟨t, ht⟩ := QuotientAddGroup.mk_surjective (A.translation g)
+  let x := complexAxis c Complex.I ((c t).im / 2)
+  let r := (c t).re
+  have hIm : (c x).im = (c t).im / 2 := by
+    change (c (complexAxis c Complex.I ((c t).im / 2))).im = _
+    rw [complexAxis_coordinates]
+    simp
+  have hSub := A.sub_reversing_eq_complexAxis g c hc x
+  rw [hIm, show 2 * ((c t).im / 2) = (c t).im by ring] at hSub
+  have hShift : A.linear g x + t = x + complexAxis c 1 r := by
+    rw [← complexAxis_add_coordinates c t, ← hSub]
+    abel
+  refine ⟨x, r, fun y => ?_⟩
+  change A.linearTorus g ((x + y : Plane) : Torus basis) + A.translation g = _
+  rw [linearTorus, mapTorus_coe, ← ht, ← QuotientAddGroup.mk_add]
+  apply congrArg (fun p : Plane => (p : Torus basis))
+  change A.linear g (x + y) + t = x + A.linear g y + complexAxis c 1 r
+  rw [map_add, show A.linear g x + A.linear g y + t = (A.linear g x + t) + A.linear g y by abel, hShift]
+  abel
+
+set_option maxHeartbeats 850000 in
+/-- After shifting the origin, a reversing involution is represented by
+a reflection with either zero or one half of a horizontal period as its translation. -/
+theorem exists_rebased_affine_reflection_involution (g : G)
+    (hg : LinearMap.det (A.linear g).toLinearMap < 0) (hgg : g * g = 1) :
+    letI := A.torusMulAction
+    ∃ (c : Plane ≃ₗᵢ[ℝ] ℂ) (a : ℝ) (x : Plane) (r : ℝ),
+      (∀ p, c (A.linear g p) = conj (c p)) ∧ a ≠ 0 ∧
+      (∀ t : ℝ, complexAxis c 1 t ∈ lattice basis ↔ ∃ n : ℤ, t = (n : ℝ) * a) ∧ (r = 0 ∨ r = a / 2) ∧
+      ∀ y : Plane, g • ((x + y : Plane) : Torus basis) =
+        ((x + A.linear g y + complexAxis c 1 r : Plane) : Torus basis) := by
+  let _ := A.torusMulAction
+  obtain ⟨c, hc⟩ := exists_complexCoordinates_reversing (A.linear g) hg
+  obtain ⟨a, ha, hPeriod⟩ := A.exists_horizontal_axis_period g c hc
+  obtain ⟨x, s, hAct⟩ := A.exists_rebased_affine_reflection_parallel_shift g c hc
+  let u := complexAxis c 1
+  have hZero : g • (x : Torus basis) = ((x + u s : Plane) : Torus basis) := by
+    simpa only [add_zero, map_zero] using hAct 0
+  have hL : A.linear g (u s) = u s := by
+    apply c.injective
+    rw [hc, show c (u s) = s • (1 : ℂ) from complexAxis_coordinates c 1 s]
+    simp [Complex.real_smul]
+  have hSquare : g • (g • (x : Torus basis)) = (x : Torus basis) := by rw [← mul_smul, hgg, one_smul]
+  rw [hZero, hAct (u s), hL] at hSquare
+  have hPeriod2 : u (2 * s) ∈ lattice basis := by
+    have he := QuotientAddGroup.eq_iff_sub_mem.mp hSquare
+    change x + u s + u s - x ∈ lattice basis at he
+    rw [show x + u s + u s - x = u s + u s by abel, ← map_add, ← two_mul] at he
+    exact he
+  obtain ⟨n, hn⟩ := (hPeriod (2 * s)).mp hPeriod2
+  let r := ((n % 2 : ℤ) : ℝ) * (a / 2)
+  have hR : r = 0 ∨ r = a / 2 := by
+    rcases Int.emod_two_eq_zero_or_one n with h | h
+    · exact Or.inl (by simp only [r, h, Int.cast_zero, zero_mul])
+    · exact Or.inr (by simp only [r, h, Int.cast_one, one_mul])
+  have hs : s = ((n / 2 : ℤ) : ℝ) * a + r := by
+    rw [eq_half_integer_mul_of_double_eq hn]
+    dsimp [r]
+    ring
+  refine ⟨c, a, x, r, hc, ha, hPeriod, hR, fun y => ?_⟩
+  rw [hAct y]
+  apply QuotientAddGroup.eq_iff_sub_mem.mpr
+  change (x + A.linear g y + u s) - (x + A.linear g y + u r) ∈ lattice basis
+  rw [hs, map_add, show x + A.linear g y + (u (((n / 2 : ℤ) : ℝ) * a) + u r) -
+    (x + A.linear g y + u r) = u (((n / 2 : ℤ) : ℝ) * a) by abel]
+  exact (hPeriod _).mpr ⟨n / 2, rfl⟩
 
 set_option maxHeartbeats 650000 in
 /-- A reversing affine torus isometry has no fixed points, or its fixed
