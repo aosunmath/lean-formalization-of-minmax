@@ -33,7 +33,9 @@ noncomputable def exteriorDerivativeCoefficient (ω : ContinuousOneForm basis) (
   testDerivative ω x (coordinateVector 0) (coordinateVector 1) -
     testDerivative ω x (coordinateVector 1) (coordinateVector 0)
 
-private theorem component_testDerivative (i : Fin 2) (ω : ContinuousOneForm basis)
+/-- Differentiating a component of a one-form evaluates its derivative on the
+corresponding coordinate vector. -/
+theorem testDerivative_formComponent (i : Fin 2) (ω : ContinuousOneForm basis)
     (hω : ContDiff ℝ 1 (fun y : Plane => ω (y : Torus basis)))
     (x : Torus basis) (v : Plane) :
     testDerivative (formComponent i ω) x v = testDerivative ω x v (coordinateVector i) := by
@@ -73,7 +75,7 @@ theorem fourierBoundaryCurrent_apply_of_contDiff (f : P.continuousRealFourierSpa
     P.fourierDerivative_apply_of_contDiff f _ _ (ht 0), ← integral_sub (hint 1 0) (hint 0 1)]
   apply integral_congr_ae
   filter_upwards with x
-  simp only [component_testDerivative _ ω hω, exteriorDerivativeCoefficient, mul_sub]
+  simp only [testDerivative_formComponent _ ω hω, exteriorDerivativeCoefficient, mul_sub]
 
 theorem continuous_exteriorDerivativeCoefficient (ω : ContinuousOneForm basis)
     (hω : ContDiff ℝ 1 (fun y : Plane => ω (y : Torus basis))) :
