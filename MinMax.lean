@@ -54,6 +54,8 @@ import MinMax.FlatTorus.PlanarBoundaryLocalization
 import MinMax.FlatTorus.ContinuousGraphBoundary
 import MinMax.FlatTorus.ContinuousGraphVariation
 import MinMax.FlatTorus.PlaneGraphFlux
+import MinMax.FlatTorus.PlaneGraphVariationAdditivity
+import MinMax.FlatTorus.PlaneGraphOverlap
 import MinMax.FlatTorus.PlanarJordanCrossing
 import MinMax.FlatTorus.PlanarJordanFilling
 import MinMax.FlatTorus.AffineCanonicalFilling
@@ -87,6 +89,8 @@ import MinMax.FlatTorus.TorusLocalBoundaryFromPlanar
 import MinMax.FlatTorus.TorusPlanarDensityCharts
 import MinMax.FlatTorus.TorusPerimeterFromCover
 import MinMax.FlatTorus.TorusLocalTestExtension
+import MinMax.FlatTorus.TorusLocalBoundaryLift
+import MinMax.FlatTorus.TorusExactLocalBoundary
 import MinMax.FlatTorus.TorusIndicatorPerimeter
 import MinMax.FlatTorus.QuotientPerimeterBounds
 import MinMax.FlatTorus.MirrorPerimeter
