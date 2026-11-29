@@ -1,6 +1,7 @@
 import MinMax.FlatTorus.FourierPerimeterSupport
 import MinMax.FlatTorus.FourierPolynomial
 import MinMax.VolumeSpectrum.LipschitzZeroSets
+import MinMax.VolumeSpectrum.SmoothPolynomialZeros
 import Mathlib.Analysis.Normed.Group.Quotient
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 import Mathlib.MeasureTheory.Measure.Hausdorff
@@ -16,8 +17,8 @@ of the Fourier perimeter measures by one-dimensional Hausdorff measure.
 
 namespace MinMax.FlatTorus
 
-open MeasureTheory Set
-open scoped ENNReal NNReal
+open Filter MeasureTheory Set
+open scoped ENNReal NNReal Topology
 
 private noncomputable def rationalCircleCoordinate (a : ℝ) : UnitAddCircle :=
   ((Real.arctan a / Real.pi : ℝ) : UnitAddCircle)
@@ -71,11 +72,11 @@ private noncomputable def rationalChartLinear (basis : LatticeBasis) : (ℝ × �
   (ContinuousLinearMap.fst ℝ ℝ ℝ).smulRight (Real.pi⁻¹ • basis 0) +
     (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (Real.pi⁻¹ • basis 1)
 
-/-- The map from the real stereographic coordinates to the flat quotient. -/
-private noncomputable def torusRationalChart (basis : LatticeBasis) (a : ℝ × ℝ) : Torus basis :=
+/-- Product stereographic coordinates on the torus determined by the lattice basis. -/
+noncomputable def torusRationalChart (basis : LatticeBasis) (a : ℝ × ℝ) : Torus basis :=
   ((rationalChartLinear basis (Real.arctan a.1, Real.arctan a.2) : Plane) : Torus basis)
 
-private theorem torusRationalChart_eq (basis : LatticeBasis) (a : ℝ × ℝ) :
+theorem torusRationalChart_eq (basis : LatticeBasis) (a : ℝ × ℝ) :
     torusRationalChart basis a =
       latticeCoordinates basis (rationalCircleCoordinate a.1, rationalCircleCoordinate a.2) := by
   change ((rationalChartLinear basis (Real.arctan a.1, Real.arctan a.2) : Plane) : Torus basis) =
@@ -129,6 +130,29 @@ private theorem exists_lipschitzWith_exceptionalCurve (basis : LatticeBasis) (i 
       (latticeCoordinates basis (↑y, ↑(1 / 2 : ℝ))) ≤ _
     simpa only [latticeCoordinates, AddMonoidHom.coe_mk, ZeroHom.coe_mk,
       add_comm (latticeLine basis (latticeBasisVector basis 1) _)] using hK x y
+
+/-- In stereographic coordinates, a nonzero Fourier nodal set has local
+regular `C¹` defining equations away from finitely many points. -/
+theorem LatticePolygon.fourierNodal_regularEquation_rationalChart
+    {basis : LatticeBasis} (P : LatticePolygon basis) {f : Torus basis → ℂ}
+    (hf : f ∈ P.fourierSpace) (hf₀ : f ≠ 0) :
+    ∃ bad : Set (ℝ × ℝ), bad.Finite ∧ ∀ x ∉ bad, f (torusRationalChart basis x) = 0 →
+      ∃ F : ℝ × ℝ → ℝ, ContDiff ℝ 1 F ∧ F x = 0 ∧
+        (fderiv ℝ F x (1, 0) ≠ 0 ∨ fderiv ℝ F x (0, 1) ≠ 0) ∧
+        ∀ᶠ y in 𝓝 x, f (torusRationalChart basis y) = 0 ↔ F y = 0 := by
+  obtain ⟨p, hp, hpEq⟩ := P.exists_real_nodalPolynomial_on_rationalChart hf hf₀
+  have heval (z : ℝ × ℝ) : MvPolynomial.eval ![z.1, z.2] p = 0 ↔
+      f (torusRationalChart basis z) = 0 := by
+    rw [torusRationalChart_eq]
+    apply hpEq ![z.1, z.2] ![rationalCircleCoordinate z.1, rationalCircleCoordinate z.2]
+    intro i
+    fin_cases i
+    · exact (rationalCircleCoordinate_toCircle z.1).symm
+    · exact (rationalCircleCoordinate_toCircle z.2).symm
+  obtain ⟨bad, hbad, hlocal⟩ := exists_regularEquation_off_finite_mvPolynomialZeros p hp
+  refine ⟨bad, hbad, fun x hx hz => ?_⟩
+  obtain ⟨F, hF, hF₀, hderiv, hnear⟩ := hlocal x hx ((heval x).mpr hz)
+  exact ⟨F, hF, hF₀, hderiv, hnear.mono fun y hy => (heval y).symm.trans hy⟩
 
 /-- The nodal set of a nonzero torus Fourier polynomial sits in countably
 many Lipschitz images of subsets of the real line. -/
