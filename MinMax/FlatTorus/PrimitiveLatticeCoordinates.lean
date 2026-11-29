@@ -109,4 +109,46 @@ theorem exists_primitive_latticeCoordinates (z : lattice basis) (hz : IsPrimitiv
         push_cast
         exact hh
 
+/-- Every nonzero lattice vector is a positive integer multiple of a primitive vector. -/
+theorem exists_pos_integer_smul_primitive {z : lattice basis} (hz : z ≠ 0) :
+    ∃ (d : ℕ) (e : lattice basis), 0 < d ∧ IsPrimitiveLatticeVector e ∧ (d : ℤ) • e = z := by
+  let E : lattice basis ≃ₗ[ℤ] (Fin 2 →₀ ℤ) := (basis.restrictScalars ℤ).repr
+  let m := E z 0
+  let n := E z 1
+  let d := Int.gcd m n
+  have hd : 0 < d := by
+    by_contra! hd
+    have hZero : d = 0 := Nat.eq_zero_of_le_zero hd
+    have h := Int.gcd_eq_zero_iff.mp hZero
+    apply hz
+    apply E.injective
+    rw [map_zero]
+    ext i
+    fin_cases i
+    · exact h.1
+    · exact h.2
+  obtain ⟨a, ha⟩ := Int.gcd_dvd_left m n
+  obtain ⟨b, hb⟩ := Int.gcd_dvd_right m n
+  have hGcd : d = d * Int.gcd a b := by
+    calc
+      d = Int.gcd ((d : ℤ) * a) ((d : ℤ) * b) := congrArg₂ Int.gcd ha hb
+      _ = _ := by simp [Int.gcd_def, Int.natAbs_mul, Nat.gcd_mul_left]
+  have hPrim : Int.gcd a b = 1 := Nat.eq_of_mul_eq_mul_left hd (hGcd.symm.trans (Nat.mul_one d).symm)
+  let e := E.symm (Finsupp.single 0 a + Finsupp.single 1 b)
+  have hE : E e = Finsupp.single 0 a + Finsupp.single 1 b := E.apply_symm_apply _
+  have he₀ : E e 0 = a := by rw [hE]; simp
+  have he₁ : E e 1 = b := by rw [hE]; simp
+  refine ⟨d, e, hd, ?_, ?_⟩
+  · change (E e 0).natAbs.Coprime (E e 1).natAbs
+    rw [he₀, he₁]
+    exact hPrim
+  · apply E.injective
+    rw [map_smul]
+    ext i
+    fin_cases i
+    · change (d : ℤ) * E e 0 = m
+      rw [he₀, ← ha]
+    · change (d : ℤ) * E e 1 = n
+      rw [he₁, ← hb]
+
 end MinMax.FlatTorus

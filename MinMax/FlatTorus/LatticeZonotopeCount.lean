@@ -37,7 +37,7 @@ private theorem encard_latticePoints_eq_gridPoints (L : Plane ≃ₗ[ℝ] (ℝ �
       simp [f, hx']
   exact encard_congr hBij.equiv
 
-private theorem segment_eq_horizontalUnitSegment : segment ℝ (0 : ℝ × ℝ) (1, 0) = horizontalUnitSegment := by
+theorem segment_eq_horizontalUnitSegment : segment ℝ (0 : ℝ × ℝ) (1, 0) = horizontalUnitSegment := by
   rw [segment_eq_image]
   ext p
   rcases p with ⟨s, t⟩
@@ -94,7 +94,7 @@ theorem encard_latticePoints_zonotopeCarrier (r : List (lattice basis))
     simp only [List.length_cons, zonotopeDeterminantSum, Nat.cast_add]
     ac_rfl
 
-private theorem centeredZonotope_carrier_eq (r : List (lattice basis)) (c : lattice basis) (hc : c + c = r.sum) :
+theorem centeredZonotope_carrier_eq (r : List (lattice basis)) (c : lattice basis) (hc : c + c = r.sum) :
     (centeredZonotope r c hc).carrier = zonotopeCarrier r + {-(c : Plane)} := by
   classical
   let S : Set Plane := Subtype.val '' (zonotopeEndpoints r : Set (lattice basis))

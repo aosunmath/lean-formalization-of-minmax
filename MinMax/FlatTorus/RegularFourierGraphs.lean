@@ -82,11 +82,15 @@ theorem exists_fourierLevel_latticeGraph (f : P.continuousRealFourierSpace) {s :
       change f.val (realLatticeCoordinates basis z.swap) = s ↔ z.2 = g z.1
       simpa only [H, Q, hValue, Prod.fst_swap, Prod.snd_swap] using hz
 
-private theorem finite_length_fourierLevel_near (f : P.continuousRealFourierSpace) {s : ℝ}
-    {x : Torus basis} (hx : f.val x = s) (hreg : testDerivative f.val x ≠ 0) :
-    ∃ U : Set (Torus basis), IsOpen U ∧ x ∈ U ∧ (μH[1] : Measure (Torus basis))
-      ({q | f.val q = s} ∩ U) < ⊤ := by
-  obtain ⟨sw, _, _, a, g, hg, _, hxg, hGraph⟩ := exists_fourierLevel_latticeGraph f hx hreg
+/-- A subset which is locally a smooth graph in lattice coordinates has finite
+Hausdorff length in a neighborhood of the graph point. -/
+theorem finite_hausdorffMeasure_near_of_latticeGraph (H : Set (Torus basis))
+    {x : Torus basis} (sw : Bool) (a : ℝ) (g : ℝ → ℝ) (hg : ContDiffAt ℝ 2 g a)
+    (hxg : realLatticeCoordinates basis (latticeAxisOrder sw (a, g a)) = x)
+    (hGraph : ∀ᶠ z in 𝓝 (a, g a),
+      realLatticeCoordinates basis (latticeAxisOrder sw z) ∈ H ↔ z.2 = g z.1) :
+    ∃ U : Set (Torus basis), IsOpen U ∧ x ∈ U ∧
+      (μH[1] : Measure (Torus basis)) (H ∩ U) < ⊤ := by
   let Q := realLatticeCoordinates basis ∘ latticeAxisOrder sw
   have hOpen : IsOpenMap Q := (isOpenMap_realLatticeCoordinates basis).comp (latticeAxisOrder sw).isOpenMap
   obtain ⟨W, hGraphW, hW, haW⟩ := eventually_nhds_iff.mp hGraph
@@ -124,6 +128,13 @@ private theorem finite_length_fourierLevel_near (f : P.continuousRealFourierSpac
   change ((latticePlaneLift basis sw (z.1, g z.1) : Plane) : Torus basis) = Q z
   rw [← he, latticePlaneLift_coe]
   rfl
+
+private theorem finite_length_fourierLevel_near (f : P.continuousRealFourierSpace) {s : ℝ}
+    {x : Torus basis} (hx : f.val x = s) (hreg : testDerivative f.val x ≠ 0) :
+    ∃ U : Set (Torus basis), IsOpen U ∧ x ∈ U ∧ (μH[1] : Measure (Torus basis))
+      ({q | f.val q = s} ∩ U) < ⊤ := by
+  obtain ⟨sw, _, _, a, g, hg, _, hxg, hGraph⟩ := exists_fourierLevel_latticeGraph f hx hreg
+  exact finite_hausdorffMeasure_near_of_latticeGraph {q | f.val q = s} sw a g hg hxg hGraph
 
 /-- A regular Fourier level has finite length. -/
 theorem measure_hausdorff_regularFourierLevel_lt_top (f : P.continuousRealFourierSpace) {s : ℝ}

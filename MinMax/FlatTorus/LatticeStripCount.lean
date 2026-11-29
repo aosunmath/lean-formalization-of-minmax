@@ -26,7 +26,8 @@ def integerSliceHeights (K : Set (ℝ × ℝ)) : Set ℤ := {k | ∃ x : ℝ, (x
 /-- The horizontal segment of unit length. -/
 def horizontalUnitSegment : Set (ℝ × ℝ) := Icc 0 1 ×ˢ {0}
 
-private def horizontalSlice (K : Set (ℝ × ℝ)) (y : ℝ) : Set ℝ := {x | (x, y) ∈ K}
+/-- The horizontal coordinates at a fixed real height. -/
+def horizontalSlice (K : Set (ℝ × ℝ)) (y : ℝ) : Set ℝ := {x | (x, y) ∈ K}
 
 private theorem isCompact_horizontalSlice {K : Set (ℝ × ℝ)} (hK : IsCompact K) (y : ℝ) :
     IsCompact (horizontalSlice K y) := by
@@ -41,7 +42,7 @@ private theorem isCompact_horizontalSlice {K : Set (ℝ × ℝ)} (hK : IsCompact
   rw [he]
   exact (hK.inter_right (isClosed_singleton.preimage continuous_snd)).image continuous_fst
 
-private theorem ordConnected_horizontalSlice {K : Set (ℝ × ℝ)} (hK : Convex ℝ K) (y : ℝ) :
+theorem ordConnected_horizontalSlice {K : Set (ℝ × ℝ)} (hK : Convex ℝ K) (y : ℝ) :
     (horizontalSlice K y).OrdConnected := by
   rw [← convex_iff_ordConnected]
   intro u hu v hv a b ha hb hab
@@ -50,7 +51,7 @@ private theorem ordConnected_horizontalSlice {K : Set (ℝ × ℝ)} (hK : Convex
   rw [← add_mul, hab, one_mul] at h
   exact h
 
-private theorem horizontalSlice_eq_interval {K : Set (ℝ × ℝ)} (hK : IsCompact K) (hConv : Convex ℝ K)
+theorem horizontalSlice_eq_interval {K : Set (ℝ × ℝ)} (hK : IsCompact K) (hConv : Convex ℝ K)
     (y : ℝ) (hy : (horizontalSlice K y).Nonempty) :
     ∃ a b : ℝ, a ≤ b ∧ horizontalSlice K y = Icc a b := by
   let S := horizontalSlice K y
@@ -63,7 +64,7 @@ private theorem horizontalSlice_eq_interval {K : Set (ℝ × ℝ)} (hK : IsCompa
   · exact fun x hx => ⟨csInf_le hBelow hx, le_csSup hAbove hx⟩
   · exact (ordConnected_horizontalSlice hConv y).out hmin hmax
 
-private theorem horizontalSlice_add_unit (K : Set (ℝ × ℝ)) (y : ℝ) :
+theorem horizontalSlice_add_unit (K : Set (ℝ × ℝ)) (y : ℝ) :
     horizontalSlice (K + horizontalUnitSegment) y = horizontalSlice K y + Icc 0 1 := by
   ext x
   constructor
@@ -78,7 +79,7 @@ private theorem horizontalSlice_add_unit (K : Set (ℝ × ℝ)) (y : ℝ) :
     obtain ⟨a, ha, s, hs, he⟩ := mem_add.mp hx
     exact mem_add.mpr ⟨(a, y), ha, (s, 0), ⟨hs, rfl⟩, Prod.ext he (add_zero _)⟩
 
-private theorem interval_add_unit {a b : ℝ} (h : a ≤ b) : Icc a b + Icc (0 : ℝ) 1 = Icc a (b + 1) := by
+theorem interval_add_unit {a b : ℝ} (h : a ≤ b) : Icc a b + Icc (0 : ℝ) 1 = Icc a (b + 1) := by
   ext x
   constructor
   · rintro ⟨y, hy, z, hz, rfl⟩

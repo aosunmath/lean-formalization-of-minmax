@@ -16,7 +16,7 @@ open Set PrimitiveDirection
 noncomputable def width (A x : ℝ) (p : ℕ) : ℝ :=
   sInf {c : ℝ | ∃ r : List PrimitiveDirection, Admissible r ∧ p ≤ pointIndex r ∧ cost A x r = c}
 
-private theorem cost_nonneg (A x : ℝ) (r : List PrimitiveDirection) : 0 ≤ cost A x r := by
+theorem cost_nonneg (A x : ℝ) (r : List PrimitiveDirection) : 0 ≤ cost A x r := by
   induction r with
   | nil => rfl
   | cons e r ih =>
