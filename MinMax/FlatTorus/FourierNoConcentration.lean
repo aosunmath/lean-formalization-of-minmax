@@ -57,36 +57,29 @@ private theorem torusPhase_latticeLine_self (w : lattice basis) (t : UnitAddCirc
     latticeLine_coe, torusPhase_coe]
   simp [detInBasis_apply, mul_comm]
 
-private theorem measurePreserving_basisPhase (i : Fin 2) :
-    MeasurePreserving (torusPhase basis (latticeBasisVector basis i))
-      (latticeProbability basis) (volume : Measure UnitAddCircle) := by
-  let v := (volume : Measure UnitAddCircle)
-  let : IsProbabilityMeasure v := ⟨by simp [v, AddCircle.measure_univ]⟩
-  let : v.IsNegInvariant := by
-    let : v.IsAddHaarMeasure := by dsimp [v]; infer_instance
-    infer_instance
-  have hm := (continuous_torusPhase basis (latticeBasisVector basis i)).measurable
-  refine ⟨hm, ?_⟩
-  rw [latticeProbability, Measure.map_map hm (continuous_latticeCoordinates basis).measurable]
-  change (v.prod v).map (torusPhase basis (latticeBasisVector basis i) ∘ latticeCoordinates basis) = v
-  fin_cases i
-  · have hp : torusPhase basis (latticeBasisVector basis 0) ∘ latticeCoordinates basis =
-        (Prod.snd : UnitAddCircle × UnitAddCircle → UnitAddCircle) := by
-      ext ⟨s, t⟩
-      exact torusPhase_latticeCoordinates_zero s t
-    change (v.prod v).map (torusPhase basis (latticeBasisVector basis 0) ∘
-      latticeCoordinates basis) = v
-    rw [hp]
-    exact (measurePreserving_snd (μ := v) (ν := v)).map_eq
-  · have hp : torusPhase basis (latticeBasisVector basis 1) ∘ latticeCoordinates basis =
-        (fun t : UnitAddCircle => -t) ∘ Prod.fst := by
-      ext ⟨s, t⟩
-      exact torusPhase_latticeCoordinates_one s t
-    change (v.prod v).map (torusPhase basis (latticeBasisVector basis 1) ∘
-      latticeCoordinates basis) = v
-    rw [hp]
-    exact ((Measure.measurePreserving_neg v).comp
-      (measurePreserving_fst (μ := v) (ν := v))).map_eq
+/-- Every nonzero transverse lattice phase pushes Haar probability on
+the torus to Haar probability on the unit circle. -/
+theorem measurePreserving_torusPhase (w : lattice basis) (hw : (w : Plane) ≠ 0) :
+    MeasurePreserving (torusPhase basis w) (latticeProbability basis) (volume : Measure UnitAddCircle) := by
+  let ν := (volume : Measure UnitAddCircle)
+  let _ : IsProbabilityMeasure ν := ⟨by simp [ν, AddCircle.measure_univ]⟩
+  have hdet : ∃ v : Plane, detInBasis basis (w : Plane) v ≠ 0 := by
+    by_contra! h
+    apply hw
+    apply basis.repr.injective
+    ext i
+    fin_cases i
+    · simpa [detInBasis_apply] using h (basis 1)
+    · simpa [detInBasis_apply] using h (basis 0)
+  obtain ⟨v, hv⟩ := hdet
+  have hsurj : Function.Surjective (torusPhase basis w) := by
+    intro a
+    obtain ⟨t, ht⟩ := QuotientAddGroup.mk_surjective a
+    refine ⟨(((t / detInBasis basis (w : Plane) v) • v : Plane) : Torus basis), ?_⟩
+    rw [torusPhase_coe, map_smul, smul_eq_mul, div_mul_cancel₀ _ hv]
+    exact ht
+  exact AddMonoidHom.measurePreserving (continuous_torusPhase basis w) hsurj
+    (by simp)
 
 private theorem dist_torusPhase_le (w : lattice basis) (x y : Torus basis) :
     dist (torusPhase basis w x) (torusPhase basis w y) ≤
@@ -112,15 +105,14 @@ variable {basis} (P : LatticePolygon basis)
 
 /-- The transverse marginal of a directional variation measure is bounded
 by circle length times the rotated directional width. -/
-theorem map_fourierSignedDerivative_variation_le (f : P.continuousRealFourierSpace) (i : Fin 2) :
-    ((P.fourierSignedDerivative f (basis i)).variation.map
-        (torusPhase basis (latticeBasisVector basis i))) ≤
-      ENNReal.ofReal (P.directionalWidth (clockwiseQuarterTurn (basis i))) •
+theorem map_fourierSignedDerivative_variation_le_of_nonzero (f : P.continuousRealFourierSpace)
+    (w : lattice basis) (hw : (w : Plane) ≠ 0) :
+    ((P.fourierSignedDerivative f w).variation.map (torusPhase basis w)) ≤
+      ENNReal.ofReal (P.directionalWidth (clockwiseQuarterTurn w)) •
         (volume : Measure UnitAddCircle) := by
-  let w := latticeBasisVector basis i
   let q := torusPhase basis w
-  let μ := (P.fourierSignedDerivative f (basis i)).variation
-  let W := P.directionalWidth (clockwiseQuarterTurn (basis i))
+  let μ := (P.fourierSignedDerivative f w).variation
+  let W := P.directionalWidth (clockwiseQuarterTurn w)
   let : IsFiniteMeasure μ := by
     dsimp [μ]
     rw [← SignedMeasure.totalVariation_eq_variation]
@@ -142,8 +134,16 @@ theorem map_fourierSignedDerivative_variation_le (f : P.continuousRealFourierSpa
   have hmap : ∫ x, B x ∂latticeProbability basis = ∫ t : UnitAddCircle, ψ t := by
     change ∫ x, ψ (q x) ∂latticeProbability basis = _
     rw [← integral_map hq.measurable.aemeasurable ψ.continuous.aestronglyMeasurable,
-      (measurePreserving_basisPhase basis i).map_eq]
+      (measurePreserving_torusPhase basis w hw).map_eq]
   rwa [hmap] at hm
+
+/-- The transverse variation bound in a lattice basis direction. -/
+theorem map_fourierSignedDerivative_variation_le (f : P.continuousRealFourierSpace) (i : Fin 2) :
+    ((P.fourierSignedDerivative f (basis i)).variation.map
+        (torusPhase basis (latticeBasisVector basis i))) ≤
+      ENNReal.ofReal (P.directionalWidth (clockwiseQuarterTurn (basis i))) •
+        (volume : Measure UnitAddCircle) :=
+  P.map_fourierSignedDerivative_variation_le_of_nonzero f (latticeBasisVector basis i) (basis.ne_zero i)
 
 private theorem fourierSignedDerivative_variation_real_closedBall_le
     (f : P.continuousRealFourierSpace) (i : Fin 2) (x : Torus basis)

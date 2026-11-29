@@ -20,6 +20,26 @@ variable {basis : LatticeBasis}
 /-- A standard orthonormal coordinate vector of the covering plane. -/
 noncomputable abbrev coordinateVector (i : Fin 2) : Plane := EuclideanSpace.single i 1
 
+/-- Exterior multiplication by a suitable constant one-form extracts a
+prescribed directional derivative from a scalar differential. -/
+theorem exists_exterior_contraction (v : Plane) :
+    ∃ ℓ : Plane →L[ℝ] ℝ, ∀ D : Plane →L[ℝ] ℝ,
+      D (coordinateVector 0) * ℓ (coordinateVector 1) -
+        D (coordinateVector 1) * ℓ (coordinateVector 0) = D v := by
+  let ℓ₀ : Plane →L[ℝ] ℝ := PiLp.proj 2 (fun _ : Fin 2 => ℝ) 0
+  let ℓ₁ : Plane →L[ℝ] ℝ := PiLp.proj 2 (fun _ : Fin 2 => ℝ) 1
+  let ℓ : Plane →L[ℝ] ℝ := v 0 • ℓ₁ - v 1 • ℓ₀
+  refine ⟨ℓ, fun D => ?_⟩
+  have h₀ : ℓ (coordinateVector 0) = -v 1 := by simp [ℓ, ℓ₀, ℓ₁, coordinateVector]
+  have h₁ : ℓ (coordinateVector 1) = v 0 := by simp [ℓ, ℓ₀, ℓ₁, coordinateVector]
+  have hv : v 0 • coordinateVector 0 + v 1 • coordinateVector 1 = v := by
+    ext i
+    fin_cases i <;> simp [coordinateVector]
+  have he : D v = v 0 * D (coordinateVector 0) + v 1 * D (coordinateVector 1) := by
+    simpa only [map_add, map_smul, smul_eq_mul] using congrArg D hv.symm
+  rw [h₀, h₁, he]
+  ring
+
 /-- The continuous one-forms in the flat trivialization. -/
 abbrev ContinuousOneForm (basis : LatticeBasis) := C(Torus basis, Plane →L[ℝ] ℝ)
 

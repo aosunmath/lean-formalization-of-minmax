@@ -108,6 +108,49 @@ theorem edist_le_eVariationOn_projectedPath (F : C(I, Plane)) :
     _ ≤ _ := eVariationOn.sum_le (n := N) (f := fun t : I => (F t : Torus basis))
       hu (fun _ => mem_univ _)
 
+private theorem edist_le_eVariationOn_projectedPath_Icc (F : C(I, Plane)) {s t : I} (hst : s ≤ t) :
+    edist (F s) (F t) ≤ eVariationOn (fun u : I => (F u : Torus basis)) (Icc s t) := by
+  let φ : C(I, I) := ⟨Icc.convexComb s t, Icc.continuous_convexComb s t⟩
+  have hm : Monotone φ := by
+    intro a b hab
+    change (Icc.convexComb s t a : ℝ) ≤ (Icc.convexComb s t b : ℝ)
+    simp only [Icc.coe_convexComb]
+    have he : 0 ≤ ((b : ℝ) - a) * ((t : ℝ) - s) := mul_nonneg (sub_nonneg.mpr hab) (sub_nonneg.mpr hst)
+    nlinarith
+  have hmaps : MapsTo φ univ (Icc s t) :=
+    fun u _ => ⟨Icc.le_convexComb hst u, Icc.convexComb_le hst u⟩
+  calc
+    _ ≤ eVariationOn (fun u : I => (F (φ u) : Torus basis)) univ := by
+      simpa only [ContinuousMap.comp_apply, φ, ContinuousMap.coe_mk, Icc.convexComb_zero,
+        Icc.convexComb_one] using edist_le_eVariationOn_projectedPath basis (F.comp φ)
+    _ ≤ _ := eVariationOn.comp_le_of_monotoneOn (fun u : I => (F u : Torus basis)) φ (hm.monotoneOn _) hmaps
+
+/-- A path has exactly the same length as its projection to the flat torus. -/
+theorem eVariationOn_projectedPath_eq (F : C(I, Plane)) :
+    eVariationOn (fun t : I => (F t : Torus basis)) univ = eVariationOn F univ := by
+  let q : I → Torus basis := fun t => (F t : Torus basis)
+  have hp : LipschitzWith 1 (fun x : Plane => (x : Torus basis)) := by
+    apply LipschitzWith.of_dist_le_mul
+    intro x y
+    rw [NNReal.coe_one, one_mul, dist_eq_norm, dist_eq_norm, ← QuotientAddGroup.mk_sub]
+    exact QuotientAddGroup.norm_mk_le_norm
+  apply le_antisymm
+  · change eVariationOn ((fun x : Plane => (x : Torus basis)) ∘ (F : I → Plane)) univ ≤ _
+    simpa only [ENNReal.coe_one, one_mul] using
+      hp.lipschitzOnWith.comp_eVariationOn_le (s := (univ : Set I)) (g := F) (fun _ _ => mem_univ _)
+  · unfold eVariationOn
+    apply iSup_le
+    rintro ⟨n, u, hu, _⟩
+    change (∑ i ∈ Finset.range n, edist (F (u (i + 1))) (F (u i))) ≤ eVariationOn q univ
+    calc
+      _ ≤ ∑ i ∈ Finset.range n, eVariationOn q (Icc (u i) (u (i + 1))) := by
+        apply Finset.sum_le_sum
+        intro i _
+        rw [edist_comm]
+        exact edist_le_eVariationOn_projectedPath_Icc basis F (hu (Nat.le_succ i))
+      _ = eVariationOn q (Icc (u 0) (u n)) := eVariationOn.sum' q hu
+      _ ≤ _ := eVariationOn.mono q (subset_univ _)
+
 /-- The lift of a based torus loop starting at a specified lift of its
 base point. -/
 noncomputable def liftTorusLoop (x : Plane) (γ : Path (x : Torus basis) (x : Torus basis)) :
@@ -121,6 +164,11 @@ theorem liftTorusLoop_lifts (x : Plane) (γ : Path (x : Torus basis) (x : Torus 
 @[simp] theorem liftTorusLoop_zero (x : Plane) (γ : Path (x : Torus basis) (x : Torus basis)) :
     liftTorusLoop basis x γ 0 = x :=
   (torusProjection_isAddQuotientCoveringMap basis).isCoveringMap.liftPath_zero γ x γ.source
+
+/-- A based torus loop and its lift have equal length. -/
+theorem eVariationOn_liftTorusLoop (x : Plane) (γ : Path (x : Torus basis) (x : Torus basis)) :
+    eVariationOn (liftTorusLoop basis x γ) univ = eVariationOn γ univ := by
+  rw [← eVariationOn_projectedPath_eq basis, liftTorusLoop_lifts]
 
 /-- A loop's lifted displacement is a lattice vector. -/
 noncomputable def torusLoopWinding (x : Plane) (γ : Path (x : Torus basis) (x : Torus basis)) :

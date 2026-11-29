@@ -177,9 +177,7 @@ private theorem exists_exteriorDerivative_eq_testDerivative (ψ : C(Torus basis,
     (hψ : ψ ∈ differentiableTestAlgebra basis) (v : Plane) :
     ∃ ω : ContinuousOneForm basis, ContDiff ℝ 1 (fun p : Plane => ω (p : Torus basis)) ∧
       ∀ x, exteriorDerivativeCoefficient ω x = testDerivative ψ x v := by
-  let ℓ₀ : Plane →L[ℝ] ℝ := PiLp.proj 2 (fun _ : Fin 2 => ℝ) 0
-  let ℓ₁ : Plane →L[ℝ] ℝ := PiLp.proj 2 (fun _ : Fin 2 => ℝ) 1
-  let ℓ : Plane →L[ℝ] ℝ := v 0 • ℓ₁ - v 1 • ℓ₀
+  obtain ⟨ℓ, hℓ⟩ := exists_exterior_contraction v
   let ω : ContinuousOneForm basis := ⟨fun x => ψ x • ℓ, ψ.continuous.smul continuous_const⟩
   have hψ' : ContDiff ℝ 1 (fun p : Plane => ψ (p : Torus basis)) := hψ
   refine ⟨ω, hψ'.smul contDiff_const, fun x => ?_⟩
@@ -189,18 +187,8 @@ private theorem exists_exteriorDerivative_eq_testDerivative (ψ : C(Torus basis,
     have h := ((hasFDerivAt_testDerivative hψ p).smul_const ℓ).fderiv
     rw [testDerivative_coe] at h
     exact congrArg (fun D : Plane →L[ℝ] (Plane →L[ℝ] ℝ) => D a b) h
-  have h₀ : ℓ (coordinateVector 0) = -v 1 := by
-    simp [ℓ, ℓ₀, ℓ₁, coordinateVector]
-  have h₁ : ℓ (coordinateVector 1) = v 0 := by
-    simp [ℓ, ℓ₀, ℓ₁, coordinateVector]
-  have hv : v 0 • coordinateVector 0 + v 1 • coordinateVector 1 = v := by
-    ext i
-    fin_cases i <;> simp [coordinateVector]
-  have he : testDerivative ψ x v = v 0 * testDerivative ψ x (coordinateVector 0) +
-      v 1 * testDerivative ψ x (coordinateVector 1) := by
-    simpa only [map_add, map_smul, smul_eq_mul] using congrArg (testDerivative ψ x) hv.symm
-  rw [exteriorDerivativeCoefficient, hd, hd, h₀, h₁, he]
-  ring
+  rw [exteriorDerivativeCoefficient, hd, hd]
+  exact hℓ (testDerivative ψ x)
 
 /-- An integrable top-degree density with zero boundary on all smooth
 periodic one-forms equals its Haar average almost everywhere. -/
