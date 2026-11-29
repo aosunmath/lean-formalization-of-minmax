@@ -1,5 +1,8 @@
 import MinMax.FlatTorus.Spectrum
 import MinMax.FlatTorus.Systole
+import MinMax.FlatTorus.RigidityBalancedCosts
+import MinMax.FlatTorus.RigidityParityLengths
+import MinMax.FlatTorus.RigidityTwoDirections
 import MinMax.FlatTorus.QuotientSpectrum
 import MinMax.FlatTorus.Fourier
 import MinMax.FlatTorus.TrigonometricZeros
