@@ -42,7 +42,8 @@ private theorem exteriorDerivative_scalarCovectorForm (ψ : C(Torus basis, ℝ))
   rw [exteriorDerivativeCoefficient, hDeriv, hDeriv, ha, ha, ha', map_sub, map_smul, map_smul, smul_eq_mul, smul_eq_mul]
   ring
 
-private theorem densityDirectional_eq_polar (u : Lp ℝ 1 (latticeProbability basis))
+/-- A directional derivative pairing is the corresponding scalar pairing with the boundary polar vector. -/
+theorem densityDirectional_eq_polar (u : Lp ℝ 1 (latticeProbability basis))
     {U : VectorMeasure (Torus basis) Plane}
     (hU : ∀ ω : SmoothTorusOneForm basis, densityBoundaryTrace basis u ω = vectorMeasureOneFormEval U ω.val)
     {ν : Measure (Torus basis)} {g : Torus basis → Plane} (hg : Measurable g) (hgI : Integrable g ν)

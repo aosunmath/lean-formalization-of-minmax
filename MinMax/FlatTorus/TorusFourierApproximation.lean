@@ -27,7 +27,8 @@ private theorem torusCharacter_index_add (a b : lattice basis) (x : Torus basis)
   push_cast
   ring
 
-private theorem torusCharacter_index_zero (x : Torus basis) :
+/-- The zero frequency gives the constant character one. -/
+theorem torusCharacter_index_zero (x : Torus basis) :
     torusCharacter basis (0 : lattice basis) x = 1 := by
   obtain ⟨p, rfl⟩ := QuotientAddGroup.mk_surjective x
   rw [torusCharacter_coe]
@@ -157,6 +158,13 @@ theorem LatticePolygon.mem_continuousRealFourierSpace_iff (P : LatticePolygon ba
     let u : P.fourierSpace := ⟨fun x => (f x : ℂ), hf⟩
     have hu : u ∈ P.realFourierSpace := (P.mem_realFourierSpace_iff u).mpr fun _ => Complex.ofReal_im _
     exact ⟨⟨u, hu⟩, ContinuousMap.ext fun x => Complex.ofReal_re (f x)⟩
+
+theorem LatticePolygon.mem_realFourierPolynomialAlgebra (P : LatticePolygon basis)
+    (f : P.continuousRealFourierSpace) : f.val ∈ realFourierPolynomialAlgebra basis := by
+  change (fun x => (f.val x : ℂ)) ∈ complexFourierPolynomials basis
+  apply Submodule.span_mono _ ((P.mem_continuousRealFourierSpace_iff f.val).mp f.property)
+  rintro _ ⟨z, rfl⟩
+  exact ⟨z.val, rfl⟩
 
 /-- Each finite real trigonometric polynomial has its frequencies in
 some centrally symmetric lattice polygon. -/

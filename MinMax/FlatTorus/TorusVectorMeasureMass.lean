@@ -83,6 +83,33 @@ theorem torusVectorMeasure_variation_le_of_weak_convergence
   intro n
   exact ((abs_vectorMeasureOneFormEval_le (U n) ω.continuous.measurable hω₁).trans_eq (one_mul _)).trans (hB n)
 
+/-- Under weak convergence, a convergent upper mass bound equal to the
+limiting mass gives convergence of the masses themselves. -/
+theorem tendsto_torusVectorMeasure_mass_of_weak_of_upper
+    (U : ℕ → VectorMeasure (Torus basis) Plane) (V : VectorMeasure (Torus basis) Plane)
+    [∀ n, IsFiniteMeasure (U n).variation] [IsFiniteMeasure V.variation]
+    {B : ℕ → ℝ} (hB : ∀ n, (U n).variation.real univ ≤ B n)
+    (hLim : Tendsto B atTop (𝓝 (V.variation.real univ)))
+    (hWeak : ∀ ω : ContinuousOneForm basis, ContDiff ℝ 1 (fun p : Plane => ω (p : Torus basis)) →
+      Tendsto (fun n => vectorMeasureOneFormEval (U n) ω) atTop (𝓝 (vectorMeasureOneFormEval V ω))) :
+    Tendsto (fun n => (U n).variation.real univ) atTop (𝓝 (V.variation.real univ)) := by
+  apply tendsto_order.mpr
+  constructor
+  · intro a ha
+    have hTest : ∃ ω : ContinuousOneForm basis, ContDiff ℝ 1 (fun p : Plane => ω (p : Torus basis)) ∧
+        (∀ q, ‖ω q‖ ≤ 1) ∧ a < |vectorMeasureOneFormEval V ω| := by
+      by_contra! hn
+      exact (not_le_of_gt ha) (torusVectorMeasure_variation_le_of_smooth_tests V hn)
+    obtain ⟨ω, hω, hNorm, hA⟩ := hTest
+    have hNear : ∀ᶠ n in atTop, a < |vectorMeasureOneFormEval (U n) ω| :=
+      (hWeak ω hω).abs.eventually (Ioi_mem_nhds hA)
+    filter_upwards [hNear] with n hn
+    have h := abs_vectorMeasureOneFormEval_le (U n) ω.continuous.measurable hNorm
+    exact hn.trans_le (by simpa only [one_mul] using h)
+  · intro b hb
+    have hNear : ∀ᶠ n in atTop, B n < b := hLim.eventually (Iio_mem_nhds hb)
+    exact hNear.mono fun n hn => (hB n).trans_lt hn
+
 /-- The mass comparison and discrete lattice conclusion in the closed-graph
 argument, for represented torus measures with the lower mass bound supplied. -/
 theorem mass_eq_and_eventually_totalVector_eq_of_weak_loopFamilies {H : ℕ → Set (Torus basis)}

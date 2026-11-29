@@ -28,7 +28,8 @@ theorem vectorMeasureOneFormEval_smul (c : ℝ)
     simp only [vectorMeasureCoordinate_apply, smul_apply, PiLp.smul_apply]
   simp only [vectorMeasureOneFormEval, h, VectorMeasure.integral_smul_vectorMeasure, smul_eq_mul, mul_add]
 
-private theorem densityBoundaryTrace_of_flatArea (u : Lp ℝ 1 (latticeArea basis))
+/-- Normalizing the area rescales the boundary vector measure by the inverse cell area. -/
+theorem densityBoundaryTrace_of_flatArea (u : Lp ℝ 1 (latticeArea basis))
     (U : VectorMeasure (Torus basis) Plane)
     (hU : ∀ ω : SmoothTorusOneForm basis,
       areaDensityBoundary ω.val ω.property u = vectorMeasureOneFormEval U ω.val)

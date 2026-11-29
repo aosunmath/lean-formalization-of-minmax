@@ -66,23 +66,29 @@ theorem integral_sub_translate_mul {u : Torus basis → ℝ}
   simpa only [add_sub_cancel_right] using
     integral_add_right_eq_self (μ := latticeProbability basis) (fun x => u (x - y) * ψ x) y
 
+/-- A bound on all smooth periodic scalar tests controls the absolute integral. -/
+theorem integral_norm_le_of_torusSmoothTests {μ : Measure (Torus basis)} [IsFiniteMeasure μ]
+    {w : Torus basis → ℝ} (hw : Integrable w μ) {B : ℝ} (hB : 0 ≤ B)
+    (hTest : ∀ ψ : C(Torus basis, ℝ), ψ ∈ differentiableTestAlgebra basis →
+      ‖∫ x, w x * ψ x ∂μ‖ ≤ B * ‖ψ‖) : (∫ x, ‖w x‖ ∂μ) ≤ B := by
+  let f := integralMulContinuousMap hw
+  let T : Set C(Torus basis, ℝ) := {ψ | ‖f ψ‖ ≤ B * ‖ψ‖}
+  have hT : IsClosed T := isClosed_le f.continuous.norm (continuous_const.mul continuous_norm)
+  have hsub : (differentiableTestAlgebra basis : Set C(Torus basis, ℝ)) ⊆ T := hTest
+  have hAll : univ ⊆ T := (dense_differentiableTestAlgebra basis).closure_eq ▸ closure_minimal hsub hT
+  exact integral_norm_le_of_continuous_tests hw hB (fun ψ => hAll (mem_univ ψ))
+
 private theorem integral_norm_sub_translate_le_of_directionalVariation {u : Torus basis → ℝ}
     (hu : Integrable u (latticeProbability basis)) {v : Plane} {B : ℝ}
     (hB : 0 ≤ B) (hvar : TorusDirectionalVariationBound u v B) :
     (∫ x, ‖u (x - (v : Torus basis)) - u x‖ ∂latticeProbability basis) ≤ B := by
   let w (x : Torus basis) := u (x - (v : Torus basis)) - u x
   have hw : Integrable w (latticeProbability basis) := (integrable_sub_translate hu _).sub hu
-  apply integral_norm_le_of_continuous_tests hw hB
-  let f := integralMulContinuousMap hw
-  let T : Set C(Torus basis, ℝ) := {ψ | ‖f ψ‖ ≤ B * ‖ψ‖}
-  have hT : IsClosed T := isClosed_le f.continuous.norm (continuous_const.mul continuous_norm)
-  have hsub : (differentiableTestAlgebra basis : Set C(Torus basis, ℝ)) ⊆ T := by
-    intro ψ hψ
-    change ‖∫ x, (u (x - (v : Torus basis)) - u x) * ψ x ∂latticeProbability basis‖ ≤ _
-    rw [integral_sub_translate_mul hu]
-    exact norm_integral_translate_sub_le_smooth hu hB hvar ψ hψ
-  have hAll : univ ⊆ T := (dense_differentiableTestAlgebra basis).closure_eq ▸ closure_minimal hsub hT
-  exact fun ψ => hAll (mem_univ ψ)
+  apply integral_norm_le_of_torusSmoothTests hw hB
+  intro ψ hψ
+  change ‖∫ x, (u (x - (v : Torus basis)) - u x) * ψ x ∂latticeProbability basis‖ ≤ _
+  rw [integral_sub_translate_mul hu]
+  exact norm_integral_translate_sub_le_smooth hu hB hvar ψ hψ
 
 /-- Directional variation equals the best linear bound for the `L¹`
 increments along the same direction. -/

@@ -106,19 +106,8 @@ theorem exists_seq_strict_fourierDensityApproximation
     have h := (hC.tendsto u).comp hStrong
     change Tendsto (fun n => densityBoundaryTrace basis (w n) ω) atTop (𝓝 (densityBoundaryTrace basis u ω)) at h
     simpa only [w, hBd, hU] using h
-  refine ⟨P, f, V, hFin, hStrong, hBd, hM, ?_⟩
-  apply tendsto_order.mpr
-  refine ⟨fun a ha => ?_, fun b hb => Eventually.of_forall fun n => (hM n).trans_lt hb⟩
-  have hTest : ∃ ω : SmoothTorusOneForm basis, (∀ q, ‖ω.val q‖ ≤ 1) ∧
-      a < |vectorMeasureOneFormEval U ω.val| := by
-    by_contra! hn
-    exact (not_le_of_gt ha) (torusVectorMeasure_variation_le_of_smooth_tests U
-      (fun ω hω hNorm => hn ⟨ω, hω⟩ hNorm))
-  obtain ⟨ω, hω, hA⟩ := hTest
-  have hNear : ∀ᶠ n in atTop, a < |vectorMeasureOneFormEval (V n) ω.val| :=
-    (hWeak ω).abs.eventually (Ioi_mem_nhds hA)
-  filter_upwards [hNear] with n hn
-  have h := abs_vectorMeasureOneFormEval_le (V n) ω.val.continuous.measurable hω
-  exact hn.trans_le (by simpa only [one_mul] using h)
+  exact ⟨P, f, V, hFin, hStrong, hBd, hM,
+    tendsto_torusVectorMeasure_mass_of_weak_of_upper V U hM tendsto_const_nhds
+      (fun ω hω => hWeak ⟨ω, hω⟩)⟩
 
 end MinMax.FlatTorus

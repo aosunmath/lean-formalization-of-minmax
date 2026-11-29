@@ -1,0 +1,157 @@
+import MinMax.FlatTorus.TorusFourierThresholds
+import MinMax.FlatTorus.TorusStrictFourierApproximation
+
+/-!
+# Approximation of torus indicator boundaries by Fourier level sets
+
+A threshold bounded away from zero and one preserves the approximation
+in `L¹`. The coarea bound supplies such a threshold with boundary mass
+arbitrarily close to that of the original indicator.
+-/
+
+namespace MinMax.FlatTorus
+
+open Filter MeasureTheory Set Topology
+open scoped ENNReal
+
+variable {basis : LatticeBasis}
+
+private theorem thresholdIndicator_error (r t δ a : ℝ) (hδ : 0 < δ)
+    (ht : t ∈ Icc δ (1 - δ)) (ha : a = 0 ∨ a = 1) :
+    ‖thresholdIndicator r t - a‖ ≤ ‖r - a‖ / δ := by
+  rcases ha with rfl | rfl <;> by_cases h : t < r
+  · simp only [thresholdIndicator, ite_eq_left h, sub_zero, norm_one]
+    exact (le_div_iff₀ hδ).mpr (by rw [one_mul]; exact ht.1.trans (h.le.trans (le_abs_self r)))
+  · simp only [thresholdIndicator, ite_eq_right h, sub_zero, norm_zero]
+    exact div_nonneg (norm_nonneg _) hδ.le
+  · simp only [thresholdIndicator, ite_eq_left h, sub_self, norm_zero]
+    exact div_nonneg (norm_nonneg _) hδ.le
+  · simp only [thresholdIndicator, ite_eq_right h, zero_sub, norm_neg, norm_one]
+    apply (le_div_iff₀ hδ).mpr
+    rw [one_mul]
+    have hr : r ≤ t := le_of_not_gt h
+    exact (show δ ≤ 1 - r by linarith only [hr, ht.2]).trans
+      (by simpa only [Real.norm_eq_abs, neg_sub] using neg_le_abs (r - 1))
+
+private theorem norm_fourierThreshold_sub_indicator_le
+    (P : LatticePolygon basis) (f : P.continuousRealFourierSpace)
+    (u : IndicatorFilling (latticeProbability basis)) {δ t : ℝ} (hδ : 0 < δ)
+    (ht : t ∈ Icc δ (1 - δ)) :
+    let μ := latticeProbability basis
+    ‖negativeFilling μ (P.fourierThreshold f t).val - u.val‖ ≤
+      ‖ContinuousMap.toLp 1 μ ℝ f.val - u.val‖ / δ := by
+  intro μ
+  let v := ContinuousMap.toLp 1 μ ℝ f.val
+  let w := negativeFilling μ (P.fourierThreshold f t).val
+  change ‖w - u.val‖ ≤ ‖v - u.val‖ / δ
+  rw [L1.norm_eq_integral_norm, L1.norm_eq_integral_norm, ← integral_div]
+  apply integral_mono_ae (L1.integrable_coeFn (w - u.val)).norm
+    ((L1.integrable_coeFn (v - u.val)).norm.div_const _)
+  filter_upwards [Lp.coeFn_sub w u.val, Lp.coeFn_sub v u.val,
+    P.coeFn_negativeFilling_fourierThreshold f t,
+    ContinuousMap.coeFn_toLp (p := 1) (𝕜 := ℝ) μ f.val, u.property] with x hw hv hT hF hx
+  rw [hw, hv, Pi.sub_apply, Pi.sub_apply, show w x = thresholdIndicator (f.val x) t from hT,
+    show v x = f.val x from hF]
+  exact thresholdIndicator_error _ _ _ _ hδ ht hx
+
+private theorem exists_threshold_mass_lt
+    (m : ℝ → ℝ≥0∞) {B : ℝ} (hB : 0 ≤ B) (h : (∫⁻ t, m t) ≤ ENNReal.ofReal B)
+    {ε : ℝ} (hε : 0 < ε) :
+    let δ := ε / (4 * (B + ε + 1))
+    ∃ t ∈ Icc δ (1 - δ), m t < ENNReal.ofReal (B + ε) := by
+  intro δ
+  have hδ : 0 < δ := by dsimp [δ]; positivity
+  have hprod : 4 * (B + ε + 1) * δ = ε := by dsimp [δ]; field_simp
+  have hδSmall : 4 * δ < 1 := by
+    have he : 4 * δ * (B + ε + 1) = ε := by linarith only [hprod]
+    exact lt_of_mul_lt_mul_right (by linarith only [he, hB] : 4 * δ * (B + ε + 1) < 1 * (B + ε + 1))
+      (by positivity)
+  have hPos : 0 < 1 - δ - δ := by linarith only [hδSmall]
+  have hStrict : B < (B + ε) * (1 - δ - δ) := by
+    have hSmall := mul_pos hδ (show 0 < B + ε + 2 by positivity)
+    nlinarith only [hprod, hSmall, hε]
+  by_contra! H
+  let ν := (volume : Measure ℝ).restrict (Icc δ (1 - δ))
+  have hSet : ∀ᵐ t ∂ν, t ∈ Icc δ (1 - δ) := ae_restrict_mem measurableSet_Icc
+  have hLin : ENNReal.ofReal ((B + ε) * (1 - δ - δ)) ≤ ENNReal.ofReal B := by
+    calc
+      _ = ∫⁻ _ : ℝ, ENNReal.ofReal (B + ε) ∂ν := by
+        rw [lintegral_const, show ν univ = ENNReal.ofReal (1 - δ - δ) by
+          rw [Measure.restrict_apply MeasurableSet.univ, univ_inter, Real.volume_Icc]]
+        exact ENNReal.ofReal_mul (add_nonneg hB hε.le)
+      _ ≤ ∫⁻ t, m t ∂ν := lintegral_mono_ae (hSet.mono H)
+      _ ≤ ∫⁻ t, m t := lintegral_mono' Measure.restrict_le_self le_rfl
+      _ ≤ _ := h
+  exact (not_le_of_gt ((ENNReal.ofReal_lt_ofReal_iff (mul_pos (add_pos_of_nonneg_of_pos hB hε) hPos)).mpr hStrict)) hLin
+
+set_option maxHeartbeats 1300000 in
+/-- Every finite-boundary indicator is approximated in `L¹` by a Fourier
+level set, with boundary mass at most the original mass plus the error. -/
+theorem exists_fourierThreshold_norm_sub_lt_of_indicatorBoundary
+    (u : IndicatorFilling (latticeProbability basis)) (U : VectorMeasure (Torus basis) Plane)
+    [IsFiniteMeasure U.variation]
+    (hU : ∀ ω : SmoothTorusOneForm basis, densityBoundaryTrace basis u.val ω =
+      vectorMeasureOneFormEval U ω.val) {ε : ℝ} (hε : 0 < ε) :
+    ∃ (P : LatticePolygon basis) (f : P.continuousRealFourierSpace) (t : ℝ),
+      ‖negativeFilling (latticeProbability basis) (P.fourierThreshold f t).val - u.val‖ < ε ∧
+        (P.fourierThresholdBoundary f t).variation.real univ < U.variation.real univ + ε := by
+  let B := U.variation.real univ
+  have hB : 0 ≤ B := measureReal_nonneg
+  let δ := ε / (4 * (B + ε + 1))
+  have hδ : 0 < δ := by dsimp [δ]; positivity
+  obtain ⟨P, f, V, hFin, hDist, hV, hM⟩ :=
+    exists_fourierDensity_norm_sub_lt_of_finiteBoundary u.val U hU (mul_pos hε hδ)
+  let := hFin
+  have hCoarea := (P.fourierThreshold_coarea f V hV).2
+  have hMass : (∫⁻ t, (P.fourierThresholdBoundary f t).variation univ) ≤ ENNReal.ofReal B := by
+    apply hCoarea.trans
+    have h := ENNReal.ofReal_le_ofReal hM
+    simpa only [B, measureReal_def, ENNReal.ofReal_toReal (measure_ne_top V.variation univ)]
+      using h
+  obtain ⟨t, ht, hSmall⟩ := exists_threshold_mass_lt _ hB hMass hε
+  refine ⟨P, f, t, (norm_fourierThreshold_sub_indicator_le P f u hδ ht).trans_lt
+    ((div_lt_iff₀ hδ).mpr hDist), ?_⟩
+  have hj := (ENNReal.toReal_lt_toReal (measure_ne_top (P.fourierThresholdBoundary f t).variation univ)
+    ENNReal.ofReal_ne_top).mpr hSmall
+  rw [ENNReal.toReal_ofReal (add_nonneg hB hε.le)] at hj
+  exact hj
+
+/-- Every finite-boundary torus indicator is a strong (L¹) limit
+of Fourier level sets with convergent boundary masses. -/
+theorem exists_seq_strict_fourierThresholdApproximation
+    (u : IndicatorFilling (latticeProbability basis)) (U : VectorMeasure (Torus basis) Plane)
+    [IsFiniteMeasure U.variation]
+    (hU : ∀ ω : SmoothTorusOneForm basis, densityBoundaryTrace basis u.val ω =
+      vectorMeasureOneFormEval U ω.val) :
+    ∃ (P : ℕ → LatticePolygon basis) (f : ∀ n, (P n).continuousRealFourierSpace) (t : ℕ → ℝ),
+      Tendsto (fun n => negativeFilling (latticeProbability basis) ((P n).fourierThreshold (f n) (t n)).val)
+        atTop (𝓝 u.val) ∧
+      Tendsto (fun n => ((P n).fourierThresholdBoundary (f n) (t n)).variation.real univ)
+        atTop (𝓝 (U.variation.real univ)) := by
+  let ε (n : ℕ) := 1 / ((n : ℝ) + 1)
+  have hε (n : ℕ) : 0 < ε n := by dsimp [ε]; positivity
+  choose P f t hClose hMass using fun n =>
+    exists_fourierThreshold_norm_sub_lt_of_indicatorBoundary u U hU (hε n)
+  let w (n : ℕ) := negativeFilling (latticeProbability basis) ((P n).fourierThreshold (f n) (t n)).val
+  let V (n : ℕ) := (P n).fourierThresholdBoundary (f n) (t n)
+  have hTε : Tendsto ε atTop (𝓝 0) := tendsto_one_div_add_atTop_nhds_zero_nat
+  have hStrong : Tendsto w atTop (𝓝 u.val) := by
+    apply tendsto_iff_dist_tendsto_zero.mpr
+    exact squeeze_zero (fun _ => dist_nonneg) (fun n => by rw [dist_eq_norm]; exact (hClose n).le) hTε
+  refine ⟨P, f, t, hStrong, ?_⟩
+  have hW (n : ℕ) (ω : SmoothTorusOneForm basis) :
+      densityBoundaryTrace basis (w n) ω = vectorMeasureOneFormEval (V n) ω.val :=
+    (P n).densityBoundaryTrace_fourierThreshold (f n) (t n) ω
+  have hUpper : Tendsto (fun n => U.variation.real univ + ε n) atTop (𝓝 (U.variation.real univ)) := by
+    simpa only [add_zero] using hTε.const_add (U.variation.real univ)
+  apply tendsto_torusVectorMeasure_mass_of_weak_of_upper V U (fun n => (hMass n).le) hUpper
+  intro ω hω
+  let o : SmoothTorusOneForm basis := ⟨ω, hω⟩
+  have hC : Continuous (fun z => densityBoundaryTrace basis z o) :=
+    (continuous_apply o).comp (densityBoundaryTrace basis).continuous
+  have h := (hC.tendsto u.val).comp hStrong
+  change Tendsto (fun n => densityBoundaryTrace basis (w n) o) atTop
+    (𝓝 (densityBoundaryTrace basis u.val o)) at h
+  simpa only [hW, hU] using h
+
+end MinMax.FlatTorus
