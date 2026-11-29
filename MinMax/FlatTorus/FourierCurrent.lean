@@ -74,7 +74,7 @@ theorem fourierBoundaryCurrent_apply_of_contDiff (f : P.continuousRealFourierSpa
   filter_upwards with x
   simp only [component_testDerivative _ ω hω, exteriorDerivativeCoefficient, mul_sub]
 
-private theorem continuous_exteriorDerivativeCoefficient (ω : ContinuousOneForm basis)
+theorem continuous_exteriorDerivativeCoefficient (ω : ContinuousOneForm basis)
     (hω : ContDiff ℝ 1 (fun y : Plane => ω (y : Torus basis))) :
     Continuous (exteriorDerivativeCoefficient ω) :=
   (((continuous_testDerivative hω).clm_apply continuous_const).clm_apply continuous_const).sub

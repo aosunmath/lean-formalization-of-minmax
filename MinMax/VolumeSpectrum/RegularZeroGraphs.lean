@@ -13,9 +13,9 @@ open Filter Set
 open scoped Topology
 
 /-- A regular plane equation is locally a graph when its second partial derivative is nonzero. -/
-theorem exists_graph_of_fderiv_snd_ne_zero {F : ℝ × ℝ → ℝ} {x : ℝ × ℝ}
-    (hF : ContDiffAt ℝ 1 F x) (hderiv : fderiv ℝ F x (0, 1) ≠ 0) :
-    ∃ g : ℝ → ℝ, ContDiffAt ℝ 1 g x.1 ∧ g x.1 = x.2 ∧
+theorem exists_graph_of_fderiv_snd_ne_zero {F : ℝ × ℝ → ℝ} {x : ℝ × ℝ} {n : WithTop ENat}
+    (hF : ContDiffAt ℝ n F x) (hn : n ≠ 0) (hderiv : fderiv ℝ F x (0, 1) ≠ 0) :
+    ∃ g : ℝ → ℝ, ContDiffAt ℝ n g x.1 ∧ g x.1 = x.2 ∧
       ∀ᶠ y in 𝓝 x, F y = F x ↔ y.2 = g y.1 := by
   let d := (fderiv ℝ F x).comp (ContinuousLinearMap.inr ℝ ℝ ℝ)
   have hd : d 1 ≠ 0 := hderiv
@@ -35,39 +35,39 @@ theorem exists_graph_of_fderiv_snd_ne_zero {F : ℝ × ℝ → ℝ} {x : ℝ × 
       rw [hmul t]
       change t * d 1 * (d 1)⁻¹ = t
       rw [mul_assoc, mul_inv_cancel₀ hd, mul_one]
-  exact ⟨hF.implicitFunction one_ne_zero hinv, hF.contDiffAt_implicitFunction one_ne_zero hinv,
-    hF.implicitFunction_apply_self one_ne_zero hinv,
-    (hF.eventually_apply_eq_iff_implicitFunction one_ne_zero hinv).mono fun _ h =>
+  exact ⟨hF.implicitFunction hn hinv, hF.contDiffAt_implicitFunction hn hinv,
+    hF.implicitFunction_apply_self hn hinv,
+    (hF.eventually_apply_eq_iff_implicitFunction hn hinv).mono fun _ h =>
       h.trans eq_comm⟩
 
 /-- A regular plane equation is locally a graph over one of the two coordinate axes. -/
-theorem exists_graph_of_regularEquation {F : ℝ × ℝ → ℝ} {x : ℝ × ℝ}
-    (hF : ContDiffAt ℝ 1 F x)
+theorem exists_graph_of_regularEquation {F : ℝ × ℝ → ℝ} {x : ℝ × ℝ} {n : WithTop ENat}
+    (hF : ContDiffAt ℝ n F x) (hn : n ≠ 0)
     (hderiv : fderiv ℝ F x (1, 0) ≠ 0 ∨ fderiv ℝ F x (0, 1) ≠ 0) :
-    (∃ g : ℝ → ℝ, ContDiffAt ℝ 1 g x.1 ∧ g x.1 = x.2 ∧
+    (∃ g : ℝ → ℝ, ContDiffAt ℝ n g x.1 ∧ g x.1 = x.2 ∧
       ∀ᶠ y in 𝓝 x, F y = F x ↔ y.2 = g y.1) ∨
-    (∃ g : ℝ → ℝ, ContDiffAt ℝ 1 g x.2 ∧ g x.2 = x.1 ∧
+    (∃ g : ℝ → ℝ, ContDiffAt ℝ n g x.2 ∧ g x.2 = x.1 ∧
       ∀ᶠ y in 𝓝 x, F y = F x ↔ y.1 = g y.2) := by
   rcases hderiv with h₁ | h₂
   · refine Or.inr ?_
     let S := (LinearIsometryEquiv.prodComm ℝ ℝ ℝ).toContinuousLinearEquiv
-    have hG : ContDiffAt ℝ 1 (F ∘ S) x.swap :=
+    have hG : ContDiffAt ℝ n (F ∘ S) x.swap :=
       hF.comp x.swap S.toContinuousLinearMap.contDiff.contDiffAt
     have hcalc : fderiv ℝ (F ∘ S) x.swap = (fderiv ℝ F x).comp S.toContinuousLinearMap :=
-      ((hF.differentiableAt one_ne_zero).hasFDerivAt.comp x.swap
+      ((hF.differentiableAt hn).hasFDerivAt.comp x.swap
         S.toContinuousLinearMap.hasFDerivAt).fderiv
-    obtain ⟨g, hg, hg₀, hnear⟩ := exists_graph_of_fderiv_snd_ne_zero hG (by rw [hcalc]; exact h₁)
+    obtain ⟨g, hg, hg₀, hnear⟩ := exists_graph_of_fderiv_snd_ne_zero hG hn (by rw [hcalc]; exact h₁)
     refine ⟨g, hg, hg₀, ?_⟩
     have htend : Tendsto S (𝓝 x) (𝓝 x.swap) := S.continuous.continuousAt
     exact htend.eventually hnear
-  · exact Or.inl (exists_graph_of_fderiv_snd_ne_zero hF h₂)
+  · exact Or.inl (exists_graph_of_fderiv_snd_ne_zero hF hn h₂)
 
 /-- In coordinates that subtract a local zero graph, a continuous function
 has a constant sign on each side of the graph. -/
 theorem exists_constant_signs_near_zeroGraph {f : ℝ × ℝ → ℝ} {g : ℝ → ℝ} {x : ℝ}
-    (hf : Continuous f) (hg : ContDiffAt ℝ 1 g x)
+    (hf : Continuous f) (hg : ContDiffAt ℝ 2 g x)
     (hzero : ∀ᶠ z in 𝓝 (x, g x), f z = 0 ↔ z.2 = g z.1) :
-    ∃ (r s : ℝ) (above below : Bool), 0 < r ∧ 0 < s ∧ ContDiffOn ℝ 1 g (Metric.ball x r) ∧
+    ∃ (r s : ℝ) (above below : Bool), 0 < r ∧ 0 < s ∧ ContDiffOn ℝ 2 g (Metric.ball x r) ∧
       ∀ a ∈ Metric.ball x r, ∀ b ∈ Ioo (-s) s,
         (f (a, g a + b) = 0 ↔ b = 0) ∧
         (f (a, g a + b) < 0 ↔ (0 < b ∧ above = true) ∨ (b < 0 ∧ below = true)) := by
@@ -84,8 +84,8 @@ theorem exists_constant_signs_near_zeroGraph {f : ℝ × ℝ → ℝ} {g : ℝ �
   obtain ⟨r, hr, hrsub⟩ := Metric.mem_nhds_iff.mp (inter_mem hU (hW.mem_nhds hxW))
   obtain ⟨s, hs, hssub⟩ := Metric.mem_nhds_iff.mp hV
   rw [Real.ball_eq_Ioo, zero_sub, zero_add] at hssub
-  have hgW' : ContDiffOn ℝ 1 g W := by simpa using hgW
-  have hgOn : ContDiffOn ℝ 1 g (Metric.ball x r) := hgW'.mono (hrsub.trans inter_subset_right)
+  have hgW' : ContDiffOn ℝ 2 g W := by simpa using hgW
+  have hgOn : ContDiffOn ℝ 2 g (Metric.ball x r) := hgW'.mono (hrsub.trans inter_subset_right)
   have hEq (a : ℝ) (ha : a ∈ Metric.ball x r) (b : ℝ) (hb : b ∈ Ioo (-s) s) :
       f (a, g a + b) = 0 ↔ b = 0 := by
     have hab : (a, b) ∈ U ×ˢ V := ⟨(hrsub ha).1, hssub hb⟩

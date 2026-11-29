@@ -24,24 +24,24 @@ polynomial at the second coordinate. -/
 noncomputable def evaluatePolynomialPair (P : (ℝ[X])[X]) (x : ℝ × ℝ) : ℝ :=
   (P.map (evalRingHom x.1)).eval x.2
 
-theorem contDiff_evaluatePolynomialPair (P : (ℝ[X])[X]) :
-    ContDiff ℝ 1 (evaluatePolynomialPair P) := by
+theorem contDiff_evaluatePolynomialPair {n : WithTop ENat} (P : (ℝ[X])[X]) :
+    ContDiff ℝ n (evaluatePolynomialPair P) := by
   induction P using Polynomial.induction_on' with
   | add P Q hP hQ =>
-    change ContDiff ℝ 1 (fun x : ℝ × ℝ => ((P + Q).map (evalRingHom x.1)).eval x.2)
+    change ContDiff ℝ n (fun x : ℝ × ℝ => ((P + Q).map (evalRingHom x.1)).eval x.2)
     simp only [Polynomial.map_add, eval_add]
     exact hP.add hQ
-  | monomial n p =>
-    change ContDiff ℝ 1 (fun x : ℝ × ℝ => ((monomial n p).map (evalRingHom x.1)).eval x.2)
+  | monomial k p =>
+    change ContDiff ℝ n (fun x : ℝ × ℝ => ((monomial k p).map (evalRingHom x.1)).eval x.2)
     simp only [Polynomial.map_monomial, eval_monomial, coe_evalRingHom]
-    have hp : ContDiff ℝ 1 (fun t : ℝ => p.eval t) := by
-      simpa only [coe_aeval_eq_eval] using p.contDiff_aeval (𝕜 := ℝ) 1
-    exact (hp.comp contDiff_fst).mul (contDiff_snd.pow n)
+    have hp : ContDiff ℝ n (fun t : ℝ => p.eval t) := by
+      simpa only [coe_aeval_eq_eval] using p.contDiff_aeval (𝕜 := ℝ) n
+    exact (hp.comp contDiff_fst).mul (contDiff_snd.pow k)
 
 theorem fderiv_evaluatePolynomialPair_snd (P : (ℝ[X])[X]) (x : ℝ × ℝ) :
     fderiv ℝ (evaluatePolynomialPair P) x (0, 1) =
       (P.map (evalRingHom x.1)).derivative.eval x.2 := by
-  have hd := ((contDiff_evaluatePolynomialPair P).differentiable one_ne_zero x).hasFDerivAt
+  have hd := ((contDiff_evaluatePolynomialPair (n := 1) P).differentiable one_ne_zero x).hasFDerivAt
   have hpair : HasDerivAt (fun y : ℝ => (x.1, y)) (0, 1) x.2 :=
     (hasDerivAt_const x.2 x.1).prodMk (hasDerivAt_id' x.2)
   have hcalc := hd.comp_hasDerivAt x.2 hpair
@@ -53,7 +53,7 @@ theorem fderiv_evaluatePolynomialPair_snd (P : (ℝ[X])[X]) (x : ℝ × ℝ) :
 have a local continuously differentiable defining equation with nonzero derivative. -/
 theorem exists_regularEquation_off_finite_polynomialZeros (P : (ℝ[X])[X]) (hP : P ≠ 0) :
     ∃ bad : Set (ℝ × ℝ), bad.Finite ∧ ∀ x ∉ bad, evaluatePolynomialPair P x = 0 →
-      ∃ F : ℝ × ℝ → ℝ, ContDiff ℝ 1 F ∧ F x = 0 ∧
+      ∃ F : ℝ × ℝ → ℝ, (∀ n : WithTop ENat, ContDiff ℝ n F) ∧ F x = 0 ∧
         (fderiv ℝ F x (1, 0) ≠ 0 ∨ fderiv ℝ F x (0, 1) ≠ 0) ∧
         ∀ᶠ y in 𝓝 x, evaluatePolynomialPair P y = 0 ↔ F y = 0 := by
   classical
@@ -81,17 +81,17 @@ theorem exists_regularEquation_off_finite_polynomialZeros (P : (ℝ[X])[X]) (hP 
       intro he
       exact hRne (by simpa [h_eval, he] using hx₀)
     let F : ℝ × ℝ → ℝ := fun y => y.1 - x.1
-    have hF : ContDiff ℝ 1 F := contDiff_fst.sub contDiff_const
+    have hF (n : WithTop ENat) : ContDiff ℝ n F := contDiff_fst.sub contDiff_const
     refine ⟨F, hF, sub_self _, Or.inl ?_, ?_⟩
     · have hd := (ContinuousLinearMap.fst ℝ ℝ ℝ).hasFDerivAt.sub_const x.1 (x := x)
       rw [show fderiv ℝ F x = ContinuousLinearMap.fst ℝ ℝ ℝ from hd.fderiv]
       exact one_ne_zero
     · have hnear : ∀ᶠ y in 𝓝 x, evaluatePolynomialPair (R a) y ≠ 0 :=
-        (contDiff_evaluatePolynomialPair (R a)).continuous.continuousAt.eventually_ne hRne
+        (contDiff_evaluatePolynomialPair (n := 0) (R a)).continuous.continuousAt.eventually_ne hRne
       filter_upwards [hnear] with y hy
       rw [h_eval, mul_eq_zero, or_iff_left hy, pow_eq_zero_iff hma]
   · have hQ := (hsimple x.1 ha x.2).1.mp hx₀
-    refine ⟨evaluatePolynomialPair Q, contDiff_evaluatePolynomialPair Q, hQ, Or.inr ?_, ?_⟩
+    refine ⟨evaluatePolynomialPair Q, fun _ => contDiff_evaluatePolynomialPair Q, hQ, Or.inr ?_, ?_⟩
     · rw [fderiv_evaluatePolynomialPair_snd]
       exact (hsimple x.1 ha x.2).2 hQ
     · have hnear : ∀ᶠ y : ℝ × ℝ in 𝓝 x, y.1 ∉ exceptional :=
@@ -103,7 +103,7 @@ theorem exists_regularEquation_off_finite_polynomialZeros (P : (ℝ[X])[X]) (hP 
 theorem exists_regularEquation_off_finite_mvPolynomialZeros
     (P : MvPolynomial (Fin 2) ℝ) (hP : P ≠ 0) :
     ∃ bad : Set (ℝ × ℝ), bad.Finite ∧ ∀ x ∉ bad, MvPolynomial.eval ![x.1, x.2] P = 0 →
-      ∃ F : ℝ × ℝ → ℝ, ContDiff ℝ 1 F ∧ F x = 0 ∧
+      ∃ F : ℝ × ℝ → ℝ, (∀ n : WithTop ENat, ContDiff ℝ n F) ∧ F x = 0 ∧
         (fderiv ℝ F x (1, 0) ≠ 0 ∨ fderiv ℝ F x (0, 1) ≠ 0) ∧
         ∀ᶠ y in 𝓝 x, MvPolynomial.eval ![y.1, y.2] P = 0 ↔ F y = 0 := by
   let e := MvPolynomial.uniqueAlgEquiv ℝ (Fin 1)
@@ -132,9 +132,9 @@ theorem exists_regularEquation_off_finite_mvPolynomialZeros
   refine ⟨Prod.swap ⁻¹' bad, hbad.preimage Prod.swap_injective.injOn, fun x hx hz => ?_⟩
   obtain ⟨F, hF, hF₀, hderiv, hnear⟩ := hlocal x.swap hx ((heval x).symm.trans hz)
   have hcalc : fderiv ℝ (F ∘ S) x = (fderiv ℝ F x.swap).comp S.toContinuousLinearMap :=
-    (((hF.differentiable one_ne_zero x.swap).hasFDerivAt).comp x
+    ((((hF 1).differentiable one_ne_zero x.swap).hasFDerivAt).comp x
       S.toContinuousLinearMap.hasFDerivAt).fderiv
-  refine ⟨F ∘ S, hF.comp S.toContinuousLinearMap.contDiff, hF₀, ?_, ?_⟩
+  refine ⟨F ∘ S, fun n => (hF n).comp S.toContinuousLinearMap.contDiff, hF₀, ?_, ?_⟩
   · rw [hcalc]
     exact hderiv.symm
   · have htend : Tendsto S (𝓝 x) (𝓝 x.swap) := S.continuous.continuousAt

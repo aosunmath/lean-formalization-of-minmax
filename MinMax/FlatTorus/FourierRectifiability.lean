@@ -133,12 +133,12 @@ private theorem exists_lipschitzWith_exceptionalCurve (basis : LatticeBasis) (i 
       add_comm (latticeLine basis (latticeBasisVector basis 1) _)] using hK x y
 
 /-- In stereographic coordinates, a nonzero Fourier nodal set has local
-regular `C¹` defining equations away from finitely many points. -/
+regular defining equations of any differentiability order away from finitely many points. -/
 theorem LatticePolygon.fourierNodal_regularEquation_rationalChart
     {basis : LatticeBasis} (P : LatticePolygon basis) {f : Torus basis → ℂ}
     (hf : f ∈ P.fourierSpace) (hf₀ : f ≠ 0) :
     ∃ bad : Set (ℝ × ℝ), bad.Finite ∧ ∀ x ∉ bad, f (torusRationalChart basis x) = 0 →
-      ∃ F : ℝ × ℝ → ℝ, ContDiff ℝ 1 F ∧ F x = 0 ∧
+      ∃ F : ℝ × ℝ → ℝ, (∀ n : WithTop ENat, ContDiff ℝ n F) ∧ F x = 0 ∧
         (fderiv ℝ F x (1, 0) ≠ 0 ∨ fderiv ℝ F x (0, 1) ≠ 0) ∧
         ∀ᶠ y in 𝓝 x, f (torusRationalChart basis y) = 0 ↔ F y = 0 := by
   obtain ⟨p, hp, hpEq⟩ := P.exists_real_nodalPolynomial_on_rationalChart hf hf₀
