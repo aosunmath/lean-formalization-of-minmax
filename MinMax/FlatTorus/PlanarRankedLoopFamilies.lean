@@ -188,6 +188,47 @@ theorem exists_lengthRanked_planarLoopFamily {J : Type} [Countable J] {s : Set P
     F hF (fun j => (he _ _).mpr (hClosed j)) hSupport hPos hSum hR
   exact ⟨G, fun j => by simpa only [he] using hG j, hL, hSq, hEval⟩
 
+/-- Length ranking up to an extended-real length bound, including families
+with constant components. The constant components contribute zero action. -/
+theorem exists_lengthRanked_planarPathFamily_of_length_bound {J : Type} [Countable J]
+    {s D : Set Plane} (hs : s.Nonempty) (hD : 0 ∈ D)
+    (F : J → C(I, Plane)) {K : J → ℝ≥0} (hF : ∀ j, LipschitzWith (K j) (F j))
+    (hDisp : ∀ j, F j 1 - F j 0 ∈ D) (hSupport : ∀ j, range (F j) ⊆ s)
+    {R : ℝ≥0} (hR : (∑' j, eVariationOn (F j) univ) ≤ (R : ℝ≥0∞)) :
+    ∃ G : ℕ → C(I, Plane),
+      (∀ j : ℕ, LipschitzWith (R / (j + 1 : ℝ≥0)) (G j) ∧ G j 1 - G j 0 ∈ D ∧ range (G j) ⊆ s) ∧
+      (∑' j, eVariationOn (G j) univ) ≤ (∑' j, eVariationOn (F j) univ) ∧
+      (∑' j, (eVariationOn (G j) univ)^2) ≤ (∑' j, (eVariationOn (F j) univ)^2) ∧
+      ∀ ω : Plane → Plane →L[ℝ] ℝ, Continuous ω →
+        (∑' j, planePathOneFormEval (G j) ω) = (∑' j, planePathOneFormEval (F j) ω) := by
+  let L (j : J) := eVariationOn (F j) univ
+  let S : Set J := Function.support L
+  have hS : (∑' j : S, L j.val) = ∑' j, L j := tsum_subtype_support L
+  have hS2 : (∑' j : S, (L j.val)^2) = ∑' j, (L j)^2 := by
+    apply tsum_subtype_eq_of_support_subset (f := fun j => (L j)^2) (s := S)
+    intro j hj
+    by_contra hzero
+    exact hj (by simp [Function.notMem_support.mp hzero])
+  have hSEval (ω : Plane → Plane →L[ℝ] ℝ) :
+      (∑' j : S, planePathOneFormEval (F j.val) ω) = ∑' j, planePathOneFormEval (F j) ω := by
+    apply tsum_subtype_eq_of_support_subset (f := fun j => planePathOneFormEval (F j) ω) (s := S)
+    intro j hj
+    by_contra hzero
+    exact hj (planePathOneFormEval_eq_zero_of_eVariationOn_eq_zero (Function.notMem_support.mp hzero) ω)
+  have hTotal : (∑' j, L j) < ∞ := hR.trans_lt ENNReal.coe_lt_top
+  have hFinite (j : S) : L j.val ≠ ∞ := ((ENNReal.le_tsum j.val).trans_lt hTotal).ne
+  have hSFin : (∑' j : S, L j.val) ≠ ∞ := hS ▸ hTotal.ne
+  have hPos (j : S) : 0 < (L j.val).toReal := ENNReal.toReal_pos j.property (hFinite j)
+  have hSBound : (∑' j : S, (L j.val).toReal) ≤ (R : ℝ) := by
+    rw [← ENNReal.tsum_toReal_eq hFinite, hS]
+    exact ENNReal.toReal_mono ENNReal.coe_ne_top hR
+  obtain ⟨G, hG, hLen, hSq, hAct⟩ := exists_lengthRanked_planarPathFamily_of_displacement hs hD
+    (fun j : S => F j.val) (fun j => hF j.val) (fun j => hDisp j.val) (fun j => hSupport j.val)
+    hPos (ENNReal.summable_toReal hSFin) hSBound
+  rw [hS] at hLen
+  rw [hS2] at hSq
+  exact ⟨G, hG, hLen, hSq, fun ω hω => (hAct ω hω).trans (hSEval ω)⟩
+
 /-- A summable family of Lipschitz paths determines its vector measure
 through the sum of its evaluations on smooth compactly supported one-forms. -/
 theorem planarLoopFamily_represents_of_eval_eq {J : Type*} [Countable J]

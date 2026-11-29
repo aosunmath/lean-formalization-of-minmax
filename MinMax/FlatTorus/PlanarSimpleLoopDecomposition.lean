@@ -44,10 +44,11 @@ private theorem isCompact_rankedPlanarRepresentations {s : Set Plane} (hs : IsCo
   simp_rw [fun n => (hF n).2.2 ω hω hωS] at hAct
   exact tendsto_nhds_unique hAct tendsto_const_nhds
 
-private noncomputable def squaredPlanarLoopLength {J : Type*} (G : J → C(I, Plane)) : ℝ≥0∞ :=
+/-- The sum of the squared lengths of the components. -/
+noncomputable def squaredPlanarLoopLength {J : Type*} (G : J → C(I, Plane)) : ℝ≥0∞ :=
   ∑' j, (eVariationOn (G j) univ)^2
 
-private theorem lowerSemicontinuous_squaredPlanarLoopLength :
+theorem lowerSemicontinuous_squaredPlanarLoopLength :
     LowerSemicontinuous (squaredPlanarLoopLength : (ℕ → C(I, Plane)) → ℝ≥0∞) := by
   apply lowerSemicontinuous_tsum
   intro j
@@ -57,6 +58,95 @@ private theorem lowerSemicontinuous_squaredPlanarLoopLength :
   exact ((ENNReal.continuous_pow 2).comp (continuous_finsetSum _ fun _ _ =>
     ((continuous_eval_const _).comp (continuous_apply j)).edist
       ((continuous_eval_const _).comp (continuous_apply j)))).lowerSemicontinuous
+
+/-- Replace one path by two paths, preserving the indices of the rest. -/
+def splitPathFamily (F : ℕ → C(I, Plane)) (j : ℕ) (P Q : C(I, Plane)) :
+    Fin 2 ⊕ {i : ℕ // i ≠ j} → C(I, Plane) :=
+  Sum.elim (Fin.cases P (fun _ => Q)) (fun i => F i.val)
+
+/-- Replacing one component by two preserves the sum of the actions and
+strictly reduces the squared length cost if both new length bounds are positive. -/
+theorem splitPathFamily_length_cost_action (F : ℕ → C(I, Plane)) {K : ℕ → ℝ≥0}
+    (hF : ∀ i, LipschitzWith (K i) (F i)) (hTotal : (∑' i, eVariationOn (F i) univ) < ∞)
+    (j : ℕ) {P Q : C(I, Plane)} {K₁ K₂ : ℝ≥0} (h₁ : 0 < K₁) (h₂ : 0 < K₂)
+    (hP : LipschitzWith K₁ P) (hQ : LipschitzWith K₂ Q)
+    (hKSum : (K₁ : ℝ≥0∞) + K₂ = eVariationOn (F j) univ) :
+    let Y := splitPathFamily F j P Q
+    (∑' i, eVariationOn (Y i) univ) ≤ (∑' i, eVariationOn (F i) univ) ∧
+      squaredPlanarLoopLength Y < squaredPlanarLoopLength F ∧
+      ∀ (ω : Plane → Plane →L[ℝ] ℝ) {A : ℝ}, (∀ p, ‖ω p‖ ≤ A) →
+        planePathOneFormEval P ω + planePathOneFormEval Q ω = planePathOneFormEval (F j) ω →
+        (∑' i, planePathOneFormEval (Y i) ω) = ∑' i, planePathOneFormEval (F i) ω := by
+  classical
+  let Y := splitPathFamily F j P Q
+  let T : Set ℕ := {i | i ≠ j}
+  let L (i : ℕ) := eVariationOn (F i) univ
+  have hSplitSum {E : Type} [AddCommMonoid E] [TopologicalSpace E] [ContinuousAdd E] [T2Space E]
+      (φ : C(I, Plane) → E) (hRest : Summable fun i : T => φ (F i.val)) :
+      (∑' i, φ (Y i)) = (φ P + φ Q) + ∑' i : T, φ (F i.val) := by
+    have hZero : Y (.inl 0) = P := rfl
+    have hOne : Y (.inl 1) = Q := rfl
+    have hPair : HasSum (fun i : Fin 2 => φ (Y (.inl i))) (φ P + φ Q) := by
+      simpa only [Fin.sum_univ_two, hZero, hOne] using (hasSum_fintype (fun i : Fin 2 => φ (Y (.inl i))))
+    exact (hPair.sum (f := fun i => φ (Y i)) hRest.hasSum).tsum_eq
+  have hInd {E : Type} [Zero E] (φ : ℕ → E) : T.indicator φ = fun i => if i = j then 0 else φ i := by
+    funext i
+    by_cases hi : i = j <;> simp [T, hi]
+  have hRestENN (φ : C(I, Plane) → ℝ≥0∞) :
+      φ (F j) + (∑' i : T, φ (F i.val)) = ∑' i, φ (F i) := by
+    conv_rhs => rw [ENNReal.tsum_eq_add_tsum_ite j]
+    rw [tsum_subtype T (fun i => φ (F i)), hInd]
+    congr 1
+    apply tsum_congr
+    intro i
+    by_cases hi : i = j <;> simp [hi]
+  have hPBound := eVariationOn_planarPath_le hP
+  have hQBound := eVariationOn_planarPath_le hQ
+  refine ⟨?_, ?_, ?_⟩
+  · show (∑' i, eVariationOn (Y i) univ) ≤ _
+    rw [hSplitSum (fun F => eVariationOn F univ) ENNReal.summable]
+    calc
+      _ ≤ ((K₁ : ℝ≥0∞) + K₂) + ∑' i : T, L i.val := add_le_add (add_le_add hPBound hQBound) le_rfl
+      _ = _ := by rw [hKSum]; exact hRestENN (fun F => eVariationOn F univ)
+  · show squaredPlanarLoopLength Y < squaredPlanarLoopLength F
+    have hSqFinite : (∑' i : T, (L i.val)^2) ≠ ∞ := by
+      have hRest : (∑' i : T, L i.val) < ∞ :=
+        (ENNReal.tsum_comp_le_tsum_of_injective Subtype.val_injective L).trans_lt hTotal
+      refine ne_of_lt ((ENNReal.tsum_le_tsum (g := fun i : T => (∑' l, L l) * L i.val) fun i => ?_).trans_lt ?_)
+      · rw [pow_two]
+        gcongr
+        exact ENNReal.le_tsum i.val
+      · rw [ENNReal.tsum_mul_left]
+        exact ENNReal.mul_lt_top hTotal hRest
+    have hSqStrict : (K₁ : ℝ≥0∞)^2 + (K₂ : ℝ≥0∞)^2 < (L j)^2 := by
+      have he : K₁^2 + K₂^2 < (K₁ + K₂)^2 := by
+        change ((K₁ ^ 2 + K₂ ^ 2 : ℝ≥0) : ℝ) < (((K₁ + K₂) ^ 2 : ℝ≥0) : ℝ)
+        push_cast
+        nlinarith only [show 0 < (K₁ : ℝ) * K₂ from mul_pos h₁ h₂]
+      change (K₁ : ℝ≥0∞)^2 + (K₂ : ℝ≥0∞)^2 < (eVariationOn (F j) univ)^2
+      rw [← hKSum]
+      exact_mod_cast he
+    unfold squaredPlanarLoopLength
+    rw [hSplitSum (fun F => (eVariationOn F univ)^2) ENNReal.summable]
+    calc
+      _ ≤ ((K₁ : ℝ≥0∞)^2 + (K₂ : ℝ≥0∞)^2) + ∑' i : T, (L i.val)^2 :=
+        add_le_add (add_le_add (pow_le_pow_left₀ zero_le hPBound 2) (pow_le_pow_left₀ zero_le hQBound 2)) le_rfl
+      _ < (L j)^2 + ∑' i : T, (L i.val)^2 := (ENNReal.add_lt_add_iff_right hSqFinite).2 hSqStrict
+      _ = _ := hRestENN (fun F => (eVariationOn F univ)^2)
+  · intro ω A hA hAct
+    let φ (P : C(I, Plane)) := planePathOneFormEval P ω
+    have hASum : Summable (fun i => φ (F i)) := by
+      apply Summable.of_norm_bounded ((ENNReal.summable_toReal hTotal.ne).mul_left A)
+      intro i
+      exact abs_planePathOneFormEval_le_length (hF i) hA
+    have hRestAct : φ (F j) + (∑' i : T, φ (F i.val)) = ∑' i, φ (F i) := by
+      conv_rhs => rw [hASum.tsum_eq_add_tsum_ite j]
+      rw [tsum_subtype T (fun i => φ (F i)), hInd]
+    change (∑' i, φ (Y i)) = _
+    rw [hSplitSum φ (hASum.comp_injective Subtype.val_injective)]
+    change (planePathOneFormEval P ω + planePathOneFormEval Q ω) + _ = _
+    rw [hAct]
+    exact hRestAct
 
 private theorem exists_min_rankedPlanarRepresentation {s : Set Plane} (hs : IsCompact s) {R : ℝ≥0}
     {V : VectorMeasure Plane Plane} (h : (rankedPlanarRepresentations s R V).Nonempty) :
@@ -68,39 +158,17 @@ set_option maxHeartbeats 600000 in
 private theorem exists_rankedPlanarRepresentation_of_loops {J : Type} [Countable J] {s : Set Plane} (hs : s.Nonempty)
     (F : J → C(I, Plane)) {K : J → ℝ≥0} (hF : ∀ j, LipschitzWith (K j) (F j))
     (hClosed : ∀ j, F j 0 = F j 1) (hSupport : ∀ j, range (F j) ⊆ s)
-    (V : VectorMeasure Plane Plane) [IsFiniteMeasure V.variation] {R : ℝ≥0} (hR : V.variation univ ≤ R)
+    (V : VectorMeasure Plane Plane) {R : ℝ≥0} (hR : V.variation univ ≤ R)
     (hLength : (∑' j, eVariationOn (F j) univ) ≤ V.variation univ)
     (hEval : ∀ ω : Plane → Plane →L[ℝ] ℝ, ContDiff ℝ 1 ω → HasCompactSupport ω →
       (∑' j, planePathOneFormEval (F j) ω) = vectorMeasureOneFormEval V ω) :
     ∃ G ∈ rankedPlanarRepresentations s R V, squaredPlanarLoopLength G ≤ squaredPlanarLoopLength F := by
-  let L (j : J) := eVariationOn (F j) univ
-  let S : Set J := Function.support L
-  have hSum : (∑' j, L j) ≠ ∞ := (hLength.trans_lt (measure_lt_top V.variation univ)).ne
-  have hS : (∑' j : S, L j.val) = ∑' j, L j := tsum_subtype_support L
-  have hS2 : (∑' j : S, (L j.val)^2) = ∑' j, (L j)^2 := by
-    apply tsum_subtype_eq_of_support_subset (f := fun j => (L j)^2) (s := S)
-    intro j hj
-    by_contra hzero
-    exact hj (by simp [Function.notMem_support.mp hzero])
-  have hSEval (ω : Plane → Plane →L[ℝ] ℝ) :
-      (∑' j : S, planePathOneFormEval (F j.val) ω) = ∑' j, planePathOneFormEval (F j) ω := by
-    apply tsum_subtype_eq_of_support_subset (f := fun j => planePathOneFormEval (F j) ω) (s := S)
-    intro j hj
-    by_contra hzero
-    exact hj (planePathOneFormEval_eq_zero_of_eVariationOn_eq_zero (Function.notMem_support.mp hzero) ω)
-  have hFinite (j : S) : L j.val ≠ ∞ := (ENNReal.le_tsum j.val |>.trans_lt (lt_top_iff_ne_top.mpr hSum)).ne
-  have hSFin : (∑' j : S, L j.val) ≠ ∞ := hS ▸ hSum
-  have hPos (j : S) : 0 < (L j.val).toReal := ENNReal.toReal_pos j.property (hFinite j)
-  have hSBound : (∑' j : S, (L j.val).toReal) ≤ (R : ℝ) := by
-    rw [← ENNReal.tsum_toReal_eq hFinite, hS]
-    exact ENNReal.toReal_mono ENNReal.coe_ne_top (hLength.trans hR)
-  obtain ⟨G, hG, hLen, hSq, hAct⟩ := exists_lengthRanked_planarLoopFamily hs
-    (fun j : S => F j.val) (fun j => hF j.val) (fun j => hClosed j.val) (fun j => hSupport j.val)
-    hPos (ENNReal.summable_toReal hSFin) hSBound
-  rw [hS] at hLen
-  rw [hS2] at hSq
-  exact ⟨G, ⟨fun j _ => hG j, hLen.trans hLength, fun ω hω hωS =>
-    (hAct ω hω.continuous).trans ((hSEval ω).trans (hEval ω hω hωS))⟩, hSq⟩
+  have he (x y : Plane) : y - x ∈ ({0} : Set Plane) ↔ x = y := by
+    rw [mem_singleton_iff, sub_eq_zero, eq_comm]
+  obtain ⟨G, hG, hLen, hSq, hAct⟩ := exists_lengthRanked_planarPathFamily_of_length_bound hs
+    (mem_singleton (0 : Plane)) F hF (fun j => (he _ _).mpr (hClosed j)) hSupport (hLength.trans hR)
+  exact ⟨G, ⟨fun j _ => by simpa only [mem_ofPred_eq, he] using hG j, hLen.trans hLength, fun ω hω hωS =>
+    (hAct ω hω.continuous).trans (hEval ω hω hωS)⟩, hSq⟩
 
 set_option maxHeartbeats 1300000 in
 private theorem rankedPlanar_min_component_simple {s : Set Plane} (hs : s.Nonempty) {R : ℝ≥0}
@@ -130,87 +198,25 @@ private theorem rankedPlanar_min_component_simple {s : Set Plane} (hs : s.Nonemp
     · exact ⟨b, a, hb.1, ha.2, hlt, hab.symm⟩
   obtain ⟨P, Q, K₁, K₂, h₁, h₂, hKSum, hP, hQ, hPc, hQc, hPr, hQr, hSplitAct⟩ :=
     exists_split_planarClosedLoop hKPos hG hClosed ha' hb' hlt hEq
-  let T : Set ℕ := {i | i ≠ j}
-  let Y : Fin 2 ⊕ T → C(I, Plane) := Sum.elim (Fin.cases P (fun _ => Q)) (fun i => F i.val)
-  let K' : Fin 2 ⊕ T → ℝ≥0 := Sum.elim (Fin.cases K₁ (fun _ => K₂)) (fun i => R / (i.val + 1 : ℝ≥0))
-  have hY (i : Fin 2 ⊕ T) : LipschitzWith (K' i) (Y i) ∧ Y i 0 = Y i 1 ∧ range (Y i) ⊆ s := by
+  have hKSum' : (K₁ : ℝ≥0∞) + (K₂ : ℝ≥0∞) = L j := by rw [← ENNReal.coe_add, hKSum, hK]
+  obtain ⟨hYLength, hYStrict, hYAction⟩ := splitPathFamily_length_cost_action F
+    (fun i => (hF.1 i (mem_univ i)).1) hTotal j h₁ h₂ hP hQ hKSum'
+  let Y := splitPathFamily F j P Q
+  let K' : Fin 2 ⊕ {i : ℕ // i ≠ j} → ℝ≥0 :=
+    Sum.elim (Fin.cases K₁ (fun _ => K₂)) (fun i => R / (i.val + 1 : ℝ≥0))
+  have hY (i : Fin 2 ⊕ {i : ℕ // i ≠ j}) : LipschitzWith (K' i) (Y i) ∧ Y i 0 = Y i 1 ∧ range (Y i) ⊆ s := by
     rcases i with i | i
     · fin_cases i
       · exact ⟨hP, hPc, hPr.trans (hRange.trans (hF.1 j (mem_univ j)).2.2)⟩
       · exact ⟨hQ, hQc, hQr.trans (hRange.trans (hF.1 j (mem_univ j)).2.2)⟩
     · exact hF.1 i.val (mem_univ i.val)
-  have hSplitSum {E : Type} [AddCommMonoid E] [TopologicalSpace E] [ContinuousAdd E] [T2Space E]
-      (φ : C(I, Plane) → E) (hRest : Summable fun i : T => φ (F i.val)) :
-      (∑' i, φ (Y i)) = (φ P + φ Q) + ∑' i : T, φ (F i.val) := by
-    have hZero : Y (.inl 0) = P := rfl
-    have hOne : Y (.inl 1) = Q := rfl
-    have hPair : HasSum (fun i : Fin 2 => φ (Y (.inl i))) (φ P + φ Q) := by
-      simpa only [Fin.sum_univ_two, hZero, hOne] using (hasSum_fintype (fun i : Fin 2 => φ (Y (.inl i))))
-    exact (hPair.sum (f := fun i => φ (Y i)) hRest.hasSum).tsum_eq
-  have hInd {E : Type} [Zero E] (φ : ℕ → E) : T.indicator φ = fun i => if i = j then 0 else φ i := by
-    funext i
-    by_cases hi : i = j <;> simp [T, hi]
-  have hRestENN (φ : C(I, Plane) → ℝ≥0∞) :
-      φ (F j) + (∑' i : T, φ (F i.val)) = ∑' i, φ (F i) := by
-    conv_rhs => rw [ENNReal.tsum_eq_add_tsum_ite j]
-    rw [tsum_subtype T (fun i => φ (F i)), hInd]
-    congr 1
-    apply tsum_congr
-    intro i
-    by_cases hi : i = j <;> simp [hi]
-  have hPBound := eVariationOn_planarPath_le hP
-  have hQBound := eVariationOn_planarPath_le hQ
-  have hKSum' : (K₁ : ℝ≥0∞) + (K₂ : ℝ≥0∞) = L j := by rw [← ENNReal.coe_add, hKSum, hK]
-  have hYLength : (∑' i, eVariationOn (Y i) univ) ≤ V.variation univ := by
-    rw [hSplitSum (fun F => eVariationOn F univ) ENNReal.summable]
-    calc
-      _ ≤ ((K₁ : ℝ≥0∞) + K₂) + ∑' i : T, L i.val := add_le_add (add_le_add hPBound hQBound) le_rfl
-      _ = ∑' i, L i := by rw [hKSum']; exact hRestENN (fun F => eVariationOn F univ)
-      _ ≤ _ := hF.2.1
-  have hYAct : ∀ ω : Plane → Plane →L[ℝ] ℝ, ContDiff ℝ 1 ω → HasCompactSupport ω →
+  have hYAct (ω : Plane → Plane →L[ℝ] ℝ) (hω : ContDiff ℝ 1 ω) (hωS : HasCompactSupport ω) :
       (∑' i, planePathOneFormEval (Y i) ω) = vectorMeasureOneFormEval V ω := by
-    intro ω hω hωS
     obtain ⟨A, hA⟩ := hωS.exists_bound_of_continuous hω.continuous
-    let φ (F : C(I, Plane)) := planePathOneFormEval F ω
-    have hASum : Summable (fun i => φ (F i)) := by
-      apply Summable.of_norm_bounded ((ENNReal.summable_toReal hTotal.ne).mul_left A)
-      intro i
-      exact abs_planePathOneFormEval_le_length (hF.1 i (mem_univ i)).1 hA
-    have hRestAct : φ (F j) + (∑' i : T, φ (F i.val)) = ∑' i, φ (F i) := by
-      conv_rhs => rw [hASum.tsum_eq_add_tsum_ite j]
-      rw [tsum_subtype T (fun i => φ (F i)), hInd]
-    rw [hSplitSum φ (hASum.comp_injective Subtype.val_injective)]
-    change (planePathOneFormEval P ω + planePathOneFormEval Q ω) + _ = _
-    rw [hSplitAct ω hω.continuous ⟨A, hA⟩, hAct ω hω.continuous]
-    exact hRestAct.trans (hF.2.2 ω hω hωS)
-  have hSqFinite : (∑' i : T, (L i.val)^2) ≠ ∞ := by
-    have hLR (i : T) : L i.val ≤ (R : ℝ≥0∞) := (ENNReal.le_tsum i.val).trans (hF.2.1.trans hR)
-    have hRest : (∑' i : T, L i.val) ≠ ∞ := ((ENNReal.tsum_comp_le_tsum_of_injective Subtype.val_injective L).trans_lt hTotal).ne
-    refine ne_of_lt ((ENNReal.tsum_le_tsum (g := fun i : T => (R : ℝ≥0∞) * L i.val) fun i => ?_).trans_lt ?_)
-    · rw [pow_two]
-      gcongr
-      exact hLR i
-    · rw [ENNReal.tsum_mul_left]
-      exact ENNReal.mul_lt_top ENNReal.coe_lt_top (lt_top_iff_ne_top.mpr hRest)
-  have hSqStrict : (K₁ : ℝ≥0∞)^2 + (K₂ : ℝ≥0∞)^2 < (L j)^2 := by
-    have he : K₁^2 + K₂^2 < K^2 := by
-      change ((K₁ ^ 2 + K₂ ^ 2 : ℝ≥0) : ℝ) < ((K ^ 2 : ℝ≥0) : ℝ)
-      push_cast
-      have he' : (K₁ : ℝ) + K₂ = K := by exact_mod_cast hKSum
-      have hn : 0 < (K₁ : ℝ) * (K₂ : ℝ) := mul_pos h₁ h₂
-      rw [← he']
-      nlinarith only [hn]
-    exact hK ▸ (by exact_mod_cast he)
-  have hYStrict : squaredPlanarLoopLength Y < squaredPlanarLoopLength F := by
-    unfold squaredPlanarLoopLength
-    rw [hSplitSum (fun F => (eVariationOn F univ)^2) ENNReal.summable]
-    calc
-      _ ≤ ((K₁ : ℝ≥0∞)^2 + (K₂ : ℝ≥0∞)^2) + ∑' i : T, (L i.val)^2 :=
-        add_le_add (add_le_add (pow_le_pow_left₀ zero_le hPBound 2) (pow_le_pow_left₀ zero_le hQBound 2)) le_rfl
-      _ < (L j)^2 + ∑' i : T, (L i.val)^2 := (ENNReal.add_lt_add_iff_right hSqFinite).2 hSqStrict
-      _ = _ := hRestENN (fun F => (eVariationOn F univ)^2)
+    have he := (hSplitAct ω hω.continuous ⟨A, hA⟩).trans (hAct ω hω.continuous)
+    exact (hYAction ω hA he).trans (hF.2.2 ω hω hωS)
   obtain ⟨Z, hZ, hZSq⟩ := exists_rankedPlanarRepresentation_of_loops hs Y (fun i => (hY i).1)
-    (fun i => (hY i).2.1) (fun i => (hY i).2.2) V hR hYLength hYAct
+    (fun i => (hY i).2.1) (fun i => (hY i).2.2) V hR (hYLength.trans hF.2.1) hYAct
   exact (hZSq.trans_lt hYStrict).not_ge ((isMinOn_iff.mp hMin) Z hZ)
 
 set_option maxHeartbeats 850000 in

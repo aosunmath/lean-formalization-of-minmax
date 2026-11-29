@@ -15,10 +15,11 @@ open scoped ENNReal NNReal
 
 variable {basis : LatticeBasis}
 
-private noncomputable def projectedPlanePathMeasure (F : C(I, Plane)) : VectorMeasure (Torus basis) Plane :=
+/-- The plane path vector measure pushed forward to the flat torus. -/
+noncomputable def projectedPlanePathMeasure (F : C(I, Plane)) : VectorMeasure (Torus basis) Plane :=
   (planePathVectorMeasure F).map (fun p : Plane => (p : Torus basis))
 
-private theorem variation_projectedPlanePathMeasure_univ_le {F : C(I, Plane)} {K : ℝ≥0}
+theorem variation_projectedPlanePathMeasure_univ_le {F : C(I, Plane)} {K : ℝ≥0}
     (hF : LipschitzWith K F) :
     (projectedPlanePathMeasure (basis := basis) F).variation univ ≤ eVariationOn F univ := by
   have hq : Measurable (fun p : Plane => (p : Torus basis)) := QuotientAddGroup.continuous_mk.measurable
@@ -27,7 +28,7 @@ private theorem variation_projectedPlanePathMeasure_univ_le {F : C(I, Plane)} {K
   rw [Measure.map_apply hq MeasurableSet.univ, preimage_univ] at h
   exact h.trans (variation_planePathVectorMeasure_univ_le_length hF)
 
-private theorem projectedPlanePathMeasure_eval {F : C(I, Plane)} {K : ℝ≥0} (hF : LipschitzWith K F)
+theorem projectedPlanePathMeasure_eval {F : C(I, Plane)} {K : ℝ≥0} (hF : LipschitzWith K F)
     (ω : ContinuousOneForm basis) :
     vectorMeasureOneFormEval (projectedPlanePathMeasure F) ω =
       planePathOneFormEval F (fun p : Plane => ω (p : Torus basis)) := by
@@ -48,7 +49,7 @@ private theorem planePathOneFormEval_eq_of_eqOn_range (F : C(I, Plane))
 
 /-- A mass-summable family of projected paths is identified by its total
 evaluation on smooth periodic forms. -/
-private theorem projectedPathFamily_represents_of_eval_eq {J : Type*} [Countable J]
+theorem projectedPathFamily_represents_of_eval_eq {J : Type*} [Countable J]
     (G : J → C(I, Plane)) {K : J → ℝ≥0} (hG : ∀ j, LipschitzWith (K j) (G j))
     (hLen : (∑' j, eVariationOn (G j) univ) < ∞) (V : VectorMeasure (Torus basis) Plane) [IsFiniteMeasure V.variation]
     (hEval : ∀ ω : ContinuousOneForm basis, ContDiff ℝ 1 (fun p : Plane => ω (p : Torus basis)) →
@@ -147,6 +148,61 @@ private theorem exists_ranked_latticePathLifts {H : Set (Torus basis)}
     simp_rw [he]
     exact hSum.tsum_eq
 
+/-- There is a length rank above which every lift with lattice endpoints
+already closes in the plane. -/
+theorem exists_ranked_latticePath_closed_threshold (basis : LatticeBasis) (R : ℝ≥0) :
+    ∃ N : ℕ, ∀ j : ℕ, N ≤ j → ∀ F : C(I, Plane),
+      LipschitzWith (R / (j + 1 : ℝ≥0)) F → F 1 - F 0 ∈ lattice basis → F 0 = F 1 := by
+  obtain ⟨v, hne, hSys⟩ := exists_latticeSystole_eq basis
+  have hNorm : 0 < ‖(v : Plane)‖ := norm_pos_iff.mpr (fun hv => hne (Subtype.ext hv))
+  have hSmall : Tendsto (fun j : ℕ => (R : ℝ) / (j + 1 : ℝ)) atTop (𝓝 0) := by
+    simpa only [mul_one_div, mul_zero] using (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_mul (R : ℝ)
+  obtain ⟨N, hN⟩ := eventually_atTop.mp (hSmall.eventually (gt_mem_nhds hNorm))
+  refine ⟨N, fun j hj F hF hDisp => ?_⟩
+  by_contra hne'
+  let z : lattice basis := ⟨F 1 - F 0, hDisp⟩
+  have hz : z ≠ 0 := fun h => hne' ((sub_eq_zero.mp (congrArg Subtype.val h)).symm)
+  have hSys' := latticeSystole_le_norm hz
+  rw [hSys, ENNReal.ofReal_le_ofReal_iff (norm_nonneg _)] at hSys'
+  have hd := hF.dist_le_mul (1 : I) 0
+  have hUnit : dist (1 : I) 0 = 1 := by
+    change dist (1 : ℝ) 0 = 1
+    simp
+  rw [hUnit, mul_one, dist_eq_norm, NNReal.coe_div, NNReal.coe_add, NNReal.coe_natCast, NNReal.coe_one] at hd
+  exact (not_lt_of_ge (hSys'.trans hd)) (hN j hj)
+
+/-- Coordinatewise convergence of ranked lifts preserves the series of evaluations
+on smooth torus forms. The paths all stay in a fixed closed ball. -/
+theorem tendsto_tsum_projectedPathOneFormEval_of_ranked {F : ℕ → ℕ → C(I, Plane)} {G : ℕ → C(I, Plane)}
+    {R : ℝ≥0} {R₀ : ℝ} (hF : ∀ n j : ℕ, LipschitzWith (R / (j + 1 : ℝ≥0)) (F n j))
+    {N : ℕ} (hClosed : ∀ n j : ℕ, N ≤ j → F n j 0 = F n j 1)
+    (hG : ∀ j : ℕ, LipschitzWith (R / (j + 1 : ℝ≥0)) (G j))
+    (hFRange : ∀ n j : ℕ, range (F n j) ⊆ closedBall (0 : Plane) R₀)
+    (hGRange : ∀ j : ℕ, range (G j) ⊆ closedBall (0 : Plane) R₀)
+    (hCoord : ∀ j, Tendsto (fun n => F n j) atTop (𝓝 (G j)))
+    (ω : ContinuousOneForm basis) (hω : ContDiff ℝ 1 (fun p : Plane => ω (p : Torus basis))) :
+    Tendsto (fun n => ∑' j, planePathOneFormEval (F n j) (fun p : Plane => ω (p : Torus basis))) atTop
+      (𝓝 (∑' j, planePathOneFormEval (G j) (fun p : Plane => ω (p : Torus basis)))) := by
+  let C := closedBall (0 : Plane) R₀
+  have hInner : C ⊆ ball (0 : Plane) (R₀ + 1) := fun p hp =>
+    mem_ball.mpr ((mem_closedBall.mp hp).trans_lt (lt_add_one _))
+  obtain ⟨ρ, hρ, _, hρSupport, hρOne⟩ := exists_contDiff_support_eq_eq_one_iff (n := 1)
+    isOpen_ball isClosed_closedBall hInner
+  have hρS : HasCompactSupport ρ := HasCompactSupport.of_support_subset_isCompact
+    (isCompact_closedBall (0 : Plane) (R₀ + 1)) (by rw [hρSupport]; exact ball_subset_closedBall)
+  let η (p : Plane) := ρ p • ω (p : Torus basis)
+  have hη : ContDiff ℝ 1 η := hρ.smul hω
+  have hEq (p : Plane) (hp : p ∈ C) : η p = ω (p : Torus basis) := by
+    simp only [η, (hρOne p).mp hp, one_smul]
+  have hFAct (n j : ℕ) : planePathOneFormEval (F n j) η =
+      planePathOneFormEval (F n j) (fun p : Plane => ω (p : Torus basis)) :=
+    planePathOneFormEval_eq_of_eqOn_range _ (fun p hp => hEq p (hFRange n j hp))
+  have hGAct (j : ℕ) : planePathOneFormEval (G j) η =
+      planePathOneFormEval (G j) (fun p : Plane => ω (p : Torus basis)) :=
+    planePathOneFormEval_eq_of_eqOn_range _ (fun p hp => hEq p (hGRange j hp))
+  have hh := tendsto_tsum_planePathOneFormEval_of_ranked_eventually_closed hF hClosed hG hCoord hη hρS.smul_right
+  simpa only [hFAct, hGAct] using hh
+
 set_option maxHeartbeats 950000 in
 /-- Weak limits of countable torus loop families of bounded total length
 are sums of projections of Lipschitz paths with lattice endpoint displacement.
@@ -164,49 +220,20 @@ theorem exists_projectedPathFamily_of_weak_loopFamilies {H : ℕ → Set (Torus 
       ∀ s : Set (Torus basis), HasSum (fun j => ((planePathVectorMeasure (G j)).map (fun p : Plane => (p : Torus basis))) s)
         (V s) := by
   let R₀ := latticeFundamentalRadius basis + (R : ℝ)
-  let C := closedBall (0 : Plane) R₀
   choose F hF hLength hEval using fun n => exists_ranked_latticePathLifts (hD n) (hR n)
-  obtain ⟨v, hne, hSys⟩ := exists_latticeSystole_eq basis
-  have hNorm : 0 < ‖(v : Plane)‖ := norm_pos_iff.mpr (fun hv => hne (Subtype.ext hv))
-  have hSmall : Tendsto (fun j : ℕ => (R : ℝ) / (j + 1 : ℝ)) atTop (𝓝 0) := by
-    simpa only [mul_one_div, mul_zero] using (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_mul (R : ℝ)
-  obtain ⟨N, hN⟩ := eventually_atTop.mp (hSmall.eventually (gt_mem_nhds hNorm))
-  have hClosed (n j : ℕ) (hj : N ≤ j) : F n j 0 = F n j 1 := by
-    by_contra hne'
-    let z : lattice basis := ⟨F n j 1 - F n j 0, (hF n j).2.1⟩
-    have hz : z ≠ 0 := fun h => hne' ((sub_eq_zero.mp (congrArg Subtype.val h)).symm)
-    have hSys' := latticeSystole_le_norm hz
-    rw [hSys, ENNReal.ofReal_le_ofReal_iff (norm_nonneg _)] at hSys'
-    have hd := (hF n j).1.dist_le_mul (1 : I) 0
-    have hUnit : dist (1 : I) 0 = 1 := by
-      change dist (1 : ℝ) 0 = 1
-      simp
-    rw [hUnit, mul_one, dist_eq_norm, NNReal.coe_div, NNReal.coe_add, NNReal.coe_natCast, NNReal.coe_one] at hd
-    exact (not_lt_of_ge (hSys'.trans hd)) (hN j hj)
+  obtain ⟨N, hN⟩ := exists_ranked_latticePath_closed_threshold basis R
+  have hClosed (n j : ℕ) (hj : N ≤ j) : F n j 0 = F n j 1 :=
+    hN j hj (F n j) (hF n j).1 (hF n j).2.1
   have hLattice : IsClosed ((lattice basis).toAddSubgroup : Set Plane) :=
     (lattice basis).toAddSubgroup.isClosed_of_discreteTopology
-  obtain ⟨G, k, hk, hG, _, hL, hT⟩ := exists_subseq_planarLoopFamilies_of_displacement
+  obtain ⟨G, k, hk, hG, hCoord, hL, _⟩ := exists_subseq_planarLoopFamilies_of_displacement
     (isCompact_closedBall (0 : Plane) R₀) hLattice F hF hClosed hB hLength
   have hBoundary (ω : ContinuousOneForm basis) (hω : ContDiff ℝ 1 (fun p : Plane => ω (p : Torus basis))) :
       (∑' j, planePathOneFormEval (G j) (fun p : Plane => ω (p : Torus basis))) = vectorMeasureOneFormEval V ω := by
-    have hInner : C ⊆ ball (0 : Plane) (R₀ + 1) := fun p hp =>
-      mem_ball.mpr ((mem_closedBall.mp hp).trans_lt (lt_add_one _))
-    obtain ⟨ρ, hρ, _, hρSupport, hρOne⟩ := exists_contDiff_support_eq_eq_one_iff (n := 1)
-      isOpen_ball isClosed_closedBall hInner
-    have hρS : HasCompactSupport ρ := HasCompactSupport.of_support_subset_isCompact
-      (isCompact_closedBall (0 : Plane) (R₀ + 1)) (by rw [hρSupport]; exact ball_subset_closedBall)
-    let η (p : Plane) := ρ p • ω (p : Torus basis)
-    have hη : ContDiff ℝ 1 η := hρ.smul hω
-    have hEq (p : Plane) (hp : p ∈ C) : η p = ω (p : Torus basis) := by
-      simp only [η, (hρOne p).mp hp, one_smul]
-    have hFAct (n j : ℕ) : planePathOneFormEval (F n j) η =
-        planePathOneFormEval (F n j) (fun p : Plane => ω (p : Torus basis)) :=
-      planePathOneFormEval_eq_of_eqOn_range _ (fun p hp => hEq p ((hF n j).2.2 hp))
-    have hGAct (j : ℕ) : planePathOneFormEval (G j) η =
-        planePathOneFormEval (G j) (fun p : Plane => ω (p : Torus basis)) :=
-      planePathOneFormEval_eq_of_eqOn_range _ (fun p hp => hEq p ((hG j).2.2 hp))
-    have hh := hT η hη hρS.smul_right
-    simp_rw [hFAct, hGAct, hEval] at hh
+    have hh := tendsto_tsum_projectedPathOneFormEval_of_ranked (F := fun n => F (k n))
+      (fun n j => (hF (k n) j).1) (fun n j hj => hClosed (k n) j hj) (fun j => (hG j).1)
+      (fun n j => (hF (k n) j).2.2) (fun j => (hG j).2.2) hCoord ω hω
+    simp_rw [hEval] at hh
     exact tendsto_nhds_unique hh ((hWeak ω hω).comp hk.tendsto_atTop)
   obtain ⟨hMass, hSum⟩ := projectedPathFamily_represents_of_eval_eq G (fun j => (hG j).1) (hL.trans_lt hb) V hBoundary
   exact ⟨G, fun j => ⟨(hG j).1, (hG j).2.1⟩, hMass, hL, hSum⟩
