@@ -51,7 +51,7 @@ import MinMax.FlatTorus.TorusDensityOrientation
 import MinMax.FlatTorus.TorusDensityRepresentativeFlip
 import MinMax.FlatTorus.TorusStrictFourierApproximation
 import MinMax.FlatTorus.TorusIndicatorFourierApproximation
-import MinMax.FlatTorus.TorusIndicatorLoopDecomposition
+import MinMax.FlatTorus.TorusIntegerBoundaryDecomposition
 import MinMax.FlatTorus.CrystallographicRestriction
 import MinMax.FlatTorus.TranslationQuotient
 import MinMax.FlatTorus.CyclicRotationStrata
