@@ -14,12 +14,14 @@ open Filter MeasureTheory Set Topology
 
 variable {basis : LatticeBasis}
 
-/-- A smooth one-form on the torus is a finite sum of smooth one-forms
-supported in members of any prescribed open neighborhood cover. -/
-theorem exists_sum_supported_smoothTorusOneForms (U : Torus basis → Set (Torus basis))
-    (hOpen : ∀ q, IsOpen (U q)) (hMem : ∀ q, q ∈ U q) (ω : SmoothTorusOneForm basis) :
-    ∃ (s : Finset (Torus basis)) (η : Torus basis → SmoothTorusOneForm basis),
-      (∀ q ∈ s, tsupport (fun x => (η q).val x) ⊆ U q) ∧ (∑ q ∈ s, (η q).val) = ω.val := by
+/-- A fixed finite subcover suffices to decompose every smooth one-form.
+The supported summands have norm at most the norm of the original form. -/
+theorem exists_uniform_sum_supported_smoothTorusOneForms (U : Torus basis → Set (Torus basis))
+    (hOpen : ∀ q, IsOpen (U q)) (hMem : ∀ q, q ∈ U q) :
+    ∃ s : Finset (Torus basis), ∀ ω : SmoothTorusOneForm basis,
+      ∃ η : Torus basis → SmoothTorusOneForm basis,
+        (∀ q ∈ s, tsupport (fun x => (η q).val x) ⊆ U q) ∧
+        (∀ q ∈ s, ‖(η q).val‖ ≤ ‖ω.val‖) ∧ (∑ q ∈ s, (η q).val) = ω.val := by
   classical
   have hCut (q : Torus basis) := exists_differentiableCutoff (K := {q}) isCompact_singleton (hOpen q)
     (singleton_subset_iff.mpr (hMem q))
@@ -47,18 +49,30 @@ theorem exists_sum_supported_smoothTorusOneForms (U : Torus basis → Set (Torus
   have hSmoothB : ContDiff ℝ 1 (fun p : Plane => B (p : Torus basis)) := by
     change B ∈ differentiableTestAlgebra basis
     exact Subalgebra.sum_mem _ (fun q _ => hχ q)
+  refine ⟨s, fun ω => ?_⟩
   let η (q : Torus basis) : SmoothTorusOneForm basis :=
     ⟨⟨fun x => (χ q x / B x) • ω.val x,
       ((χ q).continuous.div B.continuous fun x => (hPos x).ne').smul ω.val.continuous⟩,
       ((show ContDiff ℝ 1 (fun p : Plane => χ q (p : Torus basis)) from hχ q).div hSmoothB
         (fun p => (hPos (p : Torus basis)).ne')).smul ω.property⟩
-  refine ⟨s, η, fun q _ => ?_, ?_⟩
+  refine ⟨η, fun q _ => ?_, ?_, ?_⟩
   · apply (closure_mono (s := Function.support (fun x => (η q).val x))
       (t := Function.support (fun x => χ q x)) ?_).trans (hSupport q)
     intro x hx
     by_contra! h
     have hZero : χ q x = 0 := by simpa only [Function.mem_support, ne_eq, not_not] using h
     exact hx (by simp [η, hZero])
+  · intro q hq
+    apply (ContinuousMap.norm_le _ (norm_nonneg ω.val)).mpr
+    intro x
+    have hχ_le : χ q x ≤ B x := by
+      rw [show B x = (∑ r ∈ s, χ r x) from ContinuousMap.sum_apply s χ x]
+      exact Finset.single_le_sum (fun r _ => (hBounds r x).1) hq
+    have hχNonneg := (hBounds q x).1
+    change ‖(χ q x / B x) • ω.val x‖ ≤ ‖ω.val‖
+    rw [norm_smul, Real.norm_of_nonneg (div_nonneg hχNonneg (hPos x).le)]
+    exact (mul_le_of_le_one_left (norm_nonneg _) ((div_le_one (hPos x)).mpr hχ_le)).trans
+      (ω.val.norm_coe_le_norm x)
   · apply ContinuousMap.ext
     intro x
     rw [ContinuousMap.sum_apply]
@@ -66,6 +80,15 @@ theorem exists_sum_supported_smoothTorusOneForms (U : Torus basis → Set (Torus
     rw [← Finset.sum_smul, ← Finset.sum_div]
     have hSum : (∑ q ∈ s, χ q x) = B x := (ContinuousMap.sum_apply s χ x).symm
     rw [hSum, div_self (hPos x).ne', one_smul]
+
+/-- A smooth periodic one-form splits into tests supported in an open cover. -/
+theorem exists_sum_supported_smoothTorusOneForms (U : Torus basis → Set (Torus basis))
+    (hOpen : ∀ q, IsOpen (U q)) (hMem : ∀ q, q ∈ U q) (ω : SmoothTorusOneForm basis) :
+    ∃ (s : Finset (Torus basis)) (η : Torus basis → SmoothTorusOneForm basis),
+      (∀ q ∈ s, tsupport (fun x => (η q).val x) ⊆ U q) ∧ (∑ q ∈ s, (η q).val) = ω.val := by
+  obtain ⟨s, h⟩ := exists_uniform_sum_supported_smoothTorusOneForms U hOpen hMem
+  obtain ⟨η, hSupport, _, hSum⟩ := h ω
+  exact ⟨s, η, hSupport, hSum⟩
 
 private theorem exteriorDerivativeCoefficient_sum {ι : Type*} (s : Finset ι)
     (η : ι → SmoothTorusOneForm basis) (q : Torus basis) :
@@ -79,6 +102,23 @@ private theorem exteriorDerivativeCoefficient_sum {ι : Type*} (s : Finset ι)
   simp only [exteriorDerivativeCoefficient, testDerivative_coe, hSum]
   rw [fderiv_fun_sum (fun i _ => ((η i).property.differentiable one_ne_zero) p)]
   simp only [sum_apply, Finset.sum_sub_distrib]
+
+/-- A finite sum of one-forms gives the sum of their boundary evaluations. -/
+theorem areaDensityBoundary_eq_sum_of_form_sum (u : Lp ℝ 1 (latticeArea basis))
+    {ι : Type*} (s : Finset ι) (ω : SmoothTorusOneForm basis) (η : ι → SmoothTorusOneForm basis)
+    (hSum : (∑ i ∈ s, (η i).val) = ω.val) :
+    areaDensityBoundary ω.val ω.property u = ∑ i ∈ s, areaDensityBoundary (η i).val (η i).property u := by
+  have hD (x : Torus basis) : exteriorDerivativeCoefficient ω.val x =
+      ∑ i ∈ s, exteriorDerivativeCoefficient (η i).val x := by
+    rw [← hSum, exteriorDerivativeCoefficient_sum]
+  simp only [areaDensityBoundary_apply]
+  have hI (i : ι) : Integrable (fun x => u x * exteriorDerivativeCoefficient (η i).val x)
+      (latticeArea basis) := by
+    let D : C(Torus basis, ℝ) := ⟨exteriorDerivativeCoefficient (η i).val,
+      LatticePolygon.continuous_exteriorDerivativeCoefficient (η i).val (η i).property⟩
+    exact integral_mul_continuousMap_integrable (L1.integrable_coeFn u) D
+  rw [← integral_finsetSum s (fun i _ => hI i)]
+  exact integral_congr_ae (Eventually.of_forall fun x => by simp only [hD, Finset.mul_sum])
 
 private theorem integrable_form_eval_of_integrable_tangent {ν : Measure (Torus basis)}
     {T : Torus basis → Plane} (hT : Integrable T ν) (ω : ContinuousOneForm basis) :
@@ -104,19 +144,7 @@ theorem areaDensityBoundary_add_tangent_eq_integral_of_local
   classical
   choose U hOpen hMem hEq using hLocal
   obtain ⟨s, η, hSupport, hSum⟩ := exists_sum_supported_smoothTorusOneForms U hOpen hMem ω
-  have hD (x : Torus basis) : exteriorDerivativeCoefficient ω.val x =
-      ∑ i ∈ s, exteriorDerivativeCoefficient (η i).val x := by
-    rw [← hSum, exteriorDerivativeCoefficient_sum]
-  have hArea : areaDensityBoundary ω.val ω.property u =
-      ∑ i ∈ s, areaDensityBoundary (η i).val (η i).property u := by
-    simp only [areaDensityBoundary_apply]
-    have hI (i : Torus basis) : Integrable (fun x => u x * exteriorDerivativeCoefficient (η i).val x)
-        (latticeArea basis) := by
-      let D : C(Torus basis, ℝ) := ⟨exteriorDerivativeCoefficient (η i).val,
-        LatticePolygon.continuous_exteriorDerivativeCoefficient (η i).val (η i).property⟩
-      exact integral_mul_continuousMap_integrable (L1.integrable_coeFn u) D
-    rw [← integral_finsetSum s (fun i _ => hI i)]
-    exact integral_congr_ae (Eventually.of_forall fun x => by simp only [hD, Finset.mul_sum])
+  have hArea := areaDensityBoundary_eq_sum_of_form_sum u s ω η hSum
   have hConst : (∫ x, ω.val x z ∂latticeProbability basis) =
       ∑ i ∈ s, ∫ x, (η i).val x z ∂latticeProbability basis := by
     have hI (i : Torus basis) : Integrable (fun x => (η i).val x z) (latticeProbability basis) :=
