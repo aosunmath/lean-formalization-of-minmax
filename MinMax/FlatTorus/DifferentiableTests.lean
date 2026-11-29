@@ -92,16 +92,16 @@ def differentiableTestAlgebra (basis : LatticeBasis) : Subalgebra ℝ C(Torus ba
     change ContDiff ℝ 1 (fun _ : Plane => r)
     exact contDiff_const
 
-private theorem contDiff_torusCharacter (z : lattice basis) :
-    ContDiff ℝ 1 (fun y : Plane => torusCharacter basis z (y : Torus basis)) := by
+private theorem contDiff_torusCharacter (z : lattice basis) {n : WithTop ENat} :
+    ContDiff ℝ n (fun y : Plane => torusCharacter basis z (y : Torus basis)) := by
   simp only [torusCharacter_coe]
-  have hdet := (detInBasis basis z).toContinuousLinearMap.contDiff (n := 1)
+  have hdet := (detInBasis basis z).toContinuousLinearMap.contDiff (n := n)
   exact Complex.contDiff_exp.comp
     ((Complex.ofRealCLM.contDiff.comp (contDiff_const.mul hdet)).mul contDiff_const)
 
-theorem LatticePolygon.contDiff_of_mem_fourierSpace (P : LatticePolygon basis)
+theorem LatticePolygon.contDiff_of_mem_fourierSpace_order (P : LatticePolygon basis) {n : WithTop ENat}
     {f : Torus basis → ℂ} (hf : f ∈ P.fourierSpace) :
-    ContDiff ℝ 1 (fun y : Plane => f (y : Torus basis)) := by
+    ContDiff ℝ n (fun y : Plane => f (y : Torus basis)) := by
   induction hf using Submodule.span_induction with
   | mem f hf =>
     obtain ⟨z, rfl⟩ := hf
@@ -109,6 +109,11 @@ theorem LatticePolygon.contDiff_of_mem_fourierSpace (P : LatticePolygon basis)
   | zero => exact contDiff_const
   | add _ _ _ _ hf hg => exact hf.add hg
   | smul _ _ _ hf => exact contDiff_const.smul hf
+
+theorem LatticePolygon.contDiff_of_mem_fourierSpace (P : LatticePolygon basis)
+    {f : Torus basis → ℂ} (hf : f ∈ P.fourierSpace) :
+    ContDiff ℝ 1 (fun y : Plane => f (y : Torus basis)) :=
+  P.contDiff_of_mem_fourierSpace_order hf
 
 private theorem torusPhase_basis_zero (a b : ℝ) :
     torusPhase basis (latticeBasisVector basis 0)
@@ -178,9 +183,9 @@ theorem dense_differentiableTestAlgebra (basis : LatticeBasis) :
     let re : C(Torus basis, ℝ) := ⟨fun x => (torusCharacter basis z x).re, Complex.continuous_re.comp hz⟩
     let im : C(Torus basis, ℝ) := ⟨fun x => (torusCharacter basis z x).im, Complex.continuous_im.comp hz⟩
     have hre : re ∈ differentiableTestAlgebra basis :=
-      Complex.reCLM.contDiff.comp (contDiff_torusCharacter z)
+      Complex.reCLM.contDiff.comp (contDiff_torusCharacter (n := 1) z)
     have him : im ∈ differentiableTestAlgebra basis :=
-      Complex.imCLM.contDiff.comp (contDiff_torusCharacter z)
+      Complex.imCLM.contDiff.comp (contDiff_torusCharacter (n := 1) z)
     exact Complex.ext (hall re ⟨re, hre, rfl⟩) (hall im ⟨im, him, rfl⟩)
   apply dense_iff_closure_eq.mpr
   exact congrArg (fun A : Subalgebra ℝ C(Torus basis, ℝ) => (A : Set C(Torus basis, ℝ)))

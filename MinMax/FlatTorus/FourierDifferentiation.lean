@@ -64,14 +64,23 @@ theorem LatticePolygon.testDerivative_mem_fourierSpace (P : LatticePolygon basis
       smul_apply]
     exact P.fourierSpace.smul_mem _ hF
 
-/-- A real Fourier polynomial has a continuously differentiable periodic lift. -/
+/-- A real Fourier polynomial has a smooth periodic lift. -/
+theorem LatticePolygon.contDiff_continuousRealFourierSpace_order (P : LatticePolygon basis) {n : WithTop ENat}
+    (f : P.continuousRealFourierSpace) :
+    ContDiff ℝ n (fun x : Plane => f.val (x : Torus basis)) := by
+  have hF := (P.mem_continuousRealFourierSpace_iff f.val).mp f.property
+  have h := Complex.reCLM.contDiff.comp (P.contDiff_of_mem_fourierSpace_order (n := n) hF)
+  change ContDiff ℝ n (fun x : Plane => ((f.val (x : Torus basis) : ℂ)).re) at h
+  simpa only [Complex.ofReal_re] using h
+
 theorem LatticePolygon.contDiff_continuousRealFourierSpace (P : LatticePolygon basis)
     (f : P.continuousRealFourierSpace) :
-    ContDiff ℝ 1 (fun x : Plane => f.val (x : Torus basis)) := by
-  have hF := (P.mem_continuousRealFourierSpace_iff f.val).mp f.property
-  have h := Complex.reCLM.contDiff.comp (P.contDiff_of_mem_fourierSpace hF)
-  change ContDiff ℝ 1 (fun x : Plane => ((f.val (x : Torus basis) : ℂ)).re) at h
-  simpa only [Complex.ofReal_re] using h
+    ContDiff ℝ 1 (fun x : Plane => f.val (x : Torus basis)) :=
+  P.contDiff_continuousRealFourierSpace_order f
+
+/-- A level is regular when its defining derivative is nonzero at each point of the level. -/
+def IsRegularFourierLevel {P : LatticePolygon basis} (f : P.continuousRealFourierSpace) (s : ℝ) : Prop :=
+  ∀ q, f.val q = s → testDerivative f.val q ≠ 0
 
 private theorem testDerivative_ofReal (f : C(Torus basis, ℝ))
     (hf : ContDiff ℝ 1 (fun y : Plane => f (y : Torus basis))) (x : Torus basis) (v : Plane) :
