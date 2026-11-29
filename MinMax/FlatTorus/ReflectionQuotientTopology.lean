@@ -103,6 +103,42 @@ noncomputable def circleReflectionQuotientHomeomorphAnnulus :
       · rw [he]
         exact Prod.ext rfl (Subtype.ext (norm_neg _))
 
+/-- A pair of axis periods gives a continuous surjection from the
+product of two period-one circles to the flat torus. -/
+theorem exists_axisPeriodTorusMap {basis : LatticeBasis} (c : Plane ≃ₗᵢ[ℝ] ℂ) {a b : ℝ}
+    (ha : a ≠ 0) (hb : b ≠ 0) (huv : complexAxis c 1 a ∈ lattice basis)
+    (hvv : complexAxis c Complex.I b ∈ lattice basis) :
+    ∃ F : UnitAddCircle × UnitAddCircle →+ Torus basis, Continuous F ∧ Surjective F ∧ ∀ s t : ℝ,
+      F ((s : UnitAddCircle), (t : UnitAddCircle)) =
+        ((complexAxis c 1 (s * a) + complexAxis c Complex.I (t * b) : Plane) : Torus basis) := by
+  let u := complexAxis c 1
+  let v := complexAxis c Complex.I
+  let w₀ : lattice basis := ⟨u a, huv⟩
+  let w₁ : lattice basis := ⟨v b, hvv⟩
+  let F : UnitAddCircle × UnitAddCircle →+ Torus basis :=
+    { toFun := fun p => latticeLine basis w₀ p.1 + latticeLine basis w₁ p.2
+      map_zero' := by simp
+      map_add' := fun p q => by
+        change latticeLine basis w₀ (p.1 + q.1) + latticeLine basis w₁ (p.2 + q.2) = _
+        simp only [map_add]
+        abel }
+  have hF : Continuous F := ((continuous_latticeLine basis w₀).comp continuous_fst).add
+    ((continuous_latticeLine basis w₁).comp continuous_snd)
+  have hEval (s t : ℝ) : F ((s : UnitAddCircle), (t : UnitAddCircle)) =
+      ((u (s * a) + v (t * b) : Plane) : Torus basis) := by
+    change latticeLine basis w₀ (s : UnitAddCircle) + latticeLine basis w₁ (t : UnitAddCircle) = _
+    rw [latticeLine_coe, latticeLine_coe, ← QuotientAddGroup.mk_add]
+    apply congrArg (fun p : Plane => (p : Torus basis))
+    change s • u a + t • v b = _
+    rw [← map_smul, ← map_smul, smul_eq_mul, smul_eq_mul]
+  have hSurj : Surjective F := by
+    intro q
+    obtain ⟨p, rfl⟩ := QuotientAddGroup.mk_surjective q
+    refine ⟨(((c p).re / a : ℝ), ((c p).im / b : ℝ)), ?_⟩
+    rw [hEval, div_mul_cancel₀ _ ha, div_mul_cancel₀ _ hb]
+    exact congrArg (fun p : Plane => (p : Torus basis)) (complexAxis_add_coordinates c p)
+  exact ⟨F, hF, hSurj, hEval⟩
+
 set_option maxHeartbeats 850000 in
 /-- A rectangular lattice in complex coordinates identifies its quotient
 with the product of the two period-one circles. -/
@@ -131,24 +167,7 @@ theorem exists_rectangularTorusCoordinates {basis : LatticeBasis} (c : Plane ≃
   have hvv : v b ∈ lattice basis := (hLattice _).mpr ⟨0, 1, by
     simpa only [map_zero, zero_add, Int.cast_one, one_mul, Int.cast_zero, zero_mul] using
       And.intro (hRe 0 b) (hIm 0 b)⟩
-  let w₀ : lattice basis := ⟨u a, huv⟩
-  let w₁ : lattice basis := ⟨v b, hvv⟩
-  let F : UnitAddCircle × UnitAddCircle →+ Torus basis :=
-    { toFun := fun p => latticeLine basis w₀ p.1 + latticeLine basis w₁ p.2
-      map_zero' := by simp
-      map_add' := fun p q => by
-        change latticeLine basis w₀ (p.1 + q.1) + latticeLine basis w₁ (p.2 + q.2) = _
-        simp only [map_add]
-        abel }
-  have hF : Continuous F := ((continuous_latticeLine basis w₀).comp continuous_fst).add
-    ((continuous_latticeLine basis w₁).comp continuous_snd)
-  have hEval (s t : ℝ) : F ((s : UnitAddCircle), (t : UnitAddCircle)) =
-      ((u (s * a) + v (t * b) : Plane) : Torus basis) := by
-    change latticeLine basis w₀ (s : UnitAddCircle) + latticeLine basis w₁ (t : UnitAddCircle) = _
-    rw [latticeLine_coe, latticeLine_coe, ← QuotientAddGroup.mk_add]
-    apply congrArg (fun p : Plane => (p : Torus basis))
-    change s • u a + t • v b = _
-    rw [← map_smul, ← map_smul, smul_eq_mul, smul_eq_mul]
+  obtain ⟨F, hF, hSurj, hEval⟩ := exists_axisPeriodTorusMap c ha hb huv hvv
   have hInj : Injective F := by
     apply (injective_iff_map_eq_zero F).mpr
     rintro ⟨x, y⟩ h
@@ -163,12 +182,6 @@ theorem exists_rectangularTorusCoordinates {basis : LatticeBasis} (c : Plane ≃
     have ht : (t : UnitAddCircle) = 0 := (AddCircle.coe_eq_zero_iff (1 : ℝ)).mpr
       ⟨n, by simpa only [zsmul_eq_mul, mul_one] using (mul_right_cancel₀ hb hn).symm⟩
     exact Prod.ext hs ht
-  have hSurj : Surjective F := by
-    intro q
-    obtain ⟨p, rfl⟩ := QuotientAddGroup.mk_surjective q
-    refine ⟨(((c p).re / a : ℝ), ((c p).im / b : ℝ)), ?_⟩
-    rw [hEval, div_mul_cancel₀ _ ha, div_mul_cancel₀ _ hb]
-    exact congrArg (fun p : Plane => (p : Torus basis)) (complexAxis_add_coordinates c p)
   exact ⟨Continuous.homeoOfEquivCompactToT2 (f := Equiv.ofBijective F ⟨hInj, hSurj⟩) hF, hEval⟩
 
 /-- Reflection of the second circle with translation on the first. -/

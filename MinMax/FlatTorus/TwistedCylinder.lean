@@ -43,7 +43,7 @@ theorem t2Space_involutionOrbitQuotient {X : Type*} [TopologicalSpace X] [T2Spac
   exact (isClosed_eq continuous_fst continuous_snd).union
     (isClosed_eq continuous_fst (hCont.comp continuous_snd))
 
-private theorem half_period_add_half : ((1 / 2 : ℝ) : UnitAddCircle) + ((1 / 2 : ℝ) : UnitAddCircle) = 0 := by
+theorem unitAddCircle_half_add_half : ((1 / 2 : ℝ) : UnitAddCircle) + ((1 / 2 : ℝ) : UnitAddCircle) = 0 := by
   rw [← AddCircle.coe_add, show (1 / 2 : ℝ) + 1 / 2 = 1 by norm_num]
   exact (AddCircle.coe_eq_zero_iff (1 : ℝ)).mpr ⟨1, by simp⟩
 
@@ -62,7 +62,7 @@ noncomputable def halfShiftProduct {X : Type*} (f : X → X) (p : UnitAddCircle 
 theorem involutive_halfShiftProduct {X : Type*} {f : X → X} (hf : Involutive f) :
     Involutive (halfShiftProduct f) := by
   intro p
-  exact Prod.ext (by change (p.1 + _) + _ = p.1; rw [add_assoc, half_period_add_half, add_zero]) (hf p.2)
+  exact Prod.ext (by change (p.1 + _) + _ = p.1; rw [add_assoc, unitAddCircle_half_add_half, add_zero]) (hf p.2)
 
 theorem halfShiftProduct_ne_self {X : Type*} (f : X → X) (p : UnitAddCircle × X) : halfShiftProduct f p ≠ p := by
   intro h
@@ -193,10 +193,11 @@ noncomputable def glideReflectionProductQuotientHomeomorphKleinBottle :
       (involutive_halfShiftProduct neg_neg)) ≃ₜ KleinBottle :=
   halfShiftProductQuotientHomeomorphTwistedCylinder (fun z : UnitAddCircle => -z) neg_neg continuous_neg
 
-private noncomputable def reverseHalfInterval (t : HalfInterval) : HalfInterval :=
+/-- Reverse the closed interval from zero to one half. -/
+noncomputable def reverseHalfInterval (t : Icc (0 : ℝ) (1 / 2)) : Icc (0 : ℝ) (1 / 2) :=
   ⟨1 / 2 - t.val, sub_nonneg.mpr t.property.2, sub_le_self _ t.property.1⟩
 
-private theorem involutive_reverseHalfInterval : Involutive reverseHalfInterval := fun t =>
+theorem involutive_reverseHalfInterval : Involutive reverseHalfInterval := fun t =>
   Subtype.ext (sub_sub_cancel (1 / 2 : ℝ) t.val)
 
 /-- The Möbius band as an interval cylinder with its ends glued by interval reflection. -/
@@ -228,7 +229,7 @@ theorem exists_rectangularGlideReflectionQuotientHomeomorphKleinBottle (g : G) (
     Nonempty (TorusOrbit G basis ≃ₜ KleinBottle) := by
   let _ := A.torusMulAction
   obtain ⟨e⟩ := A.exists_rectangularAffineReflectionQuotientHomeomorph g hG c hc ha hb hLattice x (1 / 2)
-    half_period_add_half (fun y => by simpa only [show (1 / 2 : ℝ) * a = a / 2 by ring] using hShift y)
+    unitAddCircle_half_add_half (fun y => by simpa only [show (1 / 2 : ℝ) * a = a / 2 by ring] using hShift y)
   exact ⟨e.trans glideReflectionProductQuotientHomeomorphKleinBottle⟩
 
 /-- A two-element reversing action in rectangular reflection coordinates
