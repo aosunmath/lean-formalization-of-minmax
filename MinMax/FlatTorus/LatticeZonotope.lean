@@ -153,7 +153,7 @@ theorem support_centeredZonotope (r : List (lattice basis)) (c : lattice basis) 
 
 /-- The centered zonotope has half-perimeter equal to the sum of the generator lengths. -/
 theorem halfPerimeter_centeredZonotope (r : List (lattice basis)) (c : lattice basis) (hc : c + c = r.sum) :
-    (centeredZonotope r c hc).halfPerimeter = ENNReal.ofReal (r.map fun e => ‖(e : Plane)‖).sum := by
+    (centeredZonotope r c hc).halfPerimeter = ENNReal.ofReal (r.map fun e : lattice basis => ‖(e : Plane)‖).sum := by
   have hInt (s : List (lattice basis)) : IntervalIntegrable
       (fun θ : ℝ => (s.map fun e => |⟪LatticePolygon.direction θ, (e : Plane)⟫_ℝ|).sum)
       MeasureTheory.volume 0 Real.pi := by
@@ -163,13 +163,13 @@ theorem halfPerimeter_centeredZonotope (r : List (lattice basis)) (c : lattice b
       exact ((LatticePolygon.continuous_direction.inner continuous_const).abs.intervalIntegrable _ _).add ih
   have hSum (s : List (lattice basis)) :
       (∫ θ in (0 : ℝ)..Real.pi, (s.map fun e => |⟪LatticePolygon.direction θ, (e : Plane)⟫_ℝ|).sum) =
-        2 * (s.map fun e => ‖(e : Plane)‖).sum := by
+        2 * (s.map fun e : lattice basis => ‖(e : Plane)‖).sum := by
     induction s with
     | nil => simp
     | cons e r ih =>
       change (∫ θ in (0 : ℝ)..Real.pi, |⟪LatticePolygon.direction θ, (e : Plane)⟫_ℝ| +
         (r.map fun w => |⟪LatticePolygon.direction θ, (w : Plane)⟫_ℝ|).sum) =
-        2 * (‖(e : Plane)‖ + (r.map fun w => ‖(w : Plane)‖).sum)
+        2 * (‖(e : Plane)‖ + (r.map fun w : lattice basis => ‖(w : Plane)‖).sum)
       rw [intervalIntegral.integral_add
           ((LatticePolygon.continuous_direction.inner continuous_const).abs.intervalIntegrable _ _) (hInt r),
         LatticePolygon.integral_abs_inner_direction, ih, mul_add]

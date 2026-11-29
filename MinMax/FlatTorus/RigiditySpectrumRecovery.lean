@@ -100,7 +100,7 @@ private theorem residue_line_le_of_indices {A x : ℝ} (hA : 0 < A) (hx : x ∈ 
 admissible-family variational problem. -/
 theorem isGreatest_shearResidueCost {A x : ℝ} (hA : 5 / 3 < A) (hx : x ∈ Icc 0 (1 / 2))
     (hShortest : 1 ≤ x ^ 2 + A ^ 2) (j : Fin 3) :
-    IsGreatest {c : ℝ | ∃ p : ℕ, p % 6 = (4 * j.val + 2) % 6 ∧ width A x p < 4 * A ∧
+    IsGreatest {c : ℝ | ∃ p : ℕ, 0 < p ∧ p % 6 = (4 * j.val + 2) % 6 ∧ width A x p < 4 * A ∧
       c = width A x p - (p : ℝ) / 3} (shearResidueCost A x j) := by
   have hApos : 0 < A := by linarith
   let β := shearResidueCost A x j
@@ -130,15 +130,21 @@ theorem isGreatest_shearResidueCost {A x : ℝ} (hA : 5 / 3 < A) (hx : x ∈ Icc
         linarith only [hLower, hCast, hC]
       · obtain ⟨i, ⟨hD, hC⟩, _⟩ := exists_unique_height_two_residue hApos hx hShortest hr hTwo
         exact (residue_line_le_of_indices hApos hx hIndex hp hD).trans hC
-    obtain ⟨r, hr, _, hD, hC⟩ := hProgress t
+    obtain ⟨r, hr, hHeight, hD, hC⟩ := hProgress t
+    have hpPositive : 0 < p := by
+      change 0 < d + 6 * t
+      rw [← hD]
+      cases r with
+      | nil => simp at hHeight
+      | cons e r => simp [pointIndex]
     have hw₁ := width_le_cost (A := A) (x := x) hr (le_of_eq hD.symm)
     have hw : width A x p = (p : ℝ) / 3 + β := by
       rw [hC] at hw₁
       exact le_antisymm hw₁ hw₀
-    refine ⟨p, hp, by rw [hw]; exact hlt, ?_⟩
+    refine ⟨p, hpPositive, hp, by rw [hw]; exact hlt, ?_⟩
     rw [hw]
     ring
-  · rintro c ⟨p, hp, _, rfl⟩
+  · rintro c ⟨p, _, hp, _, rfl⟩
     by_cases hp' : d ≤ p
     · have he : p = d + 6 * ((p - d) / 6) := by omega
       obtain ⟨r, hr, _, hD, hC⟩ := hProgress ((p - d) / 6)
