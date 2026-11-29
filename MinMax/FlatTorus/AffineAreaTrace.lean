@@ -105,7 +105,7 @@ theorem integral_affine_density_boundary (g : G) (ω : SmoothTorusOneForm basis)
   ring_nf
   linear_combination s * u x * exteriorDerivativeCoefficient ω.val (A.smulHomeomorph g x) * hδ.symm
 
-private theorem frequencyDirection_smul (a : ℝ) (z : Plane) :
+theorem frequencyDirection_smul (a : ℝ) (z : Plane) :
     frequencyDirection basis (a • z) = a • frequencyDirection basis z := by
   rw [frequencyDirection, clockwiseQuarterTurn_smul, smul_comm]
   rfl
