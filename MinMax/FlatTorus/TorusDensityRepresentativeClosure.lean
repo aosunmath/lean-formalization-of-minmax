@@ -1,5 +1,5 @@
 import MinMax.FlatTorus.TorusLoopFlatCompactness
-import MinMax.FlatTorus.TorusParityMass
+import MinMax.FlatTorus.TorusEvenWindingParity
 import MinMax.FlatTorus.TorusSimpleLoopDecomposition
 
 /-!
@@ -74,6 +74,42 @@ theorem exists_subseq_densityParityRepresentative_of_mass_limit {H : ℕ → Set
   exists_subseq_densityParityRepresentative_of_mass_limit_on_labels D U hD hAdditive hB hBound hMass σ τ hσ hτ
     (fun V hV hParity _ => hLower V hV hParity)
 
+/-- For a sequence of even winding representatives whose masses converge to the boundary
+mass of the limiting parity filling, the lower mass bound follows
+from the contraction of boundary mass under parity. -/
+theorem exists_subseq_evenLabelParityRepresentative_of_mass_limit {H : ℕ → Set (Torus basis)}
+    (D : ∀ n, SupportedLoopFamily (H n)) (U : ℕ → VectorMeasure (Torus basis) Plane)
+    [∀ n, IsFiniteMeasure (U n).variation] (hD : ∀ n, (D n).Represents (U n))
+    (hAdditive : ∀ n, (D n).totalLength = (U n).variation.real univ)
+    (hEven : ∀ n, ∃ z : lattice basis, U n univ = (2 : ℝ) • (z : Plane))
+    {B : ℝ} (hB : 0 ≤ B) (hBound : ∀ n, (U n).variation.real univ ≤ B)
+    (f : IndicatorFilling (latticeArea basis)) (W : VectorMeasure (Torus basis) Plane) [IsFiniteMeasure W.variation]
+    (hW : ∀ ω : SmoothTorusOneForm basis, areaDensityBoundary ω.val ω.property f.val =
+      vectorMeasureOneFormEval W ω.val)
+    (hMass : Tendsto (fun n => (U n).variation.real univ) atTop (𝓝 (W.variation.real univ)))
+    (σ : ℕ → IndicatorFilling.ComplementQuotient (latticeArea basis))
+    (hσ : ∀ n, HasTorusDensityParity (U n) (σ n))
+    (hτ : Tendsto σ atTop (𝓝 (IndicatorFilling.project (latticeArea basis) f))) :
+    ∃ (V : VectorMeasure (Torus basis) Plane) (E : SupportedLoopFamily (univ : Set (Torus basis)))
+      (k : ℕ → ℕ) (w : ℕ → Lp ℝ 1 (latticeArea basis)),
+      IsFiniteMeasure V.variation ∧ E.Represents V ∧ (∀ n, U (k n) univ = V univ) ∧
+      V.variation.real univ = W.variation.real univ ∧ E.totalLength = W.variation.real univ ∧
+      HasTorusDensityParity V (IndicatorFilling.project (latticeArea basis) f) ∧ StrictMono k ∧
+      (∀ n, ∀ᵐ q ∂latticeArea basis, ∃ j : ℤ, w n q = j) ∧ Tendsto w atTop (𝓝 0) ∧
+      ∀ n (ω : ContinuousOneForm basis) (hω : ContDiff ℝ 1 (fun p : Plane => ω (p : Torus basis))),
+        areaDensityBoundary ω hω (w n) = vectorMeasureOneFormEval (U (k n)) ω - vectorMeasureOneFormEval V ω := by
+  have hLower (V : VectorMeasure (Torus basis) Plane) (hV : IsFiniteMeasure V.variation)
+      (hParity : HasTorusDensityParity V (IndicatorFilling.project (latticeArea basis) f))
+      (hLabel : ∃ n, U n univ = V univ) : W.variation.real univ ≤ V.variation.real univ := by
+    let _ := hV
+    obtain ⟨n, hn⟩ := hLabel
+    obtain ⟨z, hz⟩ := hEven n
+    exact parityFilling_boundaryMass_le_of_even_label V W z (hn.symm.trans hz) f hParity hW
+  obtain ⟨V, E, k, w, hV, hE, hVmass, hLength, hParity, hk, hLabel, hw, hLim, hFill⟩ :=
+    exists_subseq_densityParityRepresentative_of_mass_limit_on_labels D U hD hAdditive hB hBound hMass
+      σ (IndicatorFilling.project (latticeArea basis) f) hσ hτ hLower
+  exact ⟨V, E, k, w, hV, hE, hLabel, hVmass, hLength, hParity, hk, hw, hLim, hFill⟩
+
 /-- For a zero-winding sequence whose masses converge to the boundary
 mass of the limiting parity filling, the lower mass bound follows
 from the contraction of boundary mass under parity. -/
@@ -97,15 +133,10 @@ theorem exists_subseq_zeroLabelParityRepresentative_of_mass_limit {H : ℕ → S
       (∀ n, ∀ᵐ q ∂latticeArea basis, ∃ j : ℤ, w n q = j) ∧ Tendsto w atTop (𝓝 0) ∧
       ∀ n (ω : ContinuousOneForm basis) (hω : ContDiff ℝ 1 (fun p : Plane => ω (p : Torus basis))),
         areaDensityBoundary ω hω (w n) = vectorMeasureOneFormEval (U (k n)) ω - vectorMeasureOneFormEval V ω := by
-  have hLower (V : VectorMeasure (Torus basis) Plane) (hV : IsFiniteMeasure V.variation)
-      (hParity : HasTorusDensityParity V (IndicatorFilling.project (latticeArea basis) f))
-      (hLabel : ∃ n, U n univ = V univ) : W.variation.real univ ≤ V.variation.real univ := by
-    let _ := hV
-    obtain ⟨n, hn⟩ := hLabel
-    exact parityFilling_boundaryMass_le_of_zero_label V W (hn.symm.trans (hZero n)) f hParity hW
-  obtain ⟨V, E, k, w, hV, hE, hVmass, hLength, hParity, hk, hLabel, hw, hLim, hFill⟩ :=
-    exists_subseq_densityParityRepresentative_of_mass_limit_on_labels D U hD hAdditive hB hBound hMass
-      σ (IndicatorFilling.project (latticeArea basis) f) hσ hτ hLower
+  have hEven (n : ℕ) : ∃ z : lattice basis, U n univ = (2 : ℝ) • (z : Plane) :=
+    ⟨0, by simpa only [ZeroMemClass.coe_zero, smul_zero] using hZero n⟩
+  obtain ⟨V, E, k, w, hV, hE, hLabel, hVmass, hLength, hParity, hk, hw, hLim, hFill⟩ :=
+    exists_subseq_evenLabelParityRepresentative_of_mass_limit D U hD hAdditive hEven hB hBound f W hW hMass σ hσ hτ
   exact ⟨V, E, k, w, hV, hE, (hLabel 0).symm.trans (hZero (k 0)), hVmass, hLength, hParity, hk, hw, hLim, hFill⟩
 
 end MinMax.FlatTorus

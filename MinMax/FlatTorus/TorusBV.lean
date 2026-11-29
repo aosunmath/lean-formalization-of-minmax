@@ -58,7 +58,8 @@ private theorem integrable_sub_translate {u : Torus basis → ℝ}
     Integrable (fun x => u (x - y)) (latticeProbability basis) := by
   exact hu.comp_sub_right y
 
-private theorem integral_sub_translate_mul {u : Torus basis → ℝ}
+/-- Transfer a translation of a torus density to the opposite translation of its test. -/
+theorem integral_sub_translate_mul {u : Torus basis → ℝ}
     (hu : Integrable u (latticeProbability basis)) (y : Torus basis) (ψ : C(Torus basis, ℝ)) :
     (∫ x, (u (x - y) - u x) * ψ x ∂latticeProbability basis) =
       (∫ x, u x * ψ (x + y) ∂latticeProbability basis) -
