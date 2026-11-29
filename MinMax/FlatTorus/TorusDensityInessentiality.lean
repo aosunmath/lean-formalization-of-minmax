@@ -2,6 +2,8 @@ import MinMax.FlatTorus.TorusDensityRelaxation
 import MinMax.FlatTorus.TorusIndicatorLoopDecomposition
 import MinMax.FlatTorus.TorusArcCycleDensity
 import MinMax.FlatTorus.MeasuredArcInessential
+import MinMax.FlatTorus.TorusDensityOrientation
+import MinMax.FlatTorus.TorusExtremeOrientationDisagreement
 
 /-!
 # Perturbations of extreme torus density classes
@@ -151,11 +153,93 @@ theorem totalVector_eq_zero_of_dominated_torusDensity_extreme_perturbations
     (V + T) (hRel.add hv) _ hZPlus hm hDomPlus
   have hMinus := scaledHomology_mem_torusDensity_associatedPolygon f W hW hS hCarrier P hP
     (V - T) hRelMinus _ hZMinus hm hDomMinus
-  have hm' : (m : ℝ) ≠ 0 := by exact_mod_cast hm.ne'
-  have hScale : (2 * (m : ℝ))⁻¹ • V univ = (z : Plane) := by
-    rw [hSumVector, smul_smul, inv_mul_cancel₀ (mul_ne_zero (by norm_num) hm'), one_smul]
-  rw [add_apply, smul_add, hScale] at hPlus
-  rw [sub_apply, smul_sub, hScale] at hMinus
-  exact homology_eq_zero_of_extreme_perturbations P.carrier hz hm hPlus hMinus
+  let L : VectorMeasure (Torus basis) Plane →+ Plane :=
+    { toFun := fun V => V univ
+      map_zero' := rfl
+      map_add' := fun _ _ => rfl }
+  exact homology_eq_zero_of_same_extreme_halfLabel_perturbations L P.carrier hz hm U T hLabel hPlus hMinus
+
+/-- Representatives of a common extreme half-label have an inessential
+orientation-disagreement set inside the reference carrier. -/
+theorem exists_measuredArcInessential_orientationDisagreementSet
+    (f : IndicatorFilling (latticeArea basis)) (W : VectorMeasure (Torus basis) Plane)
+    [IsFiniteMeasure W.variation]
+    (hW : ∀ ω : SmoothTorusOneForm basis, areaDensityBoundary ω.val ω.property f.val =
+      vectorMeasureOneFormEval W ω.val)
+    {S : Set (Torus basis)} (hS : MeasurableSet S)
+    (hCarrier : W.variation = (μH[1] : Measure (Torus basis)).restrict S)
+    (P : LatticePolygon basis)
+    (hP : ∀ z, z ∈ P.generators ↔ ∃ U : VectorMeasure (Torus basis) Plane,
+      IsTorusDensityRepresentative U (IndicatorFilling.project (latticeArea basis) f)
+        (W.variation.real univ) ∧ U univ = (2 : ℝ) • (z : Plane))
+    (z : lattice basis) (hz : (z : Plane) ∈ P.carrier.extremePoints ℝ)
+    {m : ℕ} (hm : 0 < m) (U : Fin m → VectorMeasure (Torus basis) Plane)
+    (hU : ∀ j, IsTorusDensityRepresentative (U j) (IndicatorFilling.project (latticeArea basis) f)
+      (W.variation.real univ)) (hLabel : ∀ j, U j univ = (2 : ℝ) • (z : Plane)) :
+    ∃ (g : Torus basis → Plane) (s : Fin m → Torus basis → ℝ),
+      Measurable g ∧ (∀ q, ‖g q‖ = 1) ∧ (∀ j, Measurable (s j)) ∧
+      (∀ j q, s j q = 1 ∨ s j q = -1) ∧
+      (∀ j, W.variation.withDensityᵥ (fun q => s j q • g q) = U j) ∧
+      MeasuredArcInessential (orientationDisagreementSet s ∩ S) := by
+  obtain ⟨g, hg, hgI, hgD, hgN⟩ := exists_torusVectorMeasure_unitDensity W
+  have hSign (j : Fin m) : ∃ s : Torus basis → ℝ, Measurable s ∧ (∀ q, s q = 1 ∨ s q = -1) ∧
+      W.variation.withDensityᵥ (fun q => s q • g q) = U j := by
+    let _ := (hU j).finiteVariation
+    exact exists_signed_torusDensityRepresentative (U j) W z (hLabel j) f (hU j).parity hW (hU j).mass
+      g hg hgI hgD (Filter.Eventually.of_forall hgN)
+  choose s hsM hsN hsD using hSign
+  refine ⟨g, s, hg, hgN, hsM, hsN, hsD, ?_⟩
+  let D := orientationDisagreementSet s
+  have hD : MeasurableSet D := measurableSet_orientationDisagreementSet hsM
+  apply measuredArcInessential_of_simpleLoops (hD.inter hS)
+  intro x a γ hx K hγ _ hDom
+  let T := torusPathVectorMeasure x γ hx
+  have hBound : T.variation ≤ W.variation.restrict D := by
+    rw [hCarrier, Measure.restrict_restrict hD]
+    exact hDom
+  let : IsFiniteMeasure T.variation := isFiniteMeasure_of_le _ (hBound.trans Measure.restrict_le_self)
+  obtain ⟨zT, hzT, v, hv⟩ := exists_latticeLabel_and_relativeDensity_of_torusPath x γ hx hγ
+  obtain ⟨c, hcM, hcN, hcOff, hcT⟩ :=
+    exists_supported_signed_density_of_dominated_torusDensity f W hW hg hgI hgD hgN T hv zT hzT hD hBound
+  have hPlus := variation_sum_density_add_perturbation_le U s hsM hsN g hg.aestronglyMeasurable hgN hsD c hcM hcOff hcN
+  have hMinus := variation_sum_density_sub_perturbation_le U s hsM hsN g hg.aestronglyMeasurable hgN hsD c hcM hcOff hcN
+  rw [hcT] at hPlus hMinus
+  exact totalVector_eq_zero_of_dominated_torusDensity_extreme_perturbations
+    f W hW hS hCarrier P hP z hz hm U hU hLabel T hv zT hzT hPlus hMinus
+
+/-- A half-difference of two representatives has variation carried by
+their family's orientation-disagreement set. -/
+theorem halfDifference_variation_le_restrict_orientationDisagreement {m : ℕ}
+    {μ : Measure (Torus basis)} {g : Torus basis → Plane} {s : Fin m → Torus basis → ℝ}
+    (hsM : ∀ i, Measurable (s i)) (hI : ∀ i, Integrable (fun q => s i q • g q) μ)
+    (U : Fin m → VectorMeasure (Torus basis) Plane)
+    (hU : ∀ i, μ.withDensityᵥ (fun q => s i q • g q) = U i)
+    (i j : Fin m) (hBound : ((1 / 2 : ℝ) • (U i - U j)).variation ≤ μ) :
+    ((1 / 2 : ℝ) • (U i - U j)).variation ≤ μ.restrict (orientationDisagreementSet s) := by
+  let D := orientationDisagreementSet s
+  have hD : MeasurableSet D := measurableSet_orientationDisagreementSet hsM
+  let V := (1 / 2 : ℝ) • (U i - U j)
+  have hEq : (U i).restrict Dᶜ = (U j).restrict Dᶜ := by
+    calc
+      (U i).restrict Dᶜ = (μ.restrict Dᶜ).withDensityᵥ (fun q => s i q • g q) := by
+        rw [← hU i, restrict_withDensityVector (hI i) hD.compl]
+      _ = (μ.restrict Dᶜ).withDensityᵥ (fun q => s j q • g q) := by
+        apply WithDensityᵥEq.congr_ae
+        filter_upwards [ae_restrict_mem (μ := μ) hD.compl] with q hq
+        have he : s i q = s j q := by
+          by_contra h
+          exact hq ⟨i, j, h⟩
+        exact congrArg (fun r : ℝ => r • g q) he
+      _ = (U j).restrict Dᶜ := by rw [← hU j, restrict_withDensityVector (hI j) hD.compl]
+  have hZero : V.restrict Dᶜ = 0 := by
+    change ((1 / 2 : ℝ) • (U i - U j)).restrict Dᶜ = 0
+    rw [VectorMeasure.restrict_smul, VectorMeasure.restrict_sub, hEq, sub_self, smul_zero]
+  have hVarZero : V.variation.restrict Dᶜ = 0 := by
+    rw [← VectorMeasure.variation_restrict hD.compl, hZero, VectorMeasure.variation_zero]
+  calc
+    V.variation = V.variation.restrict D + V.variation.restrict Dᶜ :=
+      (Measure.restrict_add_restrict_compl hD).symm
+    _ = V.variation.restrict D := by rw [hVarZero, add_zero]
+    _ ≤ μ.restrict D := Measure.restrict_mono Subset.rfl hBound
 
 end MinMax.FlatTorus

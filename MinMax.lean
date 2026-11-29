@@ -111,6 +111,9 @@ import MinMax.FlatTorus.TorusDominatedDensity
 import MinMax.FlatTorus.TorusDensityRelaxation
 import MinMax.FlatTorus.TorusArcCycleDensity
 import MinMax.FlatTorus.TorusDensityInessentiality
+import MinMax.FlatTorus.TorusExtremeOrientationDisagreement
+import MinMax.FlatTorus.TorusInessentialCarriers
+import MinMax.FlatTorus.TorusExtremeHalfDifferences
 import MinMax.FlatTorus.TorusLoopFlatCompactness
 import MinMax.FlatTorus.TorusRankedLoopClosure
 import MinMax.FlatTorus.TorusSimpleLoopDecomposition
