@@ -20,7 +20,8 @@ namespace MinMax.FlatTorus
 open Filter MeasureTheory Set
 open scoped ENNReal NNReal Topology
 
-private noncomputable def rationalCircleCoordinate (a : ℝ) : UnitAddCircle :=
+/-- Stereographic parametrization of the additive circle, using angles modulo one. -/
+noncomputable def rationalCircleCoordinate (a : ℝ) : UnitAddCircle :=
   ((Real.arctan a / Real.pi : ℝ) : UnitAddCircle)
 
 private theorem rationalCircleCoordinate_toCircle (a : ℝ) :
@@ -207,22 +208,9 @@ theorem LatticePolygon.fourierRealNodal_hasCountableLipschitzCurveCover
     {basis : LatticeBasis} (P : LatticePolygon basis)
     (f : P.continuousRealFourierSpace) (hf : f ≠ 0) :
     HasCountableLipschitzCurveCover {x | f.val x = 0} := by
-  obtain ⟨g, hg⟩ := f.property
-  have hnonzero : g.val.val ≠ 0 := by
-    intro hz
-    apply hf
-    apply Subtype.ext
-    rw [← hg]
-    ext x
-    simp [P.toContinuousReal_apply, hz]
-  have hset : {x | f.val x = 0} = {x | g.val.val x = 0} := by
-    ext x
-    simp only [mem_ofPred_eq, ← hg, P.toContinuousReal_apply]
-    refine ⟨fun h => Complex.ext ?_ ?_, fun h => by rw [h, Complex.zero_re]⟩
-    · simpa only [Complex.zero_re] using h
-    · simpa only [Complex.zero_im] using (P.mem_realFourierSpace_iff g.val).mp g.property x
-  rw [hset]
-  exact P.fourierNodal_hasCountableLipschitzCurveCover g.val.property hnonzero
+  obtain ⟨g, hg, hnonzero, heq⟩ := P.exists_complexFourier_sameNodalSet f hf
+  rw [Set.ext heq]
+  exact P.fourierNodal_hasCountableLipschitzCurveCover hg hnonzero
 
 /-- A multiple of one-dimensional Hausdorff measure dominates the perimeter
 measure, with one constant for the entire frequency space. -/

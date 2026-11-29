@@ -56,9 +56,10 @@ instance : FiniteDimensional ℝ P.continuousRealFourierSpace := by
   have h := P.card_add_one_le_latticePointCount ∅ (by simp) (by simp)
   exact Nat.succ_le_iff.mp (by simpa only [Finset.card_empty, zero_add] using h)
 
-/-- The zero set of a nonzero real Fourier polynomial is null for flat area. -/
-theorem latticeArea_realNodal_eq_zero (f : P.continuousRealFourierSpace) (hf : f ≠ 0) :
-    latticeArea basis {x | f.val x = 0} = 0 := by
+/-- A nonzero continuous real Fourier polynomial has a complex representative
+in the same frequency space with the same nodal set. -/
+theorem exists_complexFourier_sameNodalSet (f : P.continuousRealFourierSpace) (hf : f ≠ 0) :
+    ∃ g ∈ P.fourierSpace, g ≠ 0 ∧ ∀ x, f.val x = 0 ↔ g x = 0 := by
   obtain ⟨g, hg⟩ := f.property
   have hnonzero : g.val.val ≠ 0 := by
     intro hz
@@ -67,15 +68,18 @@ theorem latticeArea_realNodal_eq_zero (f : P.continuousRealFourierSpace) (hf : f
     rw [← hg]
     ext x
     simp [hz]
-  have heq : {x | f.val x = 0} = {x | g.val.val x = 0} := by
-    rw [← hg]
-    ext x
-    change (g.val.val x).re = 0 ↔ g.val.val x = 0
-    refine ⟨fun h => Complex.ext ?_ ?_, fun h => by rw [h, Complex.zero_re]⟩
-    · simpa only [Complex.zero_re] using h
-    · simpa only [Complex.zero_im] using (P.mem_realFourierSpace_iff g.val).mp g.property x
-  rw [heq]
-  exact P.latticeArea_nodal_eq_zero g.val.property hnonzero
+  refine ⟨g.val.val, g.val.property, hnonzero, fun x => ?_⟩
+  rw [← hg, P.toContinuousReal_apply]
+  refine ⟨fun h => Complex.ext ?_ ?_, fun h => by rw [h, Complex.zero_re]⟩
+  · simpa only [Complex.zero_re] using h
+  · simpa only [Complex.zero_im] using (P.mem_realFourierSpace_iff g.val).mp g.property x
+
+/-- The zero set of a nonzero real Fourier polynomial is null for flat area. -/
+theorem latticeArea_realNodal_eq_zero (f : P.continuousRealFourierSpace) (hf : f ≠ 0) :
+    latticeArea basis {x | f.val x = 0} = 0 := by
+  obtain ⟨g, hg, hnonzero, heq⟩ := P.exists_complexFourier_sameNodalSet f hf
+  rw [Set.ext heq]
+  exact P.latticeArea_nodal_eq_zero hg hnonzero
 
 theorem continuousAt_realFourierFilling (f : P.continuousRealFourierSpace) (hf : f ≠ 0) :
     ContinuousAt (fun g : P.continuousRealFourierSpace => negativeFilling (latticeArea basis) g.val) f :=

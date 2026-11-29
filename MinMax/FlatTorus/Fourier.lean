@@ -280,6 +280,21 @@ theorem continuous_of_mem_fourierSpace (P : LatticePolygon basis) {f : Torus bas
   | add _ _ _ _ hf hg => exact hf.add hg
   | smul _ _ _ hf => exact continuous_const.smul hf
 
+/-- Translating the argument changes only the coefficients of a Fourier polynomial. -/
+theorem translate_mem_fourierSpace (P : LatticePolygon basis) {f : Torus basis → ℂ}
+    (hf : f ∈ P.fourierSpace) (a : Torus basis) : (fun x => f (a + x)) ∈ P.fourierSpace := by
+  induction hf using Submodule.span_induction with
+  | mem f hf =>
+    obtain ⟨z, rfl⟩ := hf
+    have hz : (torusCharacter basis z.val : Torus basis → ℂ) ∈ P.fourierSpace :=
+      Submodule.subset_span ⟨z, rfl⟩
+    convert P.fourierSpace.smul_mem (torusCharacter basis z.val a) hz using 1
+    funext x
+    exact AddChar.map_add_eq_mul _ _ _
+  | zero => exact P.fourierSpace.zero_mem
+  | add _ _ _ _ hf hg => exact P.fourierSpace.add_mem hf hg
+  | smul c _ _ hf => exact P.fourierSpace.smul_mem c hf
+
 theorem star_mem_fourierSpace (P : LatticePolygon basis) {f : Torus basis → ℂ}
     (hf : f ∈ P.fourierSpace) : star f ∈ P.fourierSpace := by
   induction hf using Submodule.span_induction with

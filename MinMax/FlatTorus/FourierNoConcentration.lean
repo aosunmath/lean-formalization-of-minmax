@@ -207,6 +207,13 @@ theorem exists_fourierPerimeterMeasure_closedBall_le :
         (P.fourierSignedDerivative_variation_real_closedBall_le f 1 x hr)) hA
     _ = _ := by ring
 
+/-- In particular, no point has positive Fourier perimeter measure. -/
+instance instNullSingletonClass_fourierPerimeterMeasure (f : P.continuousRealFourierSpace) :
+    NullSingletonClass (P.fourierPerimeterMeasure f) where
+  measure_singleton x := by
+    obtain ⟨C, _, hbound⟩ := P.exists_fourierPerimeterMeasure_closedBall_le
+    simpa using hbound f x (r := 0) le_rfl
+
 /-- The family of Fourier perimeter measures has no concentration of mass. -/
 theorem fourierPerimeterMeasure_noConcentration {ε : ℝ} (hε : 0 < ε) :
     ∃ r : ℝ, 0 < r ∧ ∀ (f : P.continuousRealFourierSpace) (x : Torus basis),
