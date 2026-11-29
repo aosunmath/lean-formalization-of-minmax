@@ -126,6 +126,69 @@ theorem map_scaled_volume_restrict_subset_openLatticeCell (basis : LatticeBasis)
   change c • volume (q ⁻¹' t ∩ s) = c • volume (q ⁻¹' (t ∩ q '' s) ∩ cell)
   rw [preimage_inter, inter_assoc, hLocal]
 
+/-- Inside one fundamental cell, normalized-area change of variables holds
+on every measurable subset. -/
+theorem map_volume_restrict_subset_openLatticeCell (basis : LatticeBasis) {a b : ℝ}
+    {s : Set (ℝ × ℝ)} (hs : MeasurableSet s) (hsub : s ⊆ openLatticeCell a b) :
+    (volume.restrict s).map (realLatticeCoordinates basis) =
+      (latticeProbability basis).restrict (realLatticeCoordinates basis '' s) := by
+  let q := realLatticeCoordinates basis
+  let cell := openLatticeCell a b
+  have hq : Measurable q := (measurePreserving_realLatticeCoordinates basis a b).measurable
+  have hEmb := (isOpenEmbedding_realLatticeCoordinates basis a b).measurableEmbedding
+  have hImage : MeasurableSet (q '' s) := by
+    have heq : q '' s = cell.domRestrict q '' (Subtype.val ⁻¹' s) := by
+      ext z
+      constructor
+      · rintro ⟨y, hy, rfl⟩
+        exact ⟨⟨y, hsub hy⟩, hy, rfl⟩
+      · rintro ⟨y, hy, rfl⟩
+        exact ⟨y, hy, rfl⟩
+    rw [heq]
+    exact hEmb.measurableSet_image.mpr (measurable_subtype_coe hs)
+  have hLocal : q ⁻¹' (q '' s) ∩ cell = s := by
+    ext y
+    constructor
+    · rintro ⟨⟨z, hz, heq⟩, hy⟩
+      have hzy : z = y :=
+        congrArg Subtype.val (hEmb.injective (a₁ := ⟨z, hsub hz⟩) (a₂ := ⟨y, hy⟩) heq)
+      exact hzy ▸ hz
+    · intro hy
+      exact ⟨mem_image_of_mem q hy, hsub hy⟩
+  change (volume.restrict s).map q = (latticeProbability basis).restrict (q '' s)
+  ext t ht
+  rw [Measure.map_apply hq ht, Measure.restrict_apply ht,
+    ← (measurePreserving_realLatticeCoordinates basis a b).map_eq,
+    Measure.map_apply hq (ht.inter hImage), Measure.restrict_apply (hq ht),
+    Measure.restrict_apply (hq (ht.inter hImage))]
+  rw [preimage_inter, inter_assoc, hLocal]
+
+/-- Local normalized-area change of variables in either ordering of the
+lattice coordinates. -/
+theorem map_volume_restrict_orderedLatticeCell (basis : LatticeBasis) (swapAxes : Bool)
+    {a b : ℝ} {s : Set (ℝ × ℝ)} (hs : MeasurableSet s) (hsub : s ⊆ openLatticeCell a b) :
+    (volume.restrict s).map
+        (realLatticeCoordinates basis ∘ latticeAxisOrder swapAxes) =
+      (latticeProbability basis).restrict
+        ((realLatticeCoordinates basis ∘ latticeAxisOrder swapAxes) '' s) := by
+  let e := latticeAxisOrder swapAxes
+  let q := realLatticeCoordinates basis
+  have hEq : MeasurePreserving e (volume.restrict s) (volume.restrict (e '' s)) :=
+    (measurePreserving_latticeAxisOrder swapAxes).restrict_image_emb e.measurableEmbedding s
+  have hq : Measurable q := (measurePreserving_realLatticeCoordinates basis a b).measurable
+  have hImage : MeasurableSet (e '' s) := e.measurableEmbedding.measurableSet_image.mpr hs
+  have hCell : ∃ a' b', e '' s ⊆ openLatticeCell a' b' := by
+    cases swapAxes
+    · exact ⟨a, b, by simpa [e, latticeAxisOrder] using hsub⟩
+    · refine ⟨b, a, ?_⟩
+      rintro _ ⟨z, hz, rfl⟩
+      exact ⟨(hsub hz).2, (hsub hz).1⟩
+  obtain ⟨a', b', hCell⟩ := hCell
+  change (volume.restrict s).map (q ∘ e) = _
+  rw [← Measure.map_map hq e.measurable, hEq.map_eq,
+    map_volume_restrict_subset_openLatticeCell basis hImage hCell, image_image]
+  rfl
+
 /-- Local change of variables in either ordering of the lattice coordinates. -/
 theorem map_scaled_volume_restrict_orderedLatticeCell (basis : LatticeBasis) (swapAxes : Bool)
     {a b : ℝ} {s : Set (ℝ × ℝ)} (hs : MeasurableSet s) (hsub : s ⊆ openLatticeCell a b) :

@@ -11,7 +11,7 @@ one-dimensional Hausdorff measure of the graph in the flat metric.
 namespace MinMax.FlatTorus.LatticeGraphPatch
 
 open MeasureTheory Set
-open scoped ENNReal NNReal
+open scoped ENNReal NNReal Interval
 
 variable {basis : LatticeBasis}
 
@@ -44,6 +44,38 @@ theorem map_graphSpeed_eq_hausdorff (p : LatticeGraphPatch basis) :
     (fun t ht => p.hasDerivAt_lift (Ioo_subset_Icc_self ht)) hInj
   rw [hProj] at hLength
   exact hLength
+
+/-- Pairing a form with an oriented tangent on a graph is the integral of
+that form against the signed velocity on the parameter interval. -/
+theorem integral_tangent_eq_graphIntegral (p : LatticeGraphPatch basis)
+    {T : Torus basis → Plane} (hT : Measurable T) (ω : ContinuousOneForm basis)
+    (hVel : ∀ t ∈ Ioo p.left p.right,
+      let w := latticeGraphVelocity basis p.swapAxes p.graph t
+      (p.multiplicity : ℝ) • w = ‖w‖ • T (p.curve t)) :
+    (∫ q, ω q (T q) ∂((μH[1] : Measure (Torus basis)).restrict (p.curve '' Icc p.left p.right))) =
+      (p.multiplicity : ℝ) * ∫ t in p.left..p.right,
+        ω (p.curve t) (latticeGraphVelocity basis p.swapAxes p.graph t) := by
+  let w := latticeGraphVelocity basis p.swapAxes p.graph
+  let μ := (volume : Measure ℝ).restrict (Icc p.left p.right)
+  have hw : Measurable w := (latticePlaneLift basis p.swapAxes).continuous.measurable.comp
+    (measurable_const.prodMk (measurable_deriv p.graph))
+  have hEval : Measurable (fun q => ω q (T q)) :=
+    (continuous_fst.clm_apply continuous_snd).measurable.comp (ω.continuous.measurable.prodMk hT)
+  rw [← p.map_graphSpeed_eq_hausdorff, integral_map p.measurable_curve.aemeasurable hEval.aestronglyMeasurable,
+    integral_withDensity_eq_integral_toReal_smul hw.enorm (Filter.Eventually.of_forall fun _ => enorm_lt_top)]
+  have hIoo : ∀ᵐ t ∂μ, t ∈ Ioo p.left p.right := by
+    change ∀ᵐ t ∂(volume : Measure ℝ).restrict (Icc p.left p.right), t ∈ Ioo p.left p.right
+    rw [← Measure.restrict_congr_set (Ioo_ae_eq_Icc (μ := (volume : Measure ℝ)))]
+    exact ae_restrict_mem measurableSet_Ioo
+  have hInt : (∫ t, (‖w t‖ₑ).toReal • ω (p.curve t) (T (p.curve t)) ∂μ) =
+      ∫ t, (p.multiplicity : ℝ) * ω (p.curve t) (w t) ∂μ := by
+    apply integral_congr_ae
+    filter_upwards [hIoo] with t ht
+    rw [toReal_enorm, ← map_smul, ← hVel t ht, map_smul, smul_eq_mul]
+  rw [hInt, integral_const_mul, intervalIntegral.integral_of_le p.left_lt_right.le]
+  have hMu : μ = (volume : Measure ℝ).restrict (Ioc p.left p.right) :=
+    (Measure.restrict_congr_set Ioc_ae_eq_Icc).symm
+  rw [hMu]
 
 /-- With unit absolute multiplicity, the variation of the graph measure is its length measure. -/
 theorem variation_vectorMeasure_eq_hausdorff (p : LatticeGraphPatch basis)

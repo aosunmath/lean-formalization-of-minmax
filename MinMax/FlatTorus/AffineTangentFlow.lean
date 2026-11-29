@@ -126,6 +126,16 @@ noncomputable def affineTangentField (f : P.continuousRealFourierSpace)
   (Real.sqrt (affineTangentDenominatorSq f ℓ hℓ s q))⁻¹ •
     clockwiseQuarterTurn (affineFourierGradient f ℓ q)
 
+/-- On the phase level, the tangent field is the normalized rotation of
+the affine gradient. -/
+theorem affineTangentField_eq_normalized_rotation_of_level (f : P.continuousRealFourierSpace)
+    (ℓ : Plane →L[ℝ] ℝ) (hℓ : IsLatticeIntegral basis ℓ) {s : ℝ} {q : Torus basis}
+    (hq : q ∈ affineFourierLevel f ℓ hℓ s) :
+    affineTangentField f ℓ hℓ s q = (‖affineFourierGradient f ℓ q‖)⁻¹ •
+      clockwiseQuarterTurn (affineFourierGradient f ℓ q) := by
+  rw [affineTangentField, affineTangentDenominatorSq, (affinePhaseDiscrepancySq_eq_zero_iff f ℓ hℓ s q).mpr hq,
+    add_zero, Real.sqrt_sq (norm_nonneg _)]
+
 theorem fderiv_affineFourierHeight_affineTangentField
     (f : P.continuousRealFourierSpace) (ℓ : Plane →L[ℝ] ℝ)
     (hℓ : IsLatticeIntegral basis ℓ) (s : ℝ) (p : Plane) :

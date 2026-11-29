@@ -78,33 +78,26 @@ private theorem clockwiseQuarterTurn_eq_det_ratio_smul {g w V : Plane} {d : ℝ}
 
 variable {basis : LatticeBasis} {P : LatticePolygon basis}
 
-/-- On the interior of a regular zero graph, the signed graph velocity
-is the counterclockwise unit tangent times the graph speed. -/
-theorem LatticeGraphPatch.smul_velocity_eq_speed_smul_boundaryTangent
-    (p : LatticeGraphPatch basis) (f : P.continuousRealFourierSpace)
-    (hReg : IsRegularFourierLevel f 0) {above below : Bool}
+/-- The signed sublevel graph orientation is the negative clockwise unit
+rotation of the plane gradient, independently of how the plane function is
+defined away from the chart. -/
+theorem LatticeGraphPatch.smul_velocity_eq_speed_smul_negativeNormalizedRotation
+    (p : LatticeGraphPatch basis) {F : Plane → ℝ} {g : Plane} {a : ℝ}
+    (ha : a ∈ Ioo p.left p.right) (hDer : HasFDerivAt F (innerSL ℝ g) (p.lift a)) (hg : g ≠ 0)
+    (hZero : ∀ t ∈ Icc p.left p.right, F (p.lift t) = 0) {above below : Bool}
     (hm : p.multiplicity = latticeGraphBoundaryMultiplicity basis p.swapAxes above below)
-    (hSides : ∀ z ∈ Icc (p.left, -p.radius) (p.right, p.radius),
-      let Q := latticeGraphChart basis p.swapAxes p.graph
-      (f.val (Q z) = 0 ↔ z.2 = 0) ∧
-      (f.val (Q z) < 0 ↔ (0 < z.2 ∧ above = true) ∨ (z.2 < 0 ∧ below = true)))
-    {a : ℝ} (ha : a ∈ Ioo p.left p.right) :
+    (hSides : ∀ t ∈ Icc (-p.radius) p.radius,
+      F (p.lift a + t • latticePlaneLift basis p.swapAxes (0, 1)) < 0 ↔
+        (0 < t ∧ above = true) ∨ (t < 0 ∧ below = true)) :
     let w := latticeGraphVelocity basis p.swapAxes p.graph a
     (p.multiplicity = 1 ∨ p.multiplicity = -1) ∧
-      (p.multiplicity : ℝ) • w = ‖w‖ • (-fourierTangentField f 0 (p.curve a)) := by
+      (p.multiplicity : ℝ) • w = ‖w‖ • (-((‖g‖)⁻¹ • clockwiseQuarterTurn g)) := by
   let L := latticePlaneLift basis p.swapAxes
   let U : Plane := L (1, 0)
   let V : Plane := L (0, 1)
   let w := latticeGraphVelocity basis p.swapAxes p.graph a
   let d := orientedLatticeArea basis p.swapAxes
-  let g := fourierGradient f (p.curve a)
   let b := ⟪g, V⟫_ℝ
-  have hBox (u : ℝ) (hu : u ∈ Icc (-p.radius) p.radius) :
-      (a, u) ∈ Icc (p.left, -p.radius) (p.right, p.radius) := ⟨⟨ha.1.le, hu.1⟩, ⟨ha.2.le, hu.2⟩⟩
-  have hZero (t : ℝ) (ht : t ∈ Icc p.left p.right) : f.val (p.curve t) = 0 :=
-    ((hSides (t, 0) ⟨⟨ht.1, neg_nonpos.mpr p.radius_pos.le⟩, ⟨ht.2, p.radius_pos.le⟩⟩).1).mpr rfl
-  have hDer := hasFDerivAt_testDerivative (P.contDiff_continuousRealFourierSpace f) (p.lift a)
-  rw [p.coe_lift] at hDer
   have hVel : w = U + deriv p.graph a • V := by
     change L (1, deriv p.graph a) = L (1, 0) + deriv p.graph a • L (0, 1)
     rw [← map_smul, ← map_add]
@@ -119,21 +112,12 @@ theorem LatticeGraphPatch.smul_velocity_eq_speed_smul_boundaryTangent
     cases hsw : p.swapAxes <;> simp [d, hsw, orientedLatticeArea, signedLatticeArea_ne_zero]
   have hTan : ⟪g, w⟫_ℝ = 0 := by
     have h := hDer.comp_hasDerivAt a (p.hasDerivAt_lift (Ioo_subset_Icc_self ha))
-    have hEq : (fun t : ℝ => f.val (p.lift t : Torus basis)) =ᶠ[𝓝 a] fun _ => (0 : ℝ) := by
+    have hEq : (fun t : ℝ => F (p.lift t)) =ᶠ[𝓝 a] fun _ => (0 : ℝ) := by
       filter_upwards [isOpen_Ioo.mem_nhds ha] with t ht
-      rw [p.coe_lift]
       exact hZero t (Ioo_subset_Icc_self ht)
     have hc := (hasDerivAt_const a (0 : ℝ)).congr_of_eventuallyEq hEq
-    have he := h.deriv.symm.trans hc.deriv
-    rwa [testDerivative_eq_inner_fourierGradient] at he
+    exact h.deriv.symm.trans hc.deriv
   have hJ := clockwiseQuarterTurn_eq_det_ratio_smul hd hDet hTan
-  have hg : g ≠ 0 := by
-    intro h
-    apply hReg (p.curve a) (hZero a (Ioo_subset_Icc_self ha))
-    ext v
-    rw [testDerivative_eq_inner_fourierGradient]
-    change ⟪g, v⟫_ℝ = 0
-    rw [h, inner_zero_left]
   have hb : b ≠ 0 := by
     intro h
     change clockwiseQuarterTurn g = (b / d) • w at hJ
@@ -142,31 +126,17 @@ theorem LatticeGraphPatch.smul_velocity_eq_speed_smul_boundaryTangent
     have hn := congrArg norm hJ
     rw [LatticePolygon.norm_clockwiseQuarterTurn, norm_zero, norm_eq_zero] at hn
     exact hn
-  let A (t : ℝ) := f.val (latticeGraphChart basis p.swapAxes p.graph (a, t))
-  have hA (t : ℝ) : A t = f.val ((p.lift a + t • V : Plane) : Torus basis) := by
-    change f.val ((L (a, t + p.graph a) : Plane) : Torus basis) = _
-    congr 2
-    change L (a, t + p.graph a) = L (a, p.graph a) + t • L (0, 1)
-    rw [← map_smul, ← map_add]
-    congr 1
-    simp [add_comm]
-  have hAd : HasDerivAt A b 0 := by
+  have hAd : HasDerivAt (fun t : ℝ => F (p.lift a + t • V)) b 0 := by
     have hLine : HasDerivAt (fun t : ℝ => p.lift a + t • V) V 0 := by
       simpa only [one_smul] using (hasDerivAt_id' (0 : ℝ)).smul_const V |>.const_add (p.lift a)
-    have hDer' : HasFDerivAt (fun x : Plane => f.val (x : Torus basis))
-        (testDerivative f.val (p.curve a)) (p.lift a + (0 : ℝ) • V) := by
+    have hDer' : HasFDerivAt F (innerSL ℝ g) (p.lift a + (0 : ℝ) • V) := by
       simpa only [zero_smul, add_zero] using hDer
-    have h := hDer'.comp_hasDerivAt (0 : ℝ) hLine
-    change HasDerivAt (fun t : ℝ => f.val ((p.lift a + t • V : Plane) : Torus basis))
-      (testDerivative f.val (p.curve a) V) 0 at h
-    rw [← funext hA, testDerivative_eq_inner_fourierGradient] at h
-    exact h
-  have hSide := sides_eq_transverse_sign hAd hb (hZero a (Ioo_subset_Icc_self ha)) p.radius_pos
-    (fun t ht => (hSides (a, t) (hBox t ht)).2)
+    exact hDer'.comp_hasDerivAt (0 : ℝ) hLine
+  have hAt : F (p.lift a + (0 : ℝ) • V) = 0 := by
+    simpa only [zero_smul, add_zero] using hZero a (Ioo_subset_Icc_self ha)
+  have hSide := sides_eq_transverse_sign hAd hb hAt p.radius_pos hSides
   let k := -(‖g‖)⁻¹ * (b / d)
-  have hk : -fourierTangentField f 0 (p.curve a) = k • w := by
-    rw [fourierTangentField_eq_normalized_rotation_of_level f (hZero a (Ioo_subset_Icc_self ha))]
-    change -((‖g‖)⁻¹ • clockwiseQuarterTurn g) = k • w
+  have hk : -((‖g‖)⁻¹ • clockwiseQuarterTurn g) = k • w := by
     rw [hJ, ← neg_smul, smul_smul]
   have hgPos : 0 < ‖g‖ := norm_pos_iff.mpr hg
   have hMult : p.multiplicity = (if 0 < d then 1 else -1) * ((above.toNat : ℤ) - below.toNat) := hm
@@ -190,8 +160,8 @@ theorem LatticeGraphPatch.smul_velocity_eq_speed_smul_boundaryTangent
       simp [hd', hSide.2.mpr h,
         show above = false from Bool.eq_false_iff.mpr (fun ha => h.not_gt (hSide.1.mp ha))]
   have hNorm : |k| * ‖w‖ = 1 := by
-    rw [← Real.norm_eq_abs, ← norm_smul, ← hk, norm_neg]
-    exact norm_fourierTangentField_of_level f hReg (hZero a (Ioo_subset_Icc_self ha))
+    rw [← Real.norm_eq_abs, ← norm_smul, ← hk, norm_neg, norm_smul, Real.norm_eq_abs,
+      abs_of_pos (inv_pos.mpr hgPos), LatticePolygon.norm_clockwiseQuarterTurn, inv_mul_cancel₀ hgPos.ne']
   have hCoeff : ‖w‖ * k = (p.multiplicity : ℝ) := by
     rcases hkCases with ⟨h, hm'⟩ | ⟨h, hm'⟩
     · simpa [hm', abs_of_pos h, mul_comm] using hNorm
@@ -199,5 +169,54 @@ theorem LatticeGraphPatch.smul_velocity_eq_speed_smul_boundaryTangent
       rw [hm', Int.cast_neg, Int.cast_one]
       linarith only [hNorm, mul_comm ‖w‖ k]
   exact ⟨hkCases.imp And.right And.right, by rw [hk, smul_smul, hCoeff]⟩
+
+/-- On the interior of a regular zero graph, the signed graph velocity
+is the counterclockwise unit tangent times the graph speed. -/
+theorem LatticeGraphPatch.smul_velocity_eq_speed_smul_boundaryTangent
+    (p : LatticeGraphPatch basis) (f : P.continuousRealFourierSpace)
+    (hReg : IsRegularFourierLevel f 0) {above below : Bool}
+    (hm : p.multiplicity = latticeGraphBoundaryMultiplicity basis p.swapAxes above below)
+    (hSides : ∀ z ∈ Icc (p.left, -p.radius) (p.right, p.radius),
+      let Q := latticeGraphChart basis p.swapAxes p.graph
+      (f.val (Q z) = 0 ↔ z.2 = 0) ∧
+      (f.val (Q z) < 0 ↔ (0 < z.2 ∧ above = true) ∨ (z.2 < 0 ∧ below = true)))
+    {a : ℝ} (ha : a ∈ Ioo p.left p.right) :
+    let w := latticeGraphVelocity basis p.swapAxes p.graph a
+    (p.multiplicity = 1 ∨ p.multiplicity = -1) ∧
+      (p.multiplicity : ℝ) • w = ‖w‖ • (-fourierTangentField f 0 (p.curve a)) := by
+  let L := latticePlaneLift basis p.swapAxes
+  let V : Plane := L (0, 1)
+  let F : Plane → ℝ := fun x => f.val (x : Torus basis)
+  let g := fourierGradient f (p.curve a)
+  have hZero (t : ℝ) (ht : t ∈ Icc p.left p.right) : f.val (p.curve t) = 0 :=
+    ((hSides (t, 0) ⟨⟨ht.1, neg_nonpos.mpr p.radius_pos.le⟩, ⟨ht.2, p.radius_pos.le⟩⟩).1).mpr rfl
+  have hDer : HasFDerivAt F (innerSL ℝ g) (p.lift a) := by
+    have h := hasFDerivAt_testDerivative (P.contDiff_continuousRealFourierSpace f) (p.lift a)
+    rw [p.coe_lift] at h
+    have he : testDerivative f.val (p.curve a) = innerSL ℝ g := by
+      ext v
+      exact testDerivative_eq_inner_fourierGradient f (p.curve a) v
+    rw [he] at h
+    exact h
+  have hg : g ≠ 0 := by
+    intro h
+    apply hReg (p.curve a) (hZero a (Ioo_subset_Icc_self ha))
+    ext v
+    rw [testDerivative_eq_inner_fourierGradient]
+    change ⟪g, v⟫_ℝ = 0
+    rw [h, inner_zero_left]
+  have hSides' (t : ℝ) (ht : t ∈ Icc (-p.radius) p.radius) :
+      F (p.lift a + t • V) < 0 ↔ (0 < t ∧ above = true) ∨ (t < 0 ∧ below = true) := by
+    have hCoord : p.lift a + t • V = L (a, t + p.graph a) := by
+      change L (a, p.graph a) + t • L (0, 1) = L (a, t + p.graph a)
+      rw [← map_smul, ← map_add]
+      congr 1
+      simp [add_comm]
+    rw [hCoord]
+    exact (hSides (a, t) ⟨⟨ha.1.le, ht.1⟩, ⟨ha.2.le, ht.2⟩⟩).2
+  have h := p.smul_velocity_eq_speed_smul_negativeNormalizedRotation ha hDer hg
+    (fun t ht => by change f.val (p.lift t : Torus basis) = 0; rw [p.coe_lift]; exact hZero t ht) hm hSides'
+  rw [fourierTangentField_eq_normalized_rotation_of_level f (hZero a (Ioo_subset_Icc_self ha))]
+  exact h
 
 end MinMax.FlatTorus
