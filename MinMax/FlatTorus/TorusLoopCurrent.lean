@@ -249,6 +249,135 @@ private theorem injOn_clampedExtension {X : Type*} {p : I → X}
     (show projIcc 0 1 zero_le_one t ∈ _ from ht' ▸ ht) hst
   rwa [hs', ht', Subtype.mk.injEq] at he
 
+/-- The variation of a simple path current is the pushforward of its speed measure. -/
+theorem variation_torusPathVectorMeasure_eq_map_speed (x : Plane) {a b : Torus basis}
+    (γ : Path a b) (hx : (x : Torus basis) = a) {K : ℝ≥0} (hγ : LipschitzWith K γ)
+    (hinj : InjOn γ {t : I | 0 < t.val ∧ t.val < 1}) :
+    (torusPathVectorMeasure x γ hx).variation =
+      (((volume : Measure ℝ).restrict (Ioo 0 1)).withDensity
+        (fun t => ‖planePathVelocity (liftTorusPath basis x γ hx) t‖ₑ)).map γ.extend := by
+  rw [restrict_Ioo_eq_restrict_Ioc]
+  exact variation_map_velocity_eq_map_withDensity_of_injOn
+    (lipschitzWith_liftTorusPath basis x γ hx hγ) γ.extend.continuous.measurable
+    (injOn_clampedExtension hinj)
+
+/-- A density of a simple torus path with respect to its variation pulls back to
+its covering-plane velocity divided by speed wherever that speed is nonzero. -/
+theorem ae_planePathVelocity_eq_smul_of_torusPath_polar (x : Plane) {a b : Torus basis}
+    (γ : Path a b) (hx : (x : Torus basis) = a) {K : ℝ≥0} (hγ : LipschitzWith K γ)
+    (hinj : InjOn γ {t : I | 0 < t.val ∧ t.val < 1})
+    {g : Torus basis → Plane} (hg : Integrable g (torusPathVectorMeasure x γ hx).variation)
+    (hU : (torusPathVectorMeasure x γ hx).variation.withDensityᵥ g =
+      torusPathVectorMeasure x γ hx) :
+    ∀ᵐ t ∂(volume : Measure ℝ).restrict (Ioo 0 1),
+      planePathVelocity (liftTorusPath basis x γ hx) t =
+        ‖planePathVelocity (liftTorusPath basis x γ hx) t‖ • g (γ.extend t) := by
+  let D := Ioo (0 : ℝ) 1
+  let μ := (volume : Measure ℝ).restrict D
+  let p := γ.extend
+  let v := planePathVelocity (liftTorusPath basis x γ hx)
+  let ρ (t : ℝ) := ‖v t‖₊
+  let ν := μ.withDensity (fun t => ρ t)
+  let w (t : ℝ) := (ρ t : ℝ) • g (p t)
+  have hD : MeasurableSet D := measurableSet_Ioo
+  have hp : Measurable p := γ.extend.continuous.measurable
+  have hμ : μ = loopParameterMeasure := restrict_Ioo_eq_restrict_Ioc
+  have hv : Integrable v μ := by
+    rw [hμ]
+    exact integrable_planePathVelocity (lipschitzWith_liftTorusPath basis x γ hx hγ)
+  have hρ : AEMeasurable ρ μ := hv.aemeasurable.nnnorm
+  have hvar : (torusPathVectorMeasure x γ hx).variation = ν.map p :=
+    variation_torusPathVectorMeasure_eq_map_speed x γ hx hγ hinj
+  rw [hvar] at hg hU
+  have hg' : Integrable (g ∘ p) ν :=
+    (integrable_map_measure hg.aestronglyMeasurable hp.aemeasurable).mp hg
+  have hw : Integrable w μ := (integrable_withDensity_iff_integrable_smul₀ hρ).mp hg'
+  have hmap : (μ.withDensityᵥ v).map p = (ν.map p).withDensityᵥ g := by
+    rw [hU, hμ]
+    rfl
+  let : StandardBorelSpace D := hD.standardBorel
+  let c : D → ℝ := Subtype.val
+  let e : D → Torus basis := p ∘ c
+  have hc : Measurable c := (MeasurableEmbedding.subtype_coe hD).measurable
+  have he : MeasurableEmbedding e := (hp.comp hc).measurableEmbedding
+    (fun s t hst => Subtype.ext (injOn_clampedExtension hinj s.property t.property hst))
+  apply hv.ae_eq_of_withDensityᵥ_eq hw
+  apply VectorMeasure.ext
+  intro B hB
+  let A := e '' (c ⁻¹' B)
+  have hA : MeasurableSet A := he.measurableSet_image.mpr (hc hB)
+  have hPre : p ⁻¹' A ∩ D = B ∩ D := by
+    ext t
+    constructor
+    · rintro ⟨⟨s, hs, hst⟩, ht⟩
+      have heq : s = (⟨t, ht⟩ : D) := he.injective hst
+      rw [heq] at hs
+      exact ⟨hs, ht⟩
+    · rintro ⟨htB, htD⟩
+      exact ⟨⟨⟨t, htD⟩, htB, rfl⟩, htD⟩
+  have hSet := congrArg (fun M : VectorMeasure (Torus basis) Plane => M A) hmap
+  rw [VectorMeasure.map_apply _ hp hA, withDensityᵥ_apply hv (hp hA), withDensityᵥ_apply hg hA,
+    setIntegral_map hA hg.aestronglyMeasurable hp.aemeasurable] at hSet
+  change (∫ t in p ⁻¹' A, v t ∂μ) = ∫ t in p ⁻¹' A, g (p t) ∂ν at hSet
+  rw [show ν = μ.withDensity (fun t => ρ t) from rfl,
+    setIntegral_withDensity_eq_setIntegral_smul₀ hρ.restrict _ (hp hA)] at hSet
+  change (∫ t in p ⁻¹' A, v t ∂μ) = ∫ t in p ⁻¹' A, w t ∂μ at hSet
+  rw [withDensityᵥ_apply hv hB, withDensityᵥ_apply hw hB]
+  unfold μ at hSet ⊢
+  simpa only [Measure.restrict_restrict (hp hA), Measure.restrict_restrict hB, hPre] using hSet
+
+/-- At almost every point for the variation of a simple torus path, a lifted
+interior parameter has nonzero speed and tangent in the given polar direction. -/
+theorem ae_exists_torusPath_derivative_of_polar (x : Plane) {a b : Torus basis}
+    (γ : Path a b) (hx : (x : Torus basis) = a) {K : ℝ≥0} (hγ : LipschitzWith K γ)
+    (hinj : InjOn γ {t : I | 0 < t.val ∧ t.val < 1})
+    {g : Torus basis → Plane} (hg : Integrable g (torusPathVectorMeasure x γ hx).variation)
+    (hU : (torusPathVectorMeasure x γ hx).variation.withDensityᵥ g =
+      torusPathVectorMeasure x γ hx) :
+    ∀ᵐ y ∂(torusPathVectorMeasure x γ hx).variation,
+      ∃ t ∈ Ioo (0 : ℝ) 1, γ.extend t = y ∧ ∃ r : ℝ, 0 < r ∧
+        HasDerivAt (pathExtension (liftTorusPath basis x γ hx)) (r • g y) t := by
+  let F := liftTorusPath basis x γ hx
+  let v := planePathVelocity F
+  let D := Ioo (0 : ℝ) 1
+  let μ := (volume : Measure ℝ).restrict D
+  let ν := μ.withDensity (fun t => ‖v t‖ₑ)
+  let p := γ.extend
+  have hp : Measurable p := p.continuous.measurable
+  have hD : MeasurableSet D := measurableSet_Ioo
+  have hF := lipschitzWith_liftTorusPath basis x γ hx hγ
+  have hv : Integrable v μ := by
+    rw [show μ = loopParameterMeasure from restrict_Ioo_eq_restrict_Ioc]
+    exact integrable_planePathVelocity hF
+  have hGood : ∀ᵐ t ∂ν,
+      t ∈ D ∧ 0 < ‖v t‖ ∧ HasDerivAt (pathExtension F) (‖v t‖ • g (p t)) t := by
+    apply (ae_withDensity_iff' hv.aemeasurable.enorm).mpr
+    filter_upwards [ae_restrict_mem hD,
+      ae_mono Measure.restrict_le_self (ae_hasDerivAt_planePathVelocity hF),
+      ae_planePathVelocity_eq_smul_of_torusPath_polar x γ hx hγ hinj hg hU] with t ht hd he hspeed
+    exact ⟨ht, norm_pos_iff.mpr (fun hz => hspeed (by simp [hz])), he ▸ hd⟩
+  let B := {t | ¬ (t ∈ D ∧ 0 < ‖v t‖ ∧
+    HasDerivAt (pathExtension F) (‖v t‖ • g (p t)) t)}
+  obtain ⟨N, hBN, hN, hνN⟩ := exists_measurable_superset_of_null (s := B) (ae_iff.mp hGood)
+  let : StandardBorelSpace D := hD.standardBorel
+  let c : D → ℝ := Subtype.val
+  have hc : Measurable c := (MeasurableEmbedding.subtype_coe hD).measurable
+  have he : MeasurableEmbedding (p ∘ c) := (hp.comp hc).measurableEmbedding
+    (fun s t hst => Subtype.ext (injOn_clampedExtension hinj s.property t.property hst))
+  let A := (p ∘ c) '' (c ⁻¹' Nᶜ)
+  have hA : MeasurableSet A := he.measurableSet_image.mpr (hc hN.compl)
+  rw [variation_torusPathVectorMeasure_eq_map_speed x γ hx hγ hinj]
+  change ∀ᵐ y ∂ν.map p, _
+  have hIn : ∀ᵐ t ∂ν, p t ∈ A := by
+    filter_upwards [hGood, show ∀ᵐ t ∂ν, t ∉ N from ae_iff.mpr (by simpa using hνN)]
+      with t ht htN
+    exact ⟨⟨t, ht.1⟩, htN, rfl⟩
+  filter_upwards [(ae_map_iff hp.aemeasurable hA).mpr hIn] with y hy
+  obtain ⟨t, ht, rfl⟩ := hy
+  have hNot : c t ∉ B := fun h => ht (hBN h)
+  have h := not_not.mp hNot
+  exact ⟨c t, h.1, rfl, ‖v (c t)‖, h.2.1, h.2.2⟩
+
 /-- The plane path current has mass at most the path's arc length. -/
 theorem variation_planePathVectorMeasure_univ_le_length {F : C(I, Plane)}
     {K : ℝ≥0} (hF : LipschitzWith K F) :
