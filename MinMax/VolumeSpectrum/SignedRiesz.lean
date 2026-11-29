@@ -1,4 +1,5 @@
 import Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.NNReal
+import Mathlib.MeasureTheory.Function.LpSpace.ContinuousFunctions
 import Mathlib.MeasureTheory.VectorMeasure.Integral
 import Mathlib.MeasureTheory.VectorMeasure.Variation.SignedMeasure
 import Mathlib.Algebra.Order.Group.Pointwise.CompleteLattice
@@ -310,6 +311,20 @@ private theorem integrable_continuous_signedMeasure (μ : SignedMeasure X) (f : 
   change Integrable f μ.variation
   rw [← μ.totalVariation_eq_variation]
   exact f.continuous.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+
+omit [T2Space X] in
+/-- Integration against a signed measure is continuous in the uniform norm. -/
+theorem continuous_integral_signedMeasure (μ : SignedMeasure X) :
+    Continuous fun f : C(X, ℝ) => ∫ᵛ x, f x ∂<•μ := by
+  let : IsFiniteMeasure μ.variation := by
+    rw [← μ.totalVariation_eq_variation]
+    infer_instance
+  let L := ContinuousMap.toLp (E := ℝ) 1 μ.variation ℝ
+  have h : Continuous fun f : C(X, ℝ) => ∫ᵛ x, L f x ∂<•μ :=
+    VectorMeasure.continuous_integral.comp L.continuous
+  convert h using 1
+  funext f
+  exact VectorMeasure.integral_congr_ae (ContinuousMap.coeFn_toLp μ.variation f).symm
 
 omit [T2Space X] in
 private theorem integral_signedMeasure_jordan (μ : SignedMeasure X) (f : C(X, ℝ)) :

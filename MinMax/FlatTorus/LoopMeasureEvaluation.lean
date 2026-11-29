@@ -212,6 +212,26 @@ theorem vectorMeasureOneFormEval_add {X : Type*} [MeasurableSpace X]
   simp only [vectorMeasureOneFormEval, h, VectorMeasure.integral_add_vectorMeasure (hInt U _) (hInt V _)]
   abel
 
+/-- Evaluating the pushforward vector measure pulls the test form back. -/
+theorem vectorMeasureOneFormEval_map {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
+    (U : VectorMeasure X Plane) [IsFiniteMeasure U.variation] {q : X → Y} (hq : Measurable q)
+    {ω : Y → Plane →L[ℝ] ℝ} (hω : Measurable ω) {A : ℝ} (hA : ∀ x, ‖ω x‖ ≤ A) :
+    vectorMeasureOneFormEval (U.map q) ω = vectorMeasureOneFormEval U (ω ∘ q) := by
+  have he (i : Fin 2) : vectorMeasureCoordinate (U.map q) i = (vectorMeasureCoordinate U i).map q := by
+    ext s hs
+    rw [vectorMeasureCoordinate_apply, VectorMeasure.map_apply _ hq hs, VectorMeasure.map_apply _ hq hs,
+      vectorMeasureCoordinate_apply]
+  have hI (i : Fin 2) : (vectorMeasureCoordinate U i).Integrable (fun y => ω (q y) (coordinateVector i)) := by
+    let : IsFiniteMeasure (vectorMeasureCoordinate U i).variation :=
+      isFiniteMeasure_of_le _ (variation_vectorMeasureCoordinate_le U i)
+    exact Integrable.of_bound ((measurable_oneFormCoordinate hω i).comp hq).aestronglyMeasurable A
+      (Eventually.of_forall fun y => norm_oneFormCoordinate_le hA i (q y))
+  have hMap (i : Fin 2) :
+      (∫ᵛ y, ω y (coordinateVector i) ∂<•(vectorMeasureCoordinate U i).map q) =
+        ∫ᵛ x, ω (q x) (coordinateVector i) ∂<•vectorMeasureCoordinate U i :=
+    VectorMeasure.integral_map hq (measurable_oneFormCoordinate hω i).aestronglyMeasurable (hI i)
+  simp only [vectorMeasureOneFormEval, he, hMap, Function.comp_apply]
+
 /-- A vector measure series with summable variation commutes with evaluation
 on bounded measurable one-forms when it converges on each measurable set. -/
 theorem hasSum_vectorMeasureOneFormEval {J X : Type*} [Countable J] [MeasurableSpace X]

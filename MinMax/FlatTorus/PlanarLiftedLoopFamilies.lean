@@ -32,10 +32,11 @@ private theorem bound_planePathOneFormEval {F : C(I, Plane)} {K : ℝ≥0} (hF :
   filter_upwards with t
   exact ((ω _).le_opNorm _).trans (mul_le_mul_of_nonneg_right (hA _) (norm_nonneg _))
 
-/-- The variation of the planar filling is bounded by its loop length. -/
-theorem planarVariationBound_closedPlanePathFilling {F : C(I, Plane)} {K : ℝ≥0}
-    (hF : LipschitzWith K F) (hc : F 0 = F 1) :
-    PlanarVariationBound (closedPlanePathFilling hF hc) (eVariationOn F univ).toReal := by
+/-- Testing the boundary action bounds the directional variation of its density. -/
+theorem planarVariationBound_of_planarCurl_bound (u : Lp ℝ 1 (volume : Measure Plane)) {B : ℝ}
+    (hB : ∀ (ω : Plane → Plane →L[ℝ] ℝ), ContDiff ℝ 1 ω → HasCompactSupport ω →
+      ∀ A : ℝ, (∀ p, ‖ω p‖ ≤ A) → |∫ p, u p * planarExteriorDerivativeCoefficient ω p| ≤ A * B) :
+    PlanarVariationBound u B := by
   intro ψ hψ hψS hψ₁ v
   obtain ⟨ℓ, hℓNorm, hℓ⟩ := exists_exterior_contraction_with_norm v
   let ω (x : Plane) := ψ x • ℓ
@@ -49,9 +50,16 @@ theorem planarVariationBound_closedPlanePathFilling {F : C(I, Plane)} {K : ℝ�
     change ‖ψ x • ℓ‖ ≤ ‖v‖
     rw [norm_smul, hℓNorm, Real.norm_eq_abs]
     exact mul_le_of_le_one_left (norm_nonneg _) (hψ₁ x)
-  simp_rw [← he]
-  rw [(closedPlanePathFilling_spec hF hc).2.2 ω hω, mul_comm]
-  exact bound_planePathOneFormEval hF hωNorm
+  simpa only [he, mul_comm ‖v‖ B] using hB ω hω hψS.smul_right ‖v‖ hωNorm
+
+/-- The variation of the planar filling is bounded by its loop length. -/
+theorem planarVariationBound_closedPlanePathFilling {F : C(I, Plane)} {K : ℝ≥0}
+    (hF : LipschitzWith K F) (hc : F 0 = F 1) :
+    PlanarVariationBound (closedPlanePathFilling hF hc) (eVariationOn F univ).toReal := by
+  apply planarVariationBound_of_planarCurl_bound
+  intro ω hω _ A hA
+  rw [(closedPlanePathFilling_spec hF hc).2.2 ω hω]
+  exact bound_planePathOneFormEval hF hA
 
 private theorem planarVariationBound_of_hasSum {J : Type*} {u : J → Lp ℝ 1 (volume : Measure Plane)}
     {S : Lp ℝ 1 (volume : Measure Plane)} (hSum : HasSum u S) {L : J → ℝ} {T : ℝ} (hL : HasSum L T)

@@ -153,6 +153,25 @@ theorem planeVectorMeasure_variation_le_of_smooth_tests (U : VectorMeasure Plane
   exact le_of_tendsto hlim' (Eventually.of_forall fun n =>
     (le_abs_self _).trans (hB (ω n) (hω n) (hωS n) (hω₁ n)))
 
+/-- Compactly supported smooth one-forms separate finite vector measures on the plane. -/
+theorem planeVectorMeasure_ext_of_smooth_tests {U V : VectorMeasure Plane Plane}
+    [IsFiniteMeasure U.variation] [IsFiniteMeasure V.variation]
+    (h : ∀ ω : Plane → Plane →L[ℝ] ℝ, ContDiff ℝ 1 ω → HasCompactSupport ω →
+      vectorMeasureOneFormEval U ω = vectorMeasureOneFormEval V ω) : U = V := by
+  have : IsFiniteMeasure (-V).variation := by
+    rw [VectorMeasure.variation_neg]
+    infer_instance
+  let : IsFiniteMeasure (U - V).variation := isFiniteMeasure_of_le _ VectorMeasure.variation_sub_le
+  have hMass : (U - V).variation.real univ ≤ 0 := by
+    apply planeVectorMeasure_variation_le_of_smooth_tests
+    intro ω hω hωS hω₁
+    rw [sub_eq_add_neg, vectorMeasureOneFormEval_add U (-V) hω.continuous.measurable hω₁,
+      vectorMeasureOneFormEval_neg, h ω hω hωS, add_neg_cancel, abs_zero]
+  have hz : (U - V).variation univ = 0 := by
+    rw [← ENNReal.ofReal_toReal (measure_ne_top _ _), ← measureReal_def, ENNReal.ofReal_eq_zero]
+    exact hMass
+  exact sub_eq_zero.mp (VectorMeasure.variation_eq_zero.mp (Measure.measure_univ_eq_zero.mp hz))
+
 /-- Variation is lower semicontinuous along weak convergence on smooth
 compactly supported one-forms with convergent upper mass bounds. -/
 theorem planeVectorMeasure_variation_le_of_weak_convergence
