@@ -82,7 +82,8 @@ private theorem alternating_eval_eq_euclideanDet (D : Plane →L[ℝ] Plane →L
   simp only [map_add, map_smul, add_apply, smul_apply, smul_eq_mul]
   ring
 
-private theorem exteriorDerivativeCoefficient_eq_zero_off_tsupport {basis : LatticeBasis}
+/-- Outside the topological support of a one-form its exterior derivative vanishes. -/
+theorem exteriorDerivativeCoefficient_eq_zero_off_tsupport {basis : LatticeBasis}
     (ω : ContinuousOneForm basis) {x : Torus basis} (hx : x ∉ tsupport (fun y => ω y)) :
     exteriorDerivativeCoefficient ω x = 0 := by
   obtain ⟨y, rfl⟩ : ∃ y : Plane, (y : Torus basis) = x := QuotientAddGroup.mk_surjective x
