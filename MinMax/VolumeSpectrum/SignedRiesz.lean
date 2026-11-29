@@ -208,58 +208,101 @@ private theorem integral_positiveRiesz_of_nonneg (L : C(X, ℝ) →L[ℝ] ℝ)
       change positivePartValue L g.nnrealPart.toReal.toContinuousMap = _
       rw [hg]
 
-/-- Represent a bounded functional by a finite signed measure on a compact
-Hausdorff space, with total variation bounded by the functional norm. -/
-theorem exists_signedMeasure_of_continuousLinearMap (L : C(X, ℝ) →L[ℝ] ℝ) :
-    ∃ μ : SignedMeasure X, (∀ f : C(X, ℝ), ∫ᵛ x, f x ∂<•μ = L f) ∧
-      μ.variation univ ≤ ENNReal.ofReal ‖L‖ := by
+/-- A signed measure representing a bounded linear functional on continuous tests. -/
+noncomputable def signedRiesz (L : C(X, ℝ) →L[ℝ] ℝ) : SignedMeasure X :=
+  (positiveRiesz L).toSignedMeasure - (positiveRiesz (-L)).toSignedMeasure
+
+private theorem variation_signedRiesz_le_add (L : C(X, ℝ) →L[ℝ] ℝ) :
+    (signedRiesz L).variation ≤ positiveRiesz L + positiveRiesz (-L) := by
+  simpa only [signedRiesz, Measure.variation_toSignedMeasure] using
+    (VectorMeasure.variation_sub_le (μ := (positiveRiesz L).toSignedMeasure)
+      (ν := (positiveRiesz (-L)).toSignedMeasure))
+
+@[simp] theorem integral_signedRiesz (L : C(X, ℝ) →L[ℝ] ℝ) (f : C(X, ℝ)) :
+    ∫ᵛ x, f x ∂<•signedRiesz L = L f := by
   let μ := positiveRiesz L
   let ν := positiveRiesz (-L)
-  let σ := μ.toSignedMeasure - ν.toSignedMeasure
   have hint (f : C(X, ℝ)) (m : Measure X) [IsFiniteMeasure m] :
       Integrable f m :=
     f.continuous.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
-  have hvar : σ.variation ≤ μ + ν := by
-    simpa only [Measure.variation_toSignedMeasure] using
-      (VectorMeasure.variation_sub_le (μ := μ.toSignedMeasure) (ν := ν.toSignedMeasure))
   have hrep (f : C(X, ℝ)) (hf : 0 ≤ f) : ∫ x, f x ∂μ - ∫ x, f x ∂ν = L f := by
     rw [integral_positiveRiesz_of_nonneg L f hf, integral_positiveRiesz_of_nonneg (-L) f hf,
       positivePartValue_neg L hf]
     ring
-  refine ⟨σ, ?_, ?_⟩
-  · intro f
-    let p := f ⊔ 0
-    let n := -f ⊔ 0
-    have hp : 0 ≤ p := le_sup_right
-    have hn : 0 ≤ n := le_sup_right
-    have hdecomp : p - n = f := by
-      ext x
-      change max (f x) 0 - max (-f x) 0 = f x
-      rcases le_total (f x) 0 with h | h
-      · rw [max_eq_right h, max_eq_left (neg_nonneg.mpr h), zero_sub, neg_neg]
-      · rw [max_eq_left h, max_eq_right (neg_nonpos.mpr h), sub_zero]
-    have hintσ (m : Measure X) [IsFiniteMeasure m] : VectorMeasure.Integrable m.toSignedMeasure f := by
-      change Integrable f m.toSignedMeasure.variation
-      simpa only [Measure.variation_toSignedMeasure] using hint f m
-    change ∫ᵛ x, f x ∂<•(μ.toSignedMeasure - ν.toSignedMeasure) = L f
-    rw [VectorMeasure.integral_sub_vectorMeasure (hintσ μ) (hintσ ν)]
-    simp only [VectorMeasure.integral_toSignedMeasure]
-    rw [← hdecomp]
-    change (∫ x, p x - n x ∂μ) - (∫ x, p x - n x ∂ν) = L (p - n)
-    rw [integral_sub (hint p μ) (hint n μ), integral_sub (hint p ν) (hint n ν), map_sub]
-    linarith [hrep p hp, hrep n hn]
-  · apply (hvar univ).trans
-    have hone : (0 : C(X, ℝ)) ≤ 1 := fun _ => zero_le_one
-    apply (ENNReal.toReal_le_toReal (measure_ne_top (μ + ν) univ) ENNReal.ofReal_ne_top).mp
-    rw [ENNReal.toReal_ofReal (norm_nonneg L)]
-    change (μ + ν).real univ ≤ _
-    rw [measureReal_add_apply]
-    have hμ : μ.real univ = positivePartValue L 1 := by
-      simpa using integral_positiveRiesz_of_nonneg L 1 hone
-    have hν : ν.real univ = positivePartValue (-L) 1 := by
-      simpa using integral_positiveRiesz_of_nonneg (-L) 1 hone
-    rw [hμ, hν]
-    exact positivePartValue_one_add_neg_one_le L
+  let p := f ⊔ 0
+  let n := -f ⊔ 0
+  have hp : 0 ≤ p := le_sup_right
+  have hn : 0 ≤ n := le_sup_right
+  have hdecomp : p - n = f := by
+    ext x
+    change max (f x) 0 - max (-f x) 0 = f x
+    rcases le_total (f x) 0 with h | h
+    · rw [max_eq_right h, max_eq_left (neg_nonneg.mpr h), zero_sub, neg_neg]
+    · rw [max_eq_left h, max_eq_right (neg_nonpos.mpr h), sub_zero]
+  have hintσ (m : Measure X) [IsFiniteMeasure m] : VectorMeasure.Integrable m.toSignedMeasure f := by
+    change Integrable f m.toSignedMeasure.variation
+    simpa only [Measure.variation_toSignedMeasure] using hint f m
+  change ∫ᵛ x, f x ∂<•(μ.toSignedMeasure - ν.toSignedMeasure) = L f
+  rw [VectorMeasure.integral_sub_vectorMeasure (hintσ μ) (hintσ ν)]
+  simp only [VectorMeasure.integral_toSignedMeasure]
+  rw [← hdecomp]
+  change (∫ x, p x - n x ∂μ) - (∫ x, p x - n x ∂ν) = L (p - n)
+  rw [integral_sub (hint p μ) (hint n μ), integral_sub (hint p ν) (hint n ν), map_sub]
+  linarith [hrep p hp, hrep n hn]
+
+theorem variation_signedRiesz_le (L : C(X, ℝ) →L[ℝ] ℝ) :
+    (signedRiesz L).variation univ ≤ ENNReal.ofReal ‖L‖ := by
+  let μ := positiveRiesz L
+  let ν := positiveRiesz (-L)
+  apply (variation_signedRiesz_le_add L univ).trans
+  have hone : (0 : C(X, ℝ)) ≤ 1 := fun _ => zero_le_one
+  apply (ENNReal.toReal_le_toReal (measure_ne_top (μ + ν) univ) ENNReal.ofReal_ne_top).mp
+  rw [ENNReal.toReal_ofReal (norm_nonneg L)]
+  change (μ + ν).real univ ≤ _
+  rw [measureReal_add_apply]
+  have hμ : μ.real univ = positivePartValue L 1 := by
+    simpa using integral_positiveRiesz_of_nonneg L 1 hone
+  have hν : ν.real univ = positivePartValue (-L) 1 := by
+    simpa using integral_positiveRiesz_of_nonneg (-L) 1 hone
+  rw [hμ, hν]
+  exact positivePartValue_one_add_neg_one_le L
+
+
+/-- Represent a bounded functional by a finite signed measure on a compact
+Hausdorff space, with total variation bounded by the functional norm. -/
+theorem exists_signedMeasure_of_continuousLinearMap (L : C(X, ℝ) →L[ℝ] ℝ) :
+    ∃ μ : SignedMeasure X, (∀ f : C(X, ℝ), ∫ᵛ x, f x ∂<•μ = L f) ∧
+      μ.variation univ ≤ ENNReal.ofReal ‖L‖ :=
+  ⟨signedRiesz L, integral_signedRiesz L, variation_signedRiesz_le L⟩
+
+/-- A pointwise bound for admissible tests gives the corresponding weighted
+variation bound for the representing measure. -/
+theorem integral_variation_signedRiesz_le (L : C(X, ℝ) →L[ℝ] ℝ) (B : C(X, ℝ))
+    (hB : 0 ≤ B) {C : ℝ} (hL : ∀ ψ : C(X, ℝ), (∀ x, |ψ x| ≤ B x) → L ψ ≤ C) :
+    ∫ x, B x ∂(signedRiesz L).variation ≤ C := by
+  have hint (m : Measure X) [IsFiniteMeasure m] : Integrable B m :=
+    B.continuous.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+  calc
+    _ ≤ ∫ x, B x ∂(positiveRiesz L + positiveRiesz (-L)) :=
+      integral_mono_measure (variation_signedRiesz_le_add L)
+        (Filter.Eventually.of_forall fun x => hB x) (hint _)
+    _ = positivePartValue L B + positivePartValue (-L) B := by
+      rw [integral_add_measure (hint (positiveRiesz L)) (hint (positiveRiesz (-L))),
+        integral_positiveRiesz_of_nonneg L B hB, integral_positiveRiesz_of_nonneg (-L) B hB]
+    _ ≤ C := by
+      rw [positivePartValue, positivePartValue, ← csSup_add
+        (positiveValues_nonempty L hB) (positiveValues_bddAbove L B)
+        (positiveValues_nonempty (-L) hB) (positiveValues_bddAbove (-L) B)]
+      apply csSup_le ((positiveValues_nonempty L hB).add (positiveValues_nonempty (-L) hB))
+      rintro a ⟨b, ⟨g, hg, rfl⟩, c, ⟨h, hh, rfl⟩, rfl⟩
+      change L g + -L h ≤ C
+      rw [← sub_eq_add_neg, ← map_sub]
+      apply hL
+      intro x
+      change |g x - h x| ≤ B x
+      rw [abs_sub_le_iff]
+      exact ⟨(sub_le_self _ (hh.1 x)).trans (hg.2 x),
+        (sub_le_self _ (hg.1 x)).trans (hh.2 x)⟩
 
 omit [T2Space X] in
 private theorem integrable_continuous_signedMeasure (μ : SignedMeasure X) (f : C(X, ℝ)) :
@@ -303,18 +346,6 @@ theorem signedMeasure_eq_of_integral_eq [PseudoMetrizableSpace X] {μ ν : Signe
   have hsum := congrArg (fun m : Measure X => m.real a) heq
   rw [measureReal_add_apply, measureReal_add_apply] at hsum
   linarith
-
-/-- A signed measure representing a bounded linear functional on continuous tests. -/
-noncomputable def signedRiesz (L : C(X, ℝ) →L[ℝ] ℝ) : SignedMeasure X :=
-  (exists_signedMeasure_of_continuousLinearMap L).choose
-
-@[simp] theorem integral_signedRiesz (L : C(X, ℝ) →L[ℝ] ℝ) (f : C(X, ℝ)) :
-    ∫ᵛ x, f x ∂<•signedRiesz L = L f :=
-  (exists_signedMeasure_of_continuousLinearMap L).choose_spec.1 f
-
-theorem variation_signedRiesz_le (L : C(X, ℝ) →L[ℝ] ℝ) :
-    (signedRiesz L).variation univ ≤ ENNReal.ofReal ‖L‖ :=
-  (exists_signedMeasure_of_continuousLinearMap L).choose_spec.2
 
 /-- Signed Riesz representation is linear in the bounded functional. -/
 noncomputable def signedRieszLinear [PseudoMetrizableSpace X] :

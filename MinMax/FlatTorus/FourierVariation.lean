@@ -89,17 +89,17 @@ theorem fourierLine_shortIntervalIntegral_le (f : P.continuousRealFourierSpace)
     simpa only [negativeIndicator, hnonzero, lt_irrefl, ite_false, zero_mul,
       integral_zero, intervalIntegral.integral_zero, abs_zero] using mul_nonneg hw hK
 
-/-- For a test function with a continuous derivative along the closed lattice
-lines, the directional distributional bound with flat area is precisely the
-rotated directional width times the uniform bound on the test. -/
-theorem integral_negativeIndicator_latticeDerivative_le (f : P.continuousRealFourierSpace)
-    (w : lattice basis) {ψ δ : Torus basis → ℝ} (hδ : Continuous δ)
+/-- A bound on the test that is constant along each lattice line can be
+averaged over the torus. This retains the mass of the transverse support. -/
+theorem integral_negativeIndicator_latticeDerivative_le_weighted (f : P.continuousRealFourierSpace)
+    (w : lattice basis) {ψ δ B : Torus basis → ℝ} (hδ : Continuous δ)
     (hderiv : ∀ (x : Torus basis) (t : ℝ),
       HasDerivAt (fun s : ℝ => ψ (x + latticeLine basis w (s : UnitAddCircle)))
         (δ (x + latticeLine basis w (t : UnitAddCircle))) t)
-    {K : ℝ} (hK : 0 ≤ K) (hψ : ∀ x, |ψ x| ≤ K) :
+    (hB : Continuous B) (hinv : ∀ x t, B (x + latticeLine basis w t) = B x)
+    (hψ : ∀ x, |ψ x| ≤ B x) :
     |∫ x, negativeIndicator f.val x * δ x ∂latticeArea basis| ≤
-      P.directionalWidth (clockwiseQuarterTurn w) * K := by
+      P.directionalWidth (clockwiseQuarterTurn w) * ∫ x, B x ∂latticeProbability basis := by
   let F : Torus basis → ℝ := fun x => negativeIndicator f.val x * δ x
   let μ := latticeProbability basis
   let L : Torus basis × UnitAddCircle → Torus basis :=
@@ -115,27 +115,58 @@ theorem integral_negativeIndicator_latticeDerivative_le (f : P.continuousRealFou
     simp only [L, integral_add_right_eq_self]
     change _ = ∫ _ : UnitAddCircle, (∫ x, F x ∂μ)
     simp [Measure.real]
-  have hbound : |∫ x, F x ∂μ| ≤
-      (P.directionalWidth (clockwiseQuarterTurn w) / |signedLatticeArea basis|) * K := by
-    rw [haverage, ← Real.norm_eq_abs]
-    refine (norm_integral_le_of_norm_le_const
-      (C := (P.directionalWidth (clockwiseQuarterTurn w) / |signedLatticeArea basis|) * K)
-      (Eventually.of_forall fun x => ?_)).trans ?_
-    · rw [Real.norm_eq_abs]
-      exact P.fourierLine_circleIntegral_le f w x
-        (ψ := fun t => ψ (L (x, t))) (δ := fun t => δ (L (x, t)))
-        (hδ.comp (continuous_const.add (continuous_latticeLine basis w))) (hderiv x)
-        hK (fun t => hψ (L (x, t)))
-    · simp [μ, Measure.real]
+  let C := P.directionalWidth (clockwiseQuarterTurn w) / |signedLatticeArea basis|
+  have hBint : Integrable B μ :=
+    hB.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+  have hbound : |∫ x, F x ∂μ| ≤ C * ∫ x, B x ∂μ := by
+    rw [haverage, ← Real.norm_eq_abs, ← integral_const_mul]
+    apply norm_integral_le_of_norm_le (hBint.const_mul C)
+    apply Eventually.of_forall
+    intro x
+    rw [Real.norm_eq_abs]
+    refine P.fourierLine_circleIntegral_le f w x
+      (ψ := fun t => ψ (L (x, t))) (δ := fun t => δ (L (x, t)))
+      (hδ.comp (continuous_const.add (continuous_latticeLine basis w))) (hderiv x)
+      ((abs_nonneg _).trans (hψ x)) ?_
+    intro t
+    exact (hψ (L (x, t))).trans_eq (hinv x t)
   change |∫ x, F x ∂latticeArea basis| ≤ _
   rw [latticeArea, integral_smul_measure, ENNReal.toReal_ofReal (abs_nonneg _), smul_eq_mul,
     abs_mul, abs_abs]
   calc
-    _ ≤ |signedLatticeArea basis| *
-        ((P.directionalWidth (clockwiseQuarterTurn w) / |signedLatticeArea basis|) * K) :=
+    _ ≤ |signedLatticeArea basis| * (C * ∫ x, B x ∂μ) :=
       mul_le_mul_of_nonneg_left hbound (abs_nonneg _)
     _ = _ := by
-      rw [← mul_assoc, mul_div_cancel₀ _ (abs_ne_zero.mpr (signedLatticeArea_ne_zero basis))]
+      rw [← mul_assoc]
+      dsimp [C, μ]
+      rw [mul_div_cancel₀ _ (abs_ne_zero.mpr (signedLatticeArea_ne_zero basis))]
+
+/-- For a uniformly bounded test, averaging over the lattice lines gives the
+global directional distributional bound. -/
+theorem integral_negativeIndicator_latticeDerivative_le (f : P.continuousRealFourierSpace)
+    (w : lattice basis) {ψ δ : Torus basis → ℝ} (hδ : Continuous δ)
+    (hderiv : ∀ (x : Torus basis) (t : ℝ),
+      HasDerivAt (fun s : ℝ => ψ (x + latticeLine basis w (s : UnitAddCircle)))
+        (δ (x + latticeLine basis w (t : UnitAddCircle))) t)
+    {K : ℝ} (hK : 0 ≤ K) (hψ : ∀ x, |ψ x| ≤ K) :
+    |∫ x, negativeIndicator f.val x * δ x ∂latticeArea basis| ≤
+      P.directionalWidth (clockwiseQuarterTurn w) * K := by
+  simpa only [integral_const, probReal_univ, one_smul, max_eq_left hK] using
+    P.integral_negativeIndicator_latticeDerivative_le_weighted f w hδ hderiv
+      (B := fun _ => max K 0) continuous_const (fun _ _ => rfl)
+      (fun x => (hψ x).trans (le_max_left _ _))
+
+theorem hasDerivAt_latticeLine_of_hasFDerivAt
+    {ψ : Torus basis → ℝ} {dψ : Torus basis → Plane →L[ℝ] ℝ}
+    (hderiv : ∀ x : Plane, HasFDerivAt (fun y : Plane => ψ (y : Torus basis))
+      (dψ (x : Torus basis)) x) (w : lattice basis) (x : Torus basis) (t : ℝ) :
+    HasDerivAt (fun s : ℝ => ψ (x + latticeLine basis w (s : UnitAddCircle)))
+      (dψ (x + latticeLine basis w (t : UnitAddCircle)) w) t := by
+  obtain ⟨y, rfl⟩ : ∃ y : Plane, (y : Torus basis) = x := QuotientAddGroup.mk_surjective x
+  have hline : HasDerivAt (fun s : ℝ => y + s • (w : Plane)) (w : Plane) t := by
+    simpa only [id_eq, one_smul] using ((hasDerivAt_id t).smul_const (w : Plane)).const_add y
+  simp only [latticeLine_coe, ← QuotientAddGroup.mk_add]
+  exact (hderiv (y + t • (w : Plane))).comp_hasDerivAt t hline
 
 /-- The directional bound holds for every Euclidean direction for a test
 whose pullback to the covering plane has a continuous derivative. -/
@@ -162,13 +193,8 @@ theorem integral_negativeIndicator_derivative_le (f : P.continuousRealFourierSpa
         exact integral_const_mul r _ }
   apply P.abs_linear_le_directionalWidth_of_lattice D.toContinuousLinearMap _ v
   intro w
-  apply P.integral_negativeIndicator_latticeDerivative_le f w (hcont w) _ hK hψ
-  intro x t
-  obtain ⟨y, rfl⟩ : ∃ y : Plane, (y : Torus basis) = x := QuotientAddGroup.mk_surjective x
-  have hline : HasDerivAt (fun s : ℝ => y + s • (w : Plane)) (w : Plane) t := by
-    simpa only [id_eq, one_smul] using ((hasDerivAt_id t).smul_const (w : Plane)).const_add y
-  simp only [latticeLine_coe, ← QuotientAddGroup.mk_add]
-  exact (hderiv (y + t • (w : Plane))).comp_hasDerivAt t hline
+  exact P.integral_negativeIndicator_latticeDerivative_le f w (hcont w)
+    (hasDerivAt_latticeLine_of_hasFDerivAt hderiv w) hK hψ
 
 /-- The divergence test integrals defining the variational perimeter are bounded
 uniformly for all vector fields of norm at most one. -/

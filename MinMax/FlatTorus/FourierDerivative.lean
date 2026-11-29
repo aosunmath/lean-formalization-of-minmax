@@ -65,6 +65,43 @@ theorem fourierDerivative_apply_of_contDiff (f : P.continuousRealFourierSpace) (
     (denseRange_differentiableTestInclusion basis)
     ⟨_, P.norm_differentiableTestDerivative_le f v⟩ ⟨ψ, hψ⟩
 
+/-- The transverse weighted estimate extends from differentiable functions
+to every continuous test, by adding the uniform approximation error to
+the weight. -/
+theorem abs_fourierDerivative_le_weighted (f : P.continuousRealFourierSpace) (w : lattice basis)
+    (φ B : C(Torus basis, ℝ))
+    (hinv : ∀ x t, B (x + latticeLine basis w t) = B x) (hφ : ∀ x, |φ x| ≤ B x) :
+    |P.fourierDerivative f w φ| ≤
+      P.directionalWidth (clockwiseQuarterTurn w) * ∫ x, B x ∂latticeProbability basis := by
+  let W := P.directionalWidth (clockwiseQuarterTurn w)
+  let μ := latticeProbability basis
+  let m := ∫ x, B x ∂μ
+  have hclosed : IsClosed {ψ : C(Torus basis, ℝ) |
+      |P.fourierDerivative f w ψ| ≤ W * (m + ‖ψ - φ‖)} :=
+    isClosed_le (P.fourierDerivative f w).continuous.abs (by fun_prop)
+  have htest (ψ : C(Torus basis, ℝ)) (hψ : ψ ∈ differentiableTestAlgebra basis) :
+      |P.fourierDerivative f w ψ| ≤ W * (m + ‖ψ - φ‖) := by
+    let err := ‖ψ - φ‖
+    have hpoint (x : Torus basis) : |ψ x| ≤ B x + err := by
+      rw [show ψ x = φ x + (ψ - φ) x by simp [ContinuousMap.sub_apply]]
+      refine (abs_add_le _ _).trans (add_le_add (hφ x) ?_)
+      rw [← Real.norm_eq_abs]
+      exact (ψ - φ).norm_coe_le_norm x
+    rw [P.fourierDerivative_apply_of_contDiff f w ψ hψ]
+    have hweighted := P.integral_negativeIndicator_latticeDerivative_le_weighted f w
+      (B := fun x => B x + err) ((continuous_testDerivative hψ).clm_apply continuous_const)
+      (hasDerivAt_latticeLine_of_hasFDerivAt (hasFDerivAt_testDerivative hψ) w)
+      (B.continuous.add continuous_const) (fun x t => congrArg (· + err) (hinv x t))
+      hpoint
+    have hBint : Integrable B μ :=
+      B.continuous.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+    rw [integral_add hBint (integrable_const err), integral_const, probReal_univ, one_smul] at hweighted
+    exact hweighted
+  have h := isClosed_property (denseRange_differentiableTestInclusion basis)
+    (p := fun ψ => |P.fourierDerivative f w ψ| ≤ W * (m + ‖ψ - φ‖))
+    hclosed (fun ψ => htest ψ.val ψ.property) φ
+  simpa only [sub_self, norm_zero, add_zero] using h
+
 /-- The norm of the continuous directional functional is bounded by the
 rotated support width. -/
 theorem norm_fourierDerivative_le (f : P.continuousRealFourierSpace) (v : Plane) :

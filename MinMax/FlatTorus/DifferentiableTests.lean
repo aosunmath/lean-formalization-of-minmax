@@ -111,6 +111,30 @@ private theorem torusPhase_basis_one (a b : ℝ) :
   congr 1
   simp [latticeBasisVector, detInBasis_apply, smul_eq_mul]
 
+private theorem latticeCoordinates_real_lifts (s t : ℝ) :
+    latticeCoordinates basis ((s : UnitAddCircle), (t : UnitAddCircle)) =
+      ((s • basis 0 + t • basis 1 : Plane) : Torus basis) := by
+  change latticeLine basis (latticeBasisVector basis 0) (s : UnitAddCircle) +
+    latticeLine basis (latticeBasisVector basis 1) (t : UnitAddCircle) = _
+  rw [latticeLine_coe, latticeLine_coe, ← QuotientAddGroup.mk_add]
+  rfl
+
+@[simp] theorem torusPhase_latticeCoordinates_zero (s t : UnitAddCircle) :
+    torusPhase basis (latticeBasisVector basis 0) (latticeCoordinates basis (s, t)) = t := by
+  let a : ℝ := AddCircle.equivIco (1 : ℝ) 0 s
+  let b : ℝ := AddCircle.equivIco (1 : ℝ) 0 t
+  rw [show s = (a : UnitAddCircle) from AddCircle.coe_equivIco.symm,
+    show t = (b : UnitAddCircle) from AddCircle.coe_equivIco.symm,
+    latticeCoordinates_real_lifts, torusPhase_basis_zero]
+
+@[simp] theorem torusPhase_latticeCoordinates_one (s t : UnitAddCircle) :
+    torusPhase basis (latticeBasisVector basis 1) (latticeCoordinates basis (s, t)) = -s := by
+  let a : ℝ := AddCircle.equivIco (1 : ℝ) 0 s
+  let b : ℝ := AddCircle.equivIco (1 : ℝ) 0 t
+  rw [show s = (a : UnitAddCircle) from AddCircle.coe_equivIco.symm,
+    show t = (b : UnitAddCircle) from AddCircle.coe_equivIco.symm,
+    latticeCoordinates_real_lifts, torusPhase_basis_one, AddCircle.coe_neg]
+
 /-- The characters of the two basis vectors distinguish torus points. -/
 theorem eq_of_basisCharacters_eq {x y : Torus basis}
     (h : ∀ i, torusCharacter basis (latticeBasisVector basis i) x =
@@ -122,19 +146,9 @@ theorem eq_of_basisCharacters_eq {x y : Torus basis}
         torusPhase basis (latticeBasisVector basis i) (latticeCoordinates basis (y₀, y₁)) := by
     apply AddCircle.injective_toCircle (show (1 : ℝ) ≠ 0 from one_ne_zero)
     exact Subtype.ext (h i)
-  let lift (s : UnitAddCircle) : ℝ := AddCircle.equivIco (1 : ℝ) 0 s
-  have hlift (s : UnitAddCircle) : ((lift s : ℝ) : UnitAddCircle) = s :=
-    AddCircle.coe_equivIco
-  have hcoords (s t : UnitAddCircle) : latticeCoordinates basis (s, t) =
-      ((lift s • basis 0 + lift t • basis 1 : Plane) : Torus basis) := by
-    change latticeLine basis (latticeBasisVector basis 0) s +
-      latticeLine basis (latticeBasisVector basis 1) t = _
-    conv_lhs => rw [← hlift s, ← hlift t, latticeLine_coe, latticeLine_coe,
-      ← QuotientAddGroup.mk_add]
-    rfl
   have h₀ := hphase 1
   have h₁ := hphase 0
-  simp only [hcoords, torusPhase_basis_one, torusPhase_basis_zero, AddCircle.coe_neg, hlift] at h₀ h₁
+  simp only [torusPhase_latticeCoordinates_zero, torusPhase_latticeCoordinates_one] at h₀ h₁
   rw [neg_inj.mp h₀, h₁]
 
 /-- Periodic continuously differentiable tests are uniformly dense. -/

@@ -1,6 +1,6 @@
 import MinMax.FlatTorus.FourierDerivative
 import Mathlib.Analysis.Normed.Module.Normalize
-import MinMax.FlatTorus.ProjectionIntegral
+import MinMax.FlatTorus.ProjectionControl
 import MinMax.VolumeSpectrum.SignedRiesz
 import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 import Mathlib.MeasureTheory.VectorMeasure.Decomposition.RadonNikodym
@@ -42,6 +42,17 @@ theorem fourierSignedDerivative_variation_le (f : P.continuousRealFourierSpace) 
       ENNReal.ofReal (P.directionalWidth (clockwiseQuarterTurn v)) :=
   (variation_signedRiesz_le (P.fourierDerivative f v)).trans
     (ENNReal.ofReal_le_ofReal (P.norm_fourierDerivative_le f v))
+
+/-- The weighted mass of the signed directional derivative is controlled by
+the flat-area average of a nonnegative weight constant on the lattice lines. -/
+theorem integral_fourierSignedDerivative_variation_le_weighted
+    (f : P.continuousRealFourierSpace) (w : lattice basis) (B : C(Torus basis, ℝ))
+    (hB : 0 ≤ B) (hinv : ∀ x t, B (x + latticeLine basis w t) = B x) :
+    ∫ x, B x ∂(P.fourierSignedDerivative f w).variation ≤
+      P.directionalWidth (clockwiseQuarterTurn w) * ∫ x, B x ∂latticeProbability basis := by
+  apply integral_variation_signedRiesz_le (P.fourierDerivative f w) B hB
+  intro ψ hψ
+  exact (le_abs_self _).trans (P.abs_fourierDerivative_le_weighted f w ψ B hinv hψ)
 
 private noncomputable abbrev coordinateDirection (i : Fin 2) : Plane := EuclideanSpace.single i 1
 
@@ -163,19 +174,20 @@ private theorem withDensity_inner_fourierDerivativeDensity (f : P.continuousReal
 
 /-- Projecting the polar decomposition onto a direction gives the variation
 of the signed distributional derivative in that direction. -/
-private theorem projectionMass_fourierUnitNormal (f : P.continuousRealFourierSpace) (v : Plane) :
-    projectionMass (P.fourierPerimeterMeasure f) (P.fourierUnitNormal f) v =
-      (P.fourierSignedDerivative f v).variation.real univ := by
+private theorem projectionMass_fourierUnitNormal_restrict
+    (f : P.continuousRealFourierSpace) (v : Plane) {s : Set (Torus basis)} (hs : MeasurableSet s) :
+    projectionMass ((P.fourierPerimeterMeasure f).restrict s) (P.fourierUnitNormal f) v =
+      (P.fourierSignedDerivative f v).variation.real s := by
   let g := P.fourierDerivativeDensity f
   let μ := P.derivativeDominatingMeasure f
   have hi : Integrable (fun x => ⟪v, g x⟫_ℝ) μ :=
     (innerSL ℝ v).integrable_comp (P.integrable_fourierDerivativeDensity f)
-  rw [projectionMass, P.fourierPerimeterMeasure_eq_withDensity f,
+  rw [projectionMass, P.fourierPerimeterMeasure_eq_withDensity f, restrict_withDensity hs,
     integral_withDensity_eq_integral_toReal_smul
       (P.measurable_fourierDerivativeDensity f).enorm
       (Filter.Eventually.of_forall fun _ => enorm_lt_top)]
   calc
-    _ = ∫ x, ‖⟪v, g x⟫_ℝ‖ ∂μ := by
+    _ = ∫ x in s, ‖⟪v, g x⟫_ℝ‖ ∂μ := by
       apply integral_congr_ae
       filter_upwards with x
       simp only [toReal_enorm, smul_eq_mul]
@@ -185,8 +197,8 @@ private theorem projectionMass_fourierUnitNormal (f : P.continuousRealFourierSpa
         abs_of_nonneg (norm_nonneg _)]
     _ = _ := by
       rw [← P.withDensity_inner_fourierDerivativeDensity f v, Measure.variation_withDensityᵥ hi,
-        measureReal_def, withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
-        integral_norm_eq_lintegral_enorm hi.aestronglyMeasurable]
+        measureReal_def, withDensity_apply _ hs,
+        integral_norm_eq_lintegral_enorm hi.integrableOn.aestronglyMeasurable]
 
 /-- The variation of the Fourier indicator gradient is at most half the
 perimeter of its frequency polygon. -/
@@ -195,12 +207,28 @@ theorem fourierPerimeterMeasure_univ_le_halfPerimeter (f : P.continuousRealFouri
   apply measure_le_halfPerimeter_of_projection_le_width P
     (P.measurable_fourierUnitNormal f) (P.norm_fourierUnitNormal f)
   intro θ
-  rw [P.projectionMass_fourierUnitNormal f]
+  rw [← Measure.restrict_univ (μ := P.fourierPerimeterMeasure f),
+    P.projectionMass_fourierUnitNormal_restrict f _ MeasurableSet.univ]
   have h := ENNReal.toReal_mono ENNReal.ofReal_ne_top
     (P.fourierSignedDerivative_variation_le f (direction θ))
   have hnonneg : 0 ≤ P.directionalWidth (clockwiseQuarterTurn (direction θ)) :=
     mul_nonneg (by norm_num) (P.support_nonneg _)
   rw [ENNReal.toReal_ofReal hnonneg] at h
   exact h
+
+/-- On every measurable region the perimeter is controlled by the two
+absolute projections along the lattice basis directions. -/
+theorem exists_fourierPerimeterMeasure_real_le_add_variations :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (f : P.continuousRealFourierSpace) (s : Set (Torus basis)),
+      MeasurableSet s → (P.fourierPerimeterMeasure f).real s ≤ C *
+        ((P.fourierSignedDerivative f (basis 0)).variation.real s +
+          (P.fourierSignedDerivative f (basis 1)).variation.real s) := by
+  obtain ⟨C, hC, hbound⟩ := exists_measureReal_le_add_projectionMass (X := Torus basis) basis
+  refine ⟨C, hC, fun f s hs => ?_⟩
+  have h := hbound ((P.fourierPerimeterMeasure f).restrict s) (P.fourierUnitNormal f)
+    (P.measurable_fourierUnitNormal f) (P.norm_fourierUnitNormal f)
+  rw [P.projectionMass_fourierUnitNormal_restrict f _ hs,
+    P.projectionMass_fourierUnitNormal_restrict f _ hs] at h
+  simpa only [measureReal_def, Measure.restrict_apply MeasurableSet.univ, univ_inter] using h
 
 end MinMax.FlatTorus.LatticePolygon
