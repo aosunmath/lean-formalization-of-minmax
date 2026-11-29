@@ -26,11 +26,11 @@ private noncomputable abbrev loopParameterMeasure : Measure ℝ := volume.restri
 /-- Extend a path to the real line by clamping the parameter to the unit interval. -/
 noncomputable def pathExtension (F : C(I, Plane)) (t : ℝ) : Plane := F (projIcc 0 1 zero_le_one t)
 
-private theorem pathExtension_zero (F : C(I, Plane)) : pathExtension F 0 = F 0 := by
+@[simp] theorem pathExtension_zero (F : C(I, Plane)) : pathExtension F 0 = F 0 := by
   have h : projIcc (0 : ℝ) 1 zero_le_one 0 = (0 : I) := by apply Subtype.ext; simp [projIcc]
   rw [pathExtension, h]
 
-private theorem pathExtension_one (F : C(I, Plane)) : pathExtension F 1 = F 1 := by
+@[simp] theorem pathExtension_one (F : C(I, Plane)) : pathExtension F 1 = F 1 := by
   have h : projIcc (0 : ℝ) 1 zero_le_one 1 = (1 : I) := by apply Subtype.ext; simp [projIcc]
   rw [pathExtension, h]
 
@@ -310,6 +310,56 @@ theorem variation_planePathVectorMeasure_eq_hausdorffMeasure {F : C(I, Plane)}
     zero_le_one (injOn_clampedExtension hinj) (fun _ _ => measure_withDensity_planePathVelocity_Icc hF)
   change _ = (μH[1] : Measure Plane).restrict ((F ∘ projIcc 0 1 zero_le_one) '' Icc 0 1) at h
   rwa [image_clampedExtension_Icc] at h
+
+/-- If a simple planar path measure is carried by a closed set, its
+whole image lies in that set. -/
+theorem range_subset_of_variation_planePathVectorMeasure_compl_eq_zero {F : C(I, Plane)}
+    {K : ℝ≥0} (hF : LipschitzWith K F) (hSimple : InjOn F {t : I | 0 < t.val ∧ t.val < 1})
+    {s : Set Plane} (hs : IsClosed s) (hZero : (planePathVectorMeasure F).variation sᶜ = 0) : range F ⊆ s := by
+  let f := pathExtension F
+  have hf : Continuous f := (lipschitzWith_pathExtension hF).continuous
+  have hIn (t : ℝ) (ht : t ∈ Ioo (0 : ℝ) 1) : f t ∈ s := by
+    by_contra hNot
+    let U := f ⁻¹' sᶜ ∩ Ioo (0 : ℝ) 1
+    have hOpen : IsOpen U := (hs.isOpen_compl.preimage hf).inter isOpen_Ioo
+    obtain ⟨ε, hε, hBall⟩ := Metric.isOpen_iff.mp hOpen t ⟨hNot, ht⟩
+    let a := t - ε / 2
+    let b := t + ε / 2
+    have hab : a < b := by dsimp [a, b]; linarith
+    have hSub : Icc a b ⊆ U := by
+      intro x hx
+      apply hBall
+      rw [Metric.mem_ball, Real.dist_eq, abs_lt]
+      have h₁ := hx.1
+      have h₂ := hx.2
+      dsimp [a, b] at h₁ h₂
+      constructor <;> linarith
+    have ha := hSub (left_mem_Icc.mpr hab.le)
+    have hb := hSub (right_mem_Icc.mpr hab.le)
+    have hNe : f a ≠ f b :=
+      (injOn_clampedExtension hSimple).ne ha.2 hb.2 hab.ne
+    let μ := (volume : Measure ℝ).withDensity (fun t => ‖planePathVelocity F t‖ₑ)
+    have hPos : 0 < μ (Icc a b) := by
+      change 0 < (volume.withDensity fun t => ‖planePathVelocity F t‖ₑ) (Icc a b)
+      rw [measure_withDensity_planePathVelocity_Icc hF ha.2.1.le hab.le hb.2.2.le]
+      exact (edist_pos.mpr hNe).trans_le (eVariationOn.edist_le f
+        (left_mem_Icc.mpr hab.le) (right_mem_Icc.mpr hab.le))
+    have hMap : (planePathVectorMeasure F).variation = (μ.restrict (Ioc 0 1)).map f := by
+      change ((loopParameterMeasure.withDensityᵥ (planePathVelocity F)).map f).variation = _
+      rw [variation_map_velocity_eq_map_withDensity_of_injOn hF hf.measurable (injOn_clampedExtension hSimple),
+        loopParameterMeasure, ← restrict_withDensity measurableSet_Ioc]
+    rw [hMap, Measure.map_apply hf.measurable hs.measurableSet.compl] at hZero
+    have hLe : (μ.restrict (Ioc 0 1)) (Icc a b) ≤ (μ.restrict (Ioc 0 1)) (f ⁻¹' sᶜ) :=
+      measure_mono (fun _ hp => (hSub hp).1)
+    rw [hZero, Measure.restrict_apply measurableSet_Icc,
+      inter_eq_left.mpr (fun _ hp => Ioo_subset_Ioc_self (hSub hp).2)] at hLe
+    exact hPos.not_ge hLe
+  have hAll : Icc (0 : ℝ) 1 ⊆ f ⁻¹' s := by
+    rw [← closure_Ioo (by norm_num : (0 : ℝ) ≠ 1)]
+    exact closure_minimal hIn (hs.preimage hf)
+  rintro p ⟨t, rfl⟩
+  have he : f t.val = F t := congrArg F (projIcc_of_mem zero_le_one t.property)
+  exact he ▸ hAll t.property
 
 /-- The mass measure of a torus arc injective on the interior is length
 measure restricted to the arc image. -/

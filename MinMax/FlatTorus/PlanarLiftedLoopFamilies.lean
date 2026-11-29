@@ -21,7 +21,8 @@ def HasPlanarDensityBoundary (u : Lp ℝ 1 (volume : Measure Plane)) (V : Vector
   ∀ ω : Plane → Plane →L[ℝ] ℝ, ContDiff ℝ 1 ω → HasCompactSupport ω →
     (∫ p, u p * planarExteriorDerivativeCoefficient ω p) = vectorMeasureOneFormEval V ω
 
-private theorem bound_planePathOneFormEval {F : C(I, Plane)} {K : ℝ≥0} (hF : LipschitzWith K F)
+/-- A bounded one-form pairs with a path by at most its bound times the path length. -/
+theorem abs_planePathOneFormEval_le_length {F : C(I, Plane)} {K : ℝ≥0} (hF : LipschitzWith K F)
     {ω : Plane → Plane →L[ℝ] ℝ} {A : ℝ} (hA : ∀ p, ‖ω p‖ ≤ A) :
     |planePathOneFormEval F ω| ≤ A * (eVariationOn F univ).toReal := by
   have hSpeed := ofReal_integral_planePathVelocity_norm_eq_length hF
@@ -59,7 +60,7 @@ theorem planarVariationBound_closedPlanePathFilling {F : C(I, Plane)} {K : ℝ�
   apply planarVariationBound_of_planarCurl_bound
   intro ω hω _ A hA
   rw [(closedPlanePathFilling_spec hF hc).2.2 ω hω]
-  exact bound_planePathOneFormEval hF hA
+  exact abs_planePathOneFormEval_le_length hF hA
 
 private theorem planarVariationBound_of_hasSum {J : Type*} {u : J → Lp ℝ 1 (volume : Measure Plane)}
     {S : Lp ℝ 1 (volume : Measure Plane)} (hSum : HasSum u S) {L : J → ℝ} {T : ℝ} (hL : HasSum L T)

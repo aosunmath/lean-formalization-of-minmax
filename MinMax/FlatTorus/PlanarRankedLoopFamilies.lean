@@ -21,6 +21,38 @@ theorem eVariationOn_planarPath_le {F : C(I, Plane)} {K : ℝ≥0} (hF : Lipschi
   simpa only [sub_zero, ENNReal.ofReal_one, mul_one] using
     eVariationOn_Icc_le_of_lipschitz (lipschitzWith_pathExtension hF) 0 1
 
+/-- A zero-length planar path evaluates to zero on every one-form. -/
+theorem planePathOneFormEval_eq_zero_of_eVariationOn_eq_zero {F : C(I, Plane)}
+    (hF : eVariationOn F univ = 0) (ω : Plane → Plane →L[ℝ] ℝ) : planePathOneFormEval F ω = 0 := by
+  have hConst (t : I) : F t = F 0 := edist_eq_zero.mp
+    ((eVariationOn.eq_zero_iff (F : I → Plane)).mp hF t (mem_univ _) 0 (mem_univ _))
+  have hV : planePathVelocity F = 0 := by
+    funext t
+    ext i
+    have hFun : (fun u : ℝ => pathExtension F u i) = fun _ => F 0 i := by
+      funext u
+      exact congrArg (fun p : Plane => p i) (hConst (projIcc 0 1 zero_le_one u))
+    change deriv (fun u : ℝ => pathExtension F u i) t = 0
+    rw [hFun, deriv_const]
+  simp [planePathOneFormEval, hV]
+
+/-- Restricting a real-parametrized path to the unit interval preserves its one-form integral there. -/
+theorem planePathOneFormEval_eq_integral_deriv_of_restrict {G : C(I, Plane)} {K : ℝ≥0}
+    (hG : LipschitzWith K G) {g : ℝ → Plane} (hEq : ∀ t : I, G t = g t.val)
+    (ω : Plane → Plane →L[ℝ] ℝ) :
+    planePathOneFormEval G ω = ∫ t in (0 : ℝ)..1, ω (g t) (deriv g t) := by
+  rw [planePathOneFormEval, intervalIntegral.integral_of_le zero_le_one, ← restrict_Ioo_eq_restrict_Ioc]
+  apply integral_congr_ae
+  have hd := (ae_hasDerivAt_planePathVelocity hG).filter_mono
+    (ae_mono (Measure.restrict_le_self (s := Ioo (0 : ℝ) 1) (μ := volume)))
+  filter_upwards [ae_restrict_mem measurableSet_Ioo, hd] with t ht hDt
+  have hNear : pathExtension G =ᶠ[𝓝 t] g := by
+    filter_upwards [isOpen_Ioo.eventually_mem ht] with r hr
+    change G (projIcc (0 : ℝ) 1 zero_le_one r) = g r
+    rw [projIcc_of_mem zero_le_one (Ioo_subset_Icc_self hr), hEq]
+  change ω (pathExtension G t) (planePathVelocity G t) = ω (g t) (deriv g t)
+  rw [hNear.eq_of_nhds, ← hNear.deriv_eq, hDt.deriv]
+
 /-- Reparametrization by arc length gives a path on the unit interval with
 the same image, endpoints and one-form evaluations. -/
 theorem exists_planarPath_arcLength {F : C(I, Plane)} {K : ℝ≥0} (hF : LipschitzWith K F) :
@@ -57,21 +89,9 @@ theorem exists_planarPath_arcLength {F : C(I, Plane)} {K : ℝ≥0} (hF : Lipsch
       exact ⟨t.val, t.property, congrArg F (hClamp t)⟩
   refine ⟨G, hG, hEnd0, hEnd1, hImageG.trans (hRange.trans hImageF), ?_⟩
   intro ω hω
-  rw [planePathOneFormEval, planePathOneFormEval, ← intervalIntegral.integral_of_le zero_le_one,
-    ← intervalIntegral.integral_of_le zero_le_one]
-  change (∫ t in (0 : ℝ)..1, ω (pathExtension G t) (planePathVelocity G t)) =
-    ∫ t in (0 : ℝ)..1, ω (pathExtension F t) (planePathVelocity F t)
-  rw [hEval ω hω, intervalIntegral.integral_of_le zero_le_one,
-    intervalIntegral.integral_of_le zero_le_one, ← restrict_Ioo_eq_restrict_Ioc]
-  apply integral_congr_ae
-  have hd := (ae_hasDerivAt_planePathVelocity hG).filter_mono
-    (ae_mono (Measure.restrict_le_self (s := Ioo (0 : ℝ) 1) (μ := volume)))
-  filter_upwards [ae_restrict_mem measurableSet_Ioo, hd] with t ht hDt
-  have hEq : pathExtension G =ᶠ[𝓝 t] g := by
-    filter_upwards [isOpen_Ioo.eventually_mem ht] with r hr
-    change g (projIcc (0 : ℝ) 1 zero_le_one r).val = g r
-    rw [projIcc_of_mem zero_le_one (Ioo_subset_Icc_self hr)]
-  rw [hEq.eq_of_nhds, ← hEq.deriv_eq, hDt.deriv]
+  rw [planePathOneFormEval_eq_integral_deriv_of_restrict hG (fun _ => rfl), ← hEval ω hω,
+    planePathOneFormEval, intervalIntegral.integral_of_le zero_le_one]
+  rfl
 
 set_option maxHeartbeats 650000 in
 /-- A positive-length countable loop family can be put in length-ranked
@@ -85,6 +105,7 @@ theorem exists_lengthRanked_planarLoopFamily {J : Type} [Countable J] {s : Set P
     ∃ G : ℕ → C(I, Plane),
       (∀ j : ℕ, LipschitzWith (R / (j + 1 : ℝ≥0)) (G j) ∧ G j 0 = G j 1 ∧ range (G j) ⊆ s) ∧
       (∑' j, eVariationOn (G j) univ) ≤ (∑' j, eVariationOn (F j) univ) ∧
+      (∑' j, (eVariationOn (G j) univ)^2) ≤ (∑' j, (eVariationOn (F j) univ)^2) ∧
       ∀ ω : Plane → Plane →L[ℝ] ℝ, Continuous ω →
         (∑' j, planePathOneFormEval (G j) ω) = (∑' j, planePathOneFormEval (F j) ω) := by
   classical
@@ -101,14 +122,15 @@ theorem exists_lengthRanked_planarLoopFamily {J : Type} [Countable J] {s : Set P
     exact (hRank j).trans (div_le_div_of_nonneg_right hR (by positivity))
   have hC : eVariationOn C univ = 0 := (eVariationOn.eq_zero_iff (C : I → Plane)).mpr
     (by intro x _ y _; exact edist_self p)
-  have hCω (ω : Plane → Plane →L[ℝ] ℝ) : planePathOneFormEval C ω = 0 := by
-    have hVelocity : planePathVelocity C = 0 := by
-      funext t
-      ext i
-      change deriv (fun _ : ℝ => p i) t = 0
-      exact deriv_const _ _
-    simp [planePathOneFormEval, hVelocity]
-  refine ⟨G, ?_, ?_, ?_⟩
+  have hLe (j : ℕ) : eVariationOn (G j) univ ≤ Function.extend r L 0 j := by
+    by_cases hj : j ∈ range r
+    · obtain ⟨i, rfl⟩ := hj
+      dsimp only [G]
+      rw [hr.extend_apply, hr.extend_apply, ← ENNReal.coe_toNNReal (hLFinite i)]
+      exact eVariationOn_planarPath_le (hLip i)
+    · dsimp only [G]
+      rw [Function.extend_apply' _ _ _ hj, Function.extend_apply' _ _ _ hj, hC, Pi.zero_apply]
+  refine ⟨G, ?_, (ENNReal.tsum_le_tsum hLe).trans_eq (tsum_extend_zero hr L), ?_, ?_⟩
   · intro n
     by_cases hn : n ∈ range r
     · obtain ⟨j, rfl⟩ := hn
@@ -121,15 +143,14 @@ theorem exists_lengthRanked_planarLoopFamily {J : Type} [Countable J] {s : Set P
       refine ⟨LipschitzWith.const' p, rfl, ?_⟩
       rintro _ ⟨t, rfl⟩
       exact hp
-  · have hLe (j : ℕ) : eVariationOn (G j) univ ≤ Function.extend r L 0 j := by
+  · have he (j : ℕ) : (Function.extend r L 0 j)^2 = Function.extend r (fun i => (L i)^2) 0 j := by
       by_cases hj : j ∈ range r
       · obtain ⟨i, rfl⟩ := hj
-        dsimp only [G]
-        rw [hr.extend_apply, hr.extend_apply, ← ENNReal.coe_toNNReal (hLFinite i)]
-        exact eVariationOn_planarPath_le (hLip i)
-      · dsimp only [G]
-        rw [Function.extend_apply' _ _ _ hj, Function.extend_apply' _ _ _ hj, hC, Pi.zero_apply]
-    exact (ENNReal.tsum_le_tsum hLe).trans_eq ((hasSum_extend_zero hr).mpr ENNReal.summable.hasSum).tsum_eq
+        rw [hr.extend_apply, hr.extend_apply]
+      · rw [Function.extend_apply' _ _ _ hj, Function.extend_apply' _ _ _ hj, Pi.zero_apply, zero_pow (by decide)]
+    refine (ENNReal.tsum_le_tsum (fun j => pow_le_pow_left₀ zero_le (hLe j) 2)).trans_eq ?_
+    simp_rw [he]
+    exact tsum_extend_zero hr _
   · intro ω hω
     have he : (fun j => planePathOneFormEval (G j) ω) = Function.extend r (fun i => planePathOneFormEval (F i) ω) 0 := by
       funext j
@@ -138,9 +159,40 @@ theorem exists_lengthRanked_planarLoopFamily {J : Type} [Countable J] {s : Set P
         dsimp only [G]
         rw [hr.extend_apply, hr.extend_apply, hEval i ω hω]
       · dsimp only [G]
-        rw [Function.extend_apply' _ _ _ hj, Function.extend_apply' _ _ _ hj, hCω, Pi.zero_apply]
+        rw [Function.extend_apply' _ _ _ hj, Function.extend_apply' _ _ _ hj,
+          planePathOneFormEval_eq_zero_of_eVariationOn_eq_zero hC, Pi.zero_apply]
     rw [he]
     exact tsum_extend_zero hr _
+
+/-- A summable family of Lipschitz paths determines its vector measure
+through the sum of its evaluations on smooth compactly supported one-forms. -/
+theorem planarLoopFamily_represents_of_eval_eq {J : Type*} [Countable J]
+    (G : J → C(I, Plane)) {K : J → ℝ≥0} (hG : ∀ j, LipschitzWith (K j) (G j))
+    (hLen : (∑' j, eVariationOn (G j) univ) < ∞) (V : VectorMeasure Plane Plane) [IsFiniteMeasure V.variation]
+    (hEval : ∀ ω : Plane → Plane →L[ℝ] ℝ, ContDiff ℝ 1 ω → HasCompactSupport ω →
+      (∑' j, planePathOneFormEval (G j) ω) = vectorMeasureOneFormEval V ω) :
+    V.variation univ ≤ (∑' j, eVariationOn (G j) univ) ∧
+      ∀ t : Set Plane, HasSum (fun j => planePathVectorMeasure (G j) t) (V t) := by
+  let m (j : J) := planePathVectorMeasure (G j)
+  have hm (j : J) : (m j).variation univ ≤ eVariationOn (G j) univ :=
+    variation_planePathVectorMeasure_univ_le_length (hG j)
+  have hMass : (∑' j, (m j).variation univ) < ∞ := (ENNReal.tsum_le_tsum hm).trans_lt hLen
+  obtain ⟨M, hM, hMVar⟩ := exists_vectorMeasure_hasSum_of_variation_summable m hMass
+  have hMassM : M.variation univ ≤ ∑' j, (m j).variation univ := by
+    simpa only [Measure.sum_apply _ MeasurableSet.univ] using hMVar univ
+  let : IsFiniteMeasure M.variation := ⟨hMassM.trans_lt hMass⟩
+  have he : M = V := by
+    apply planeVectorMeasure_ext_of_smooth_tests
+    intro ω hω hωS
+    obtain ⟨A, hA⟩ := hωS.exists_bound_of_continuous hω.continuous
+    have hPair := hasSum_vectorMeasureOneFormEval m M
+      (fun j => (ENNReal.le_tsum j).trans_lt hMass) (ENNReal.summable_toReal hMass.ne)
+      (fun t _ => hM t) hω.continuous.measurable hA
+    have hmAct (j : J) : vectorMeasureOneFormEval (m j) ω = planePathOneFormEval (G j) ω :=
+      vectorMeasureOneFormEval_planePath (hG j) hω.continuous hA
+    rw [← hPair.tsum_eq]
+    simpa only [hmAct] using hEval ω hω hωS
+  exact ⟨(he ▸ hMassM).trans (ENNReal.tsum_le_tsum hm), he ▸ hM⟩
 
 set_option maxHeartbeats 800000 in
 /-- A weak planar limit of closed loop families with converging mass
@@ -160,34 +212,18 @@ theorem exists_mass_additive_planarLoopFamily_of_weak_tendsto {s : Set Plane} (h
       (∀ j : ℕ, LipschitzWith (R / (j + 1 : ℝ≥0)) (G j) ∧ G j 0 = G j 1 ∧ range (G j) ⊆ s) ∧
       (∑' j, eVariationOn (G j) univ) = V.variation univ ∧
       ∀ t : Set Plane, HasSum (fun j => planePathVectorMeasure (G j) t) (V t) := by
-  choose H hH hHLength hHEval using fun n => exists_lengthRanked_planarLoopFamily hs₀
+  choose H hH hHLength _ hHEval using fun n => exists_lengthRanked_planarLoopFamily hs₀
     (F n) (hF n) (hClosed n) (hSupport n) (hPos n) (hSum n) (hR n)
   obtain ⟨G, k, hk, hG, _, hGLength, hGEval⟩ := exists_subseq_planarClosedLoopFamilies hs H hH hLength hHLength
-  let m (j : ℕ) := planePathVectorMeasure (G j)
-  have hm (j : ℕ) : (m j).variation univ ≤ eVariationOn (G j) univ :=
-    variation_planePathVectorMeasure_univ_le_length (hG j).1
-  have hMass : (∑' j, (m j).variation univ) < ∞ :=
-    ((ENNReal.tsum_le_tsum hm).trans hGLength).trans_lt (measure_lt_top V.variation univ)
-  obtain ⟨M, hM, hMVar⟩ := exists_vectorMeasure_hasSum_of_variation_summable m hMass
-  have hMassM : M.variation univ ≤ ∑' j, (m j).variation univ := by
-    simpa only [Measure.sum_apply _ MeasurableSet.univ] using hMVar univ
-  let : IsFiniteMeasure M.variation := ⟨hMassM.trans_lt hMass⟩
-  have he : M = V := by
-    apply planeVectorMeasure_ext_of_smooth_tests
+  have hEval : ∀ ω : Plane → Plane →L[ℝ] ℝ, ContDiff ℝ 1 ω → HasCompactSupport ω →
+      (∑' j, planePathOneFormEval (G j) ω) = vectorMeasureOneFormEval V ω := by
     intro ω hω hωS
-    obtain ⟨A, hA⟩ := hωS.exists_bound_of_continuous hω.continuous
-    have hEval := hasSum_vectorMeasureOneFormEval m M
-      (fun j => (ENNReal.le_tsum j).trans_lt hMass) (ENNReal.summable_toReal hMass.ne)
-      (fun t _ => hM t) hω.continuous.measurable hA
-    have hmAct (j : ℕ) : vectorMeasureOneFormEval (m j) ω = planePathOneFormEval (G j) ω :=
-      vectorMeasureOneFormEval_planePath (hG j).1 hω.continuous hA
-    have hMAct : (∑' j, planePathOneFormEval (G j) ω) = vectorMeasureOneFormEval M ω := by
-      simpa only [hmAct] using hEval.tsum_eq
     have hT := hGEval ω hω hωS
-    simp_rw [hHEval (k _) ω hω.continuous, hMAct] at hT
+    simp_rw [hHEval (k _) ω hω.continuous] at hT
     exact tendsto_nhds_unique hT ((hWeak ω hω hωS).comp hk.tendsto_atTop)
-  refine ⟨G, hG, le_antisymm hGLength ?_, he ▸ hM⟩
-  exact (he ▸ hMassM).trans (ENNReal.tsum_le_tsum hm)
+  obtain ⟨hLen, hSum⟩ := planarLoopFamily_represents_of_eval_eq G (fun j => (hG j).1)
+    (hGLength.trans_lt (measure_lt_top V.variation univ)) V hEval
+  exact ⟨G, hG, le_antisymm hGLength hLen, hSum⟩
 
 set_option maxHeartbeats 1250000 in
 /-- Compactness of lifted canonical fillings preserves a mass-additive
@@ -207,7 +243,8 @@ theorem exists_subseq_planarBoundary_with_closedLoops {basis : LatticeBasis} {H 
       A.variation = W.variation.map (fun p : Plane => (p : Torus basis)) ∧
       StrictMono k ∧ Tendsto (fun n => (D (k n)).filling (hH (k n)) (hI (k n))) atTop
         (𝓝 (projectPlanarDensityL1 basis v)) ∧
-      (∀ j : ℕ, LipschitzWith (B / (j + 1 : ℝ≥0)) (G j) ∧ G j 0 = G j 1) ∧
+      (∀ j : ℕ, LipschitzWith (B / (j + 1 : ℝ≥0)) (G j) ∧ G j 0 = G j 1 ∧
+        range (G j) ⊆ closedBall (0 : Plane) (latticeFundamentalRadius basis + (B : ℝ))) ∧
       (∑' j, eVariationOn (G j) univ) = W.variation univ ∧
       ∀ t : Set Plane, HasSum (fun j => planePathVectorMeasure (G j) t) (W t) := by
   choose u V F huI huMass huVar huSupport huProj hV hVProj hVMass hF hVSum using fun n =>
@@ -279,7 +316,7 @@ theorem exists_subseq_planarBoundary_with_closedLoops {basis : LatticeBasis} {H 
     (fun n j => ((hF (k n) j).2.2.1).trans (ballSub (k n)))
     (fun n j => ((hF (k n) j).2.2.2.1).symm ▸ (hF (k n) j).2.2.2.2)
     hLsummable hLBound W hLenLim hEvalLim
-  refine ⟨v, W, G, k, hv.2.2.2, hW, hWProj, hWVar, hk, ?_, fun j => ⟨(hG j).1, (hG j).2.1⟩,
+  refine ⟨v, W, G, k, hv.2.2.2, hW, hWProj, hWVar, hk, ?_, hG,
     hGLen, hGSum⟩
   simpa only [Function.comp_def, huProj] using
     ((projectPlanarDensityL1 basis).continuous.tendsto v).comp hStrong

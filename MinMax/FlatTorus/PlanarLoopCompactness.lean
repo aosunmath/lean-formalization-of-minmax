@@ -133,6 +133,29 @@ private theorem norm_closedPlanePathOneFormEval_le {F : C(I, Plane)} {K L : ℝ�
   rw [planePathOneFormEval, ← intervalIntegral.integral_of_le zero_le_one]
   simpa only [pathExtension, h0, h1, hc, sub_self, map_zero, sub_zero, one_pow, mul_one] using h
 
+/-- Termwise uniform convergence of length-ranked closed loops preserves
+the series of evaluations on any smooth compactly supported one-form. -/
+theorem tendsto_tsum_planePathOneFormEval_of_ranked {F : ℕ → ℕ → C(I, Plane)} {G : ℕ → C(I, Plane)}
+    {R : ℝ≥0} (hF : ∀ n j : ℕ, LipschitzWith (R / (j + 1 : ℝ≥0)) (F n j) ∧ F n j 0 = F n j 1)
+    (hG : ∀ j : ℕ, LipschitzWith (R / (j + 1 : ℝ≥0)) (G j))
+    (hCoord : ∀ j, Tendsto (fun n => F n j) atTop (𝓝 (G j)))
+    {ω : Plane → Plane →L[ℝ] ℝ} (hω : ContDiff ℝ 1 ω) (hωS : HasCompactSupport ω) :
+    Tendsto (fun n => ∑' j, planePathOneFormEval (F n j) ω) atTop
+      (𝓝 (∑' j, planePathOneFormEval (G j) ω)) := by
+  obtain ⟨A, hA⟩ := hωS.exists_bound_of_continuous hω.continuous
+  obtain ⟨L, hL⟩ := ContDiff.lipschitzWith_of_hasCompactSupport hωS hω one_ne_zero
+  let M (j : ℕ) : ℝ := (L : ℝ) * (R : ℝ)^2 * (1 / (j + 1 : ℝ)^2)
+  have hM : Summable M := by
+    have hs := Real.summable_one_div_nat_pow.mpr (by decide : 1 < 2)
+    have hs' := hs.comp_injective (i := Nat.succ) Nat.succ_injective
+    simpa only [M, Function.comp_apply, Nat.cast_succ] using hs'.mul_left ((L : ℝ) * (R : ℝ)^2)
+  apply tendsto_tsum_of_dominated_convergence hM
+    (fun j => tendsto_planePathOneFormEval_of_uniform (hCoord j) (fun n => (hF n j).1) (hG j) hω hωS)
+  refine Eventually.of_forall fun n j => ?_
+  have he := norm_closedPlanePathOneFormEval_le (hF n j).1 (hF n j).2 hL hA
+  simpa only [M, NNReal.coe_div, NNReal.coe_add, NNReal.coe_natCast, NNReal.coe_one, div_pow,
+    mul_one_div, mul_div_assoc] using he
+
 set_option maxHeartbeats 650000 in
 /-- A length-ranked sequence of bounded planar loop families has a
 subsequence with a countable loop limit. The limit preserves the upper
@@ -173,19 +196,7 @@ theorem exists_subseq_planarClosedLoopFamilies {s : Set Plane} (hs : IsCompact s
     change lengthSum G ≤ b
     exact hS.mem_of_tendsto (x := (G, b)) hPair (Eventually.of_forall hMem)
   · intro ω hω hωS
-    obtain ⟨A, hA⟩ := hωS.exists_bound_of_continuous hω.continuous
-    obtain ⟨L, hL⟩ := ContDiff.lipschitzWith_of_hasCompactSupport hωS hω one_ne_zero
-    let M (j : ℕ) : ℝ := (L : ℝ) * (R : ℝ)^2 * (1 / (j + 1 : ℝ)^2)
-    have hM : Summable M := by
-      have hs' := Real.summable_one_div_nat_pow.mpr (by decide : 1 < 2)
-      have hs'' := hs'.comp_injective (i := Nat.succ) Nat.succ_injective
-      simpa only [M, Function.comp_apply, Nat.cast_succ] using hs''.mul_left ((L : ℝ) * (R : ℝ)^2)
-    apply tendsto_tsum_of_dominated_convergence hM
-      (fun j => tendsto_planePathOneFormEval_of_uniform (hCoord j) (fun n => (hF (k n) j).1)
-        (hG' j).1 hω hωS)
-    refine Eventually.of_forall fun n j => ?_
-    have he := norm_closedPlanePathOneFormEval_le (hF (k n) j).1 (hF (k n) j).2.1 hL hA
-    simpa only [M, NNReal.coe_div, NNReal.coe_add, NNReal.coe_natCast, NNReal.coe_one, div_pow,
-      mul_one_div, mul_div_assoc] using he
+    exact tendsto_tsum_planePathOneFormEval_of_ranked (F := fun n => F (k n))
+      (fun n j => ⟨(hF (k n) j).1, (hF (k n) j).2.1⟩) (fun j => (hG' j).1) hCoord hω hωS
 
 end MinMax.FlatTorus

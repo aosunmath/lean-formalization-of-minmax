@@ -142,7 +142,8 @@ theorem exists_dyadic_polygon_filling_increment {F : ℝ → Plane} {K : ℝ≥0
     rw [hFine]
     simp only [ha, hd, dyadicPolygonEval]
 
-private theorem intervalIntegrable_form_velocity {F v : ℝ → Plane}
+/-- A bounded continuous one-form pairs integrably with an integrable path velocity. -/
+theorem intervalIntegrable_form_velocity {F v : ℝ → Plane}
     {ω : Plane → Plane →L[ℝ] ℝ} {s t M : ℝ} (hF : Continuous F) (hω : Continuous ω)
     (hM : ∀ x, ‖ω x‖ ≤ M) (hv : IntervalIntegrable v volume s t) :
     IntervalIntegrable (fun r => ω (F r) (v r)) volume s t := by
