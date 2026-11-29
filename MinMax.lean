@@ -22,3 +22,5 @@ import MinMax.FlatTorus.FourierCurrent
 import MinMax.FlatTorus.FourierPerimeter
 import MinMax.FlatTorus.FourierNoConcentration
 import MinMax.FlatTorus.QuotientFilling
+import MinMax.FlatTorus.FourierPolynomial
+import MinMax.VolumeSpectrum.LipschitzZeroSets
