@@ -20,7 +20,8 @@ open scoped ENNReal
 
 variable {basis : LatticeBasis}
 
-private theorem hasDerivAt_integral_mul_translate {u : Torus basis → ℝ}
+/-- Differentiate a translated periodic test inside its pairing with an integrable density. -/
+theorem hasDerivAt_integral_mul_translate {u : Torus basis → ℝ}
     (hu : Integrable u (latticeProbability basis))
     (ψ : C(Torus basis, ℝ)) (hψ : ψ ∈ differentiableTestAlgebra basis) (v : Plane) (t : ℝ) :
     HasDerivAt (fun s : ℝ => ∫ x, u x * ψ (x + ((s • v : Plane) : Torus basis)) ∂latticeProbability basis)
@@ -54,6 +55,25 @@ private theorem hasDerivAt_integral_mul_translate {u : Torus basis → ℝ}
     exact mul_le_mul_of_nonneg_left (d.norm_coe_le_norm _) (norm_nonneg _)
   · exact Eventually.of_forall fun x s _ => hpoint x s
 
+/-- Translate a periodic test by the image of a plane vector. -/
+def translateTest (ψ : C(Torus basis, ℝ)) (v : Plane) : C(Torus basis, ℝ) :=
+  ⟨fun x => ψ (x + (v : Torus basis)), ψ.continuous.comp (continuous_id.add continuous_const)⟩
+
+theorem translateTest_mem {ψ : C(Torus basis, ℝ)} (hψ : ψ ∈ differentiableTestAlgebra basis) (v : Plane) :
+    translateTest ψ v ∈ differentiableTestAlgebra basis := by
+  change ContDiff ℝ 1 (fun x : Plane => ψ ((x : Torus basis) + (v : Torus basis)))
+  simp only [← QuotientAddGroup.mk_add]
+  exact (show ContDiff ℝ 1 (fun x : Plane => ψ (x : Torus basis)) from hψ).comp
+    (contDiff_id.add (contDiff_const (c := v)))
+
+theorem testDerivative_translateTest (ψ : C(Torus basis, ℝ))
+    (v : Plane) (x : Torus basis) :
+    testDerivative (translateTest ψ v) x = testDerivative ψ (x + (v : Torus basis)) := by
+  obtain ⟨p, rfl⟩ := QuotientAddGroup.mk_surjective x
+  rw [← QuotientAddGroup.mk_add, testDerivative_coe, testDerivative_coe]
+  simp only [translateTest, ContinuousMap.coe_mk, ← QuotientAddGroup.mk_add]
+  exact fderiv_comp_add_right (𝕜 := ℝ) (f := fun y : Plane => ψ (y : Torus basis)) (x := p) v
+
 private theorem integral_mul_translate_eq {u : Torus basis → ℝ}
     (hu : Integrable u (latticeProbability basis))
     (hzero : ∀ ψ : C(Torus basis, ℝ), ψ ∈ differentiableTestAlgebra basis → ∀ v : Plane,
@@ -67,16 +87,9 @@ private theorem integral_mul_translate_eq {u : Torus basis → ℝ}
   let T (t : ℝ) : C(Torus basis, ℝ) :=
     ⟨fun x => ψ (x + z t), ψ.continuous.comp (continuous_id.add continuous_const)⟩
   let F (t : ℝ) (x : Torus basis) := u x * ψ (x + z t)
-  have hψ' : ContDiff ℝ 1 (fun x : Plane => ψ (x : Torus basis)) := hψ
-  have hT (t : ℝ) : T t ∈ differentiableTestAlgebra basis := by
-    change ContDiff ℝ 1 (fun x : Plane => ψ ((x : Torus basis) + z t))
-    simp only [z, ← QuotientAddGroup.mk_add]
-    exact hψ'.comp (contDiff_id.add (contDiff_const (c := t • v)))
-  have hTd (t : ℝ) (x : Torus basis) : testDerivative (T t) x = testDerivative ψ (x + z t) := by
-    obtain ⟨p, rfl⟩ := QuotientAddGroup.mk_surjective x
-    rw [← QuotientAddGroup.mk_add, testDerivative_coe, testDerivative_coe]
-    simp only [T, z, ContinuousMap.coe_mk, ← QuotientAddGroup.mk_add]
-    exact fderiv_comp_add_right (𝕜 := ℝ) (f := fun y : Plane => ψ (y : Torus basis)) (x := p) (t • v)
+  have hT (t : ℝ) : T t ∈ differentiableTestAlgebra basis := translateTest_mem hψ (t • v)
+  have hTd (t : ℝ) (x : Torus basis) : testDerivative (T t) x = testDerivative ψ (x + z t) :=
+    testDerivative_translateTest ψ (t • v) x
   have hInt (t : ℝ) : HasDerivAt (fun s => ∫ x, F s x ∂μ) 0 t := by
     rw [← hzero (T t) (hT t) v]
     simpa only [hTd] using hasDerivAt_integral_mul_translate hu ψ hψ v t
@@ -84,7 +97,8 @@ private theorem integral_mul_translate_eq {u : Torus basis → ℝ}
     (fun t => (hInt t).deriv) (1 : ℝ) 0
   simpa only [F, z, μ, one_smul, zero_smul, QuotientAddGroup.mk_zero, add_zero] using hconst
 
-private theorem integral_testDerivative_probability_eq_zero (ψ : C(Torus basis, ℝ))
+/-- Haar averaging annihilates the directional derivative of a periodic test. -/
+theorem integral_testDerivative_probability_eq_zero (ψ : C(Torus basis, ℝ))
     (hψ : ψ ∈ differentiableTestAlgebra basis) (v : Plane) :
     ∫ x, testDerivative ψ x v ∂latticeProbability basis = 0 := by
   have h := hasDerivAt_integral_mul_translate (u := fun _ => 1) (integrable_const _) ψ hψ v 0
@@ -173,14 +187,21 @@ theorem ae_eq_average_of_zero_distributional_derivative {u : Torus basis → ℝ
   filter_upwards [ae_eq_zero_of_smooth_test_integrals_eq_zero hw h] with x hx
   exact sub_eq_zero.mp hx
 
-private theorem exists_exteriorDerivative_eq_testDerivative (ψ : C(Torus basis, ℝ))
+/-- A periodic scalar test in direction `v` is a boundary test whose
+uniform norm is at most the test norm times the length of `v`. -/
+theorem exists_exteriorDerivative_eq_testDerivative (ψ : C(Torus basis, ℝ))
     (hψ : ψ ∈ differentiableTestAlgebra basis) (v : Plane) :
     ∃ ω : ContinuousOneForm basis, ContDiff ℝ 1 (fun p : Plane => ω (p : Torus basis)) ∧
-      ∀ x, exteriorDerivativeCoefficient ω x = testDerivative ψ x v := by
-  obtain ⟨ℓ, hℓ⟩ := exists_exterior_contraction v
+      ‖ω‖ ≤ ‖ψ‖ * ‖v‖ ∧ ∀ x, exteriorDerivativeCoefficient ω x = testDerivative ψ x v := by
+  obtain ⟨ℓ, hnorm, hℓ⟩ := exists_exterior_contraction_with_norm v
   let ω : ContinuousOneForm basis := ⟨fun x => ψ x • ℓ, ψ.continuous.smul continuous_const⟩
   have hψ' : ContDiff ℝ 1 (fun p : Plane => ψ (p : Torus basis)) := hψ
-  refine ⟨ω, hψ'.smul contDiff_const, fun x => ?_⟩
+  refine ⟨ω, hψ'.smul contDiff_const, ?_, fun x => ?_⟩
+  · apply (ContinuousMap.norm_le ω (mul_nonneg (norm_nonneg _) (norm_nonneg _))).2
+    intro x
+    change ‖ψ x • ℓ‖ ≤ _
+    rw [norm_smul, hnorm]
+    exact mul_le_mul_of_nonneg_right (ψ.norm_coe_le_norm x) (norm_nonneg v)
   have hd (a b : Plane) : testDerivative ω x a b = testDerivative ψ x a * ℓ b := by
     obtain ⟨p, rfl⟩ := QuotientAddGroup.mk_surjective x
     rw [testDerivative_coe, testDerivative_coe]
@@ -189,6 +210,17 @@ private theorem exists_exteriorDerivative_eq_testDerivative (ψ : C(Torus basis,
     exact congrArg (fun D : Plane →L[ℝ] (Plane →L[ℝ] ℝ) => D a b) h
   rw [exteriorDerivativeCoefficient, hd, hd]
   exact hℓ (testDerivative ψ x)
+
+/-- Constancy with respect to normalized flat area. -/
+theorem ae_eq_average_of_zero_normalized_boundary {u : Torus basis → ℝ}
+    (hu : Integrable u (latticeProbability basis))
+    (hzero : ∀ ω : ContinuousOneForm basis, ContDiff ℝ 1 (fun p : Plane => ω (p : Torus basis)) →
+      ∫ x, u x * exteriorDerivativeCoefficient ω x ∂latticeProbability basis = 0) :
+    u =ᵐ[latticeProbability basis] fun _ => ∫ x, u x ∂latticeProbability basis := by
+  apply ae_eq_average_of_zero_distributional_derivative hu
+  intro ψ hψ v
+  obtain ⟨ω, hω, _, he⟩ := exists_exteriorDerivative_eq_testDerivative ψ hψ v
+  simpa only [he] using hzero ω hω
 
 /-- An integrable top-degree density with zero boundary on all smooth
 periodic one-forms equals its Haar average almost everywhere. -/
@@ -204,30 +236,33 @@ theorem ae_eq_average_of_zero_distributional_boundary {u : Torus basis → ℝ}
   change u =ᵐ[ENNReal.ofReal |signedLatticeArea basis| • latticeProbability basis]
     fun _ => ∫ x, u x ∂latticeProbability basis
   apply (Measure.ae_ennreal_smul_measure_iff hArea).mpr
-  apply ae_eq_average_of_zero_distributional_derivative hu'
-  intro ψ hψ v
-  obtain ⟨ω, hω, he⟩ := exists_exteriorDerivative_eq_testDerivative ψ hψ v
+  apply ae_eq_average_of_zero_normalized_boundary hu'
+  intro ω hω
   have h := hzero ω hω
-  simp only [he, latticeArea, integral_smul_measure, ENNReal.toReal_ofReal (abs_nonneg _), smul_eq_mul] at h
+  simp only [latticeArea, integral_smul_measure, ENNReal.toReal_ofReal (abs_nonneg _), smul_eq_mul] at h
   exact (mul_eq_zero.mp h).resolve_left (abs_ne_zero.mpr (signedLatticeArea_ne_zero basis))
+
+/-- The average exterior derivative of a smooth periodic one-form is zero. -/
+theorem integral_exteriorDerivativeCoefficient_probability_eq_zero (ω : ContinuousOneForm basis)
+    (hω : ContDiff ℝ 1 (fun p : Plane => ω (p : Torus basis))) :
+    ∫ x, exteriorDerivativeCoefficient ω x ∂latticeProbability basis = 0 := by
+  have hψ (i : Fin 2) : formComponent i ω ∈ differentiableTestAlgebra basis :=
+    (ContinuousLinearMap.apply ℝ ℝ (coordinateVector i)).contDiff.comp hω
+  have hI (i j : Fin 2) : Integrable (fun x => testDerivative (formComponent i ω) x (coordinateVector j))
+      (latticeProbability basis) := by
+    have hc : Continuous (fun x => testDerivative (formComponent i ω) x (coordinateVector j)) :=
+      (continuous_testDerivative (hψ i)).clm_apply continuous_const
+    exact hc.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+  simp only [exteriorDerivativeCoefficient, ← testDerivative_formComponent _ ω hω]
+  rw [integral_sub (hI 1 0) (hI 0 1), integral_testDerivative_probability_eq_zero _ (hψ 1),
+    integral_testDerivative_probability_eq_zero _ (hψ 0), sub_zero]
 
 /-- The integral of the exterior derivative of a smooth periodic one-form is zero. -/
 theorem integral_exteriorDerivativeCoefficient_eq_zero (ω : ContinuousOneForm basis)
     (hω : ContDiff ℝ 1 (fun p : Plane => ω (p : Torus basis))) :
     ∫ x, exteriorDerivativeCoefficient ω x ∂latticeArea basis = 0 := by
-  have hψ (i : Fin 2) : formComponent i ω ∈ differentiableTestAlgebra basis :=
-    (ContinuousLinearMap.apply ℝ ℝ (coordinateVector i)).contDiff.comp hω
-  have hI (i j : Fin 2) : Integrable (fun x => testDerivative (formComponent i ω) x (coordinateVector j))
-      (latticeArea basis) := by
-    have hc : Continuous (fun x => testDerivative (formComponent i ω) x (coordinateVector j)) :=
-      (continuous_testDerivative (hψ i)).clm_apply continuous_const
-    exact hc.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
-  have hzero (i j : Fin 2) : ∫ x, testDerivative (formComponent i ω) x (coordinateVector j)
-      ∂latticeArea basis = 0 := by
-    rw [latticeArea, integral_smul_measure,
-      integral_testDerivative_probability_eq_zero _ (hψ i), smul_zero]
-  simp only [exteriorDerivativeCoefficient, ← testDerivative_formComponent _ ω hω]
-  rw [integral_sub (hI 1 0) (hI 0 1), hzero, hzero, sub_zero]
+  rw [latticeArea, integral_smul_measure, integral_exteriorDerivativeCoefficient_probability_eq_zero ω hω,
+    smul_zero]
 
 /-- Two integrable integer-valued densities with the same boundary differ by
 an integer constant. Their signed areas differ by that multiple of the torus area. -/

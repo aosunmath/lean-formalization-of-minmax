@@ -21,17 +21,23 @@ variable {basis : LatticeBasis}
 noncomputable abbrev coordinateVector (i : Fin 2) : Plane := EuclideanSpace.single i 1
 
 /-- Exterior multiplication by a suitable constant one-form extracts a
-prescribed directional derivative from a scalar differential. -/
-theorem exists_exterior_contraction (v : Plane) :
-    ∃ ℓ : Plane →L[ℝ] ℝ, ∀ D : Plane →L[ℝ] ℝ,
+prescribed directional derivative, with the same operator norm. -/
+theorem exists_exterior_contraction_with_norm (v : Plane) :
+    ∃ ℓ : Plane →L[ℝ] ℝ, ‖ℓ‖ = ‖v‖ ∧ ∀ D : Plane →L[ℝ] ℝ,
       D (coordinateVector 0) * ℓ (coordinateVector 1) -
         D (coordinateVector 1) * ℓ (coordinateVector 0) = D v := by
-  let ℓ₀ : Plane →L[ℝ] ℝ := PiLp.proj 2 (fun _ : Fin 2 => ℝ) 0
-  let ℓ₁ : Plane →L[ℝ] ℝ := PiLp.proj 2 (fun _ : Fin 2 => ℝ) 1
-  let ℓ : Plane →L[ℝ] ℝ := v 0 • ℓ₁ - v 1 • ℓ₀
-  refine ⟨ℓ, fun D => ?_⟩
-  have h₀ : ℓ (coordinateVector 0) = -v 1 := by simp [ℓ, ℓ₀, ℓ₁, coordinateVector]
-  have h₁ : ℓ (coordinateVector 1) = v 0 := by simp [ℓ, ℓ₀, ℓ₁, coordinateVector]
+  let w : Plane := WithLp.toLp 2 ![-v 1, v 0]
+  let ℓ : Plane →L[ℝ] ℝ := innerSL ℝ w
+  have hw : ‖ℓ‖ = ‖v‖ := by
+    rw [innerSL_apply_norm, ← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)]
+    simp only [EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_two]
+    change (-v 1) ^ 2 + (v 0) ^ 2 = (v 0) ^ 2 + (v 1) ^ 2
+    ring
+  refine ⟨ℓ, hw, fun D => ?_⟩
+  have h₀ : ℓ (coordinateVector 0) = -v 1 := by
+    simp [ℓ, w, coordinateVector, innerSL_apply_apply, EuclideanSpace.inner_single_right]
+  have h₁ : ℓ (coordinateVector 1) = v 0 := by
+    simp [ℓ, w, coordinateVector, innerSL_apply_apply, EuclideanSpace.inner_single_right]
   have hv : v 0 • coordinateVector 0 + v 1 • coordinateVector 1 = v := by
     ext i
     fin_cases i <;> simp [coordinateVector]
@@ -39,6 +45,15 @@ theorem exists_exterior_contraction (v : Plane) :
     simpa only [map_add, map_smul, smul_eq_mul] using congrArg D hv.symm
   rw [h₀, h₁, he]
   ring
+
+/-- Exterior multiplication by a constant one-form extracts a prescribed
+directional derivative from a scalar differential. -/
+theorem exists_exterior_contraction (v : Plane) :
+    ∃ ℓ : Plane →L[ℝ] ℝ, ∀ D : Plane →L[ℝ] ℝ,
+      D (coordinateVector 0) * ℓ (coordinateVector 1) -
+        D (coordinateVector 1) * ℓ (coordinateVector 0) = D v := by
+  obtain ⟨ℓ, _, hℓ⟩ := exists_exterior_contraction_with_norm v
+  exact ⟨ℓ, hℓ⟩
 
 /-- The continuous one-forms in the flat trivialization. -/
 abbrev ContinuousOneForm (basis : LatticeBasis) := C(Torus basis, Plane →L[ℝ] ℝ)

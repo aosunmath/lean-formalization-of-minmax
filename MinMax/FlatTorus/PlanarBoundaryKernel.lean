@@ -1,4 +1,5 @@
 import MinMax.FlatTorus.FourierCurrent
+import MinMax.VolumeSpectrum.IntegralTestDuality
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Geometry.Manifold.PartitionOfUnity
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
@@ -169,32 +170,8 @@ theorem ae_eq_zero_of_zero_planar_distributional_boundary {μ : Measure Plane} {
 
 private noncomputable def integralAgainstCompactTest (μ : Measure Plane) (ψ : Plane → ℝ)
     (hψ : Continuous ψ) (hsupp : HasCompactSupport ψ) : Lp ℝ 1 μ →L[ℝ] ℝ := by
-  let B := (hsupp.exists_bound_of_continuous hψ).choose
-  have hB : ∀ x, ‖ψ x‖ ≤ B := (hsupp.exists_bound_of_continuous hψ).choose_spec
-  have hint (u : Lp ℝ 1 μ) : Integrable (fun x => u x * ψ x) μ :=
-    (L1.integrable_coeFn u).mul_bdd hψ.aestronglyMeasurable (Eventually.of_forall hB)
-  let L : Lp ℝ 1 μ →ₗ[ℝ] ℝ :=
-    { toFun := fun u => ∫ x, u x * ψ x ∂μ
-      map_add' := fun u v => by
-        rw [← integral_add (hint u) (hint v)]
-        apply integral_congr_ae
-        filter_upwards [Lp.coeFn_add u v] with x hx
-        change (u + v) x = u x + v x at hx
-        rw [hx, add_mul]
-      map_smul' := fun r u => by
-        change (∫ x, (r • u) x * ψ x ∂μ) = r * ∫ x, u x * ψ x ∂μ
-        rw [← integral_const_mul]
-        apply integral_congr_ae
-        filter_upwards [Lp.coeFn_smul r u] with x hx
-        change (r • u) x = r * u x at hx
-        rw [hx, mul_assoc] }
-  exact L.mkContinuous B fun u => by
-    change ‖∫ x, u x * ψ x ∂μ‖ ≤ _
-    rw [L1.norm_eq_integral_norm, ← integral_const_mul]
-    refine norm_integral_le_of_norm_le ((L1.integrable_coeFn u).norm.const_mul B) ?_
-    filter_upwards with x
-    rw [norm_mul, mul_comm B]
-    exact mul_le_mul_of_nonneg_left (hB x) (norm_nonneg _)
+  let hB := (hsupp.exists_bound_of_continuous hψ).choose_spec
+  exact integralAgainstBoundedTest μ ψ hψ.aestronglyMeasurable (Eventually.of_forall hB)
 
 set_option maxHeartbeats 600000 in
 /-- If the boundary evaluations of a mass-summable series of planar
