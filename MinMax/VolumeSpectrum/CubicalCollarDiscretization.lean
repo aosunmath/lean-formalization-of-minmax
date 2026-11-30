@@ -338,4 +338,144 @@ theorem roundedProjection_outer {d : ℕ} {L M : ℤ} (hL : 0 < L) (hM : 0 < M)
   push_cast
   field_simp
 
+/-- The splice stage at radius `x.radius`, truncated at the final stage `N`. -/
+def stage {d : ℕ} (R N : ℤ) (x : RadialVertex d) : ℤ :=
+  min N (R - x.radius)
+
+theorem stage_nonneg {d : ℕ} {R N : ℤ} (hN : 0 ≤ N) (x : RadialVertex d)
+    (hxR : x.radius ≤ R) :
+    0 ≤ stage R N x := by
+  exact le_min hN (sub_nonneg.mpr hxR)
+
+theorem stage_le {d : ℕ} (R N : ℤ) (x : RadialVertex d) :
+    stage R N x ≤ N :=
+  min_le_left _ _
+
+/-- Adjacent fine vertices change the truncated depth stage by at most one. -/
+theorem stage_close {d : ℕ} {R N : ℤ} {x y : RadialVertex d}
+    (hxy : CoordinatewiseClose x.coord y.coord) :
+    |stage R N x - stage R N y| ≤ 1 := by
+  calc
+    |stage R N x - stage R N y| ≤
+        max |N - N| |(R - x.radius) - (R - y.radius)| := by
+      exact abs_min_sub_min_le_max _ _ _ _
+    _ = |x.radius - y.radius| := by
+      have he : (R - x.radius) - (R - y.radius) = -(x.radius - y.radius) := by ring
+      rw [sub_self, abs_zero, max_eq_right (abs_nonneg _), he, abs_neg]
+    _ ≤ 1 := radius_close hxy
+
+theorem stage_eq_final {d : ℕ} {R N : ℤ} (x : RadialVertex d)
+    (hx : x.radius ≤ R - N) :
+    stage R N x = N := by
+  rw [stage, min_eq_left]
+  omega
+
+/-- Under `R ≥ 2N + 2`, the final stage has been reached by the inner
+half-radius cube. -/
+theorem stage_eq_final_of_inner {d : ℕ} {R N : ℤ} (x : RadialVertex d)
+    (hR : 2 * N + 2 ≤ R) (hx : 2 * x.radius ≤ R) :
+    stage R N x = N := by
+  apply stage_eq_final x
+  omega
+
+theorem stage_eq_zero {d : ℕ} {R N : ℤ} (hN : 0 ≤ N) (x : RadialVertex d)
+    (hx : x.radius = R) :
+    stage R N x = 0 := by
+  simp [stage, hx, hN]
+
+/-- Evaluate the finite stage family at the rounded coarse-boundary projection. -/
+noncomputable def collarLabel {d : ℕ} {Y : Type*} (F : ℤ → Vertex d → Y)
+    (L R N : ℤ) (x : RadialVertex d) : Y :=
+  F (stage R N x) (roundedProjection L x)
+
+/-- The outer-shell collar has the expected fine-edge bound: horizontal
+transport on the coarse boundary costs at most `2 * d * δ`, and the possible
+single stage change costs at most `ε`. -/
+theorem dist_collarLabel_le {d : ℕ} (hd : 0 < d) {L M R N : ℤ}
+    (hL : 0 < L) (hM : 8 ≤ M) (hN : 0 ≤ N)
+    {Y : Type*} [PseudoMetricSpace Y] (F : ℤ → Vertex d → Y)
+    {δ ε : ℝ} (hδ : 0 ≤ δ) (hε : 0 ≤ ε)
+    (hAxis : ∀ j {z w}, 0 ≤ j → j ≤ N → OnBoundary L z → OnBoundary L w →
+      AxisAdjacent z w → dist (F j z) (F j w) ≤ δ)
+    (hVertical : ∀ j z, 0 ≤ j → j < N → OnBoundary L z →
+      dist (F j z) (F (j + 1) z) ≤ ε)
+    {x y : RadialVertex d} (hxR : x.radius ≤ R) (hyR : y.radius ≤ R)
+    (hxShell : M * L ≤ 2 * x.radius)
+    (hxy : CoordinatewiseClose x.coord y.coord) :
+    dist (collarLabel F L R N x) (collarLabel F L R N y) ≤
+      (2 * d : ℕ) * δ + ε := by
+  let px := roundedProjection L x
+  let py := roundedProjection L y
+  let jx := stage R N x
+  let jy := stage R N y
+  have hpx : OnBoundary L px := roundedProjection_mem_boundary L (le_of_lt hL) x
+  have hpy : OnBoundary L py := roundedProjection_mem_boundary L (le_of_lt hL) y
+  have hpxy : CoordinatewiseClose px py := roundedProjection_close hL hM hxShell hxy
+  have hjx0 : 0 ≤ jx := stage_nonneg hN x hxR
+  have hjy0 : 0 ≤ jy := stage_nonneg hN y hyR
+  have hjxN : jx ≤ N := stage_le R N x
+  have hjyN : jy ≤ N := stage_le R N y
+  have hHorizontal : dist (F jx px) (F jx py) ≤ (2 * d : ℕ) * δ :=
+    boundary_dist_le hd (F jx) hδ
+      (fun hz hw ha => hAxis jx hjx0 hjxN hz hw ha)
+      hpx hpy hpxy
+  have hstages : |jx - jy| ≤ 1 := stage_close hxy
+  change dist (F jx px) (F jy py) ≤ (2 * d : ℕ) * δ + ε
+  rcases (show jy = jx ∨ jy = jx + 1 ∨ jx = jy + 1 by
+    rw [abs_le] at hstages
+    omega) with hsame | hforward | hbackward
+  · calc
+      dist (F jx px) (F jy py) = dist (F jx px) (F jx py) := by rw [hsame]
+      _ ≤ (2 * d : ℕ) * δ := hHorizontal
+      _ ≤ (2 * d : ℕ) * δ + ε := le_add_of_nonneg_right hε
+  · have hv := hVertical jx py hjx0 (by omega) hpy
+    have hv' : dist (F jx py) (F jy py) ≤ ε := by simpa [hforward] using hv
+    exact (dist_triangle _ (F jx py) _).trans (add_le_add hHorizontal hv')
+  · have hv := hVertical jy py hjy0 (by omega) hpy
+    have hv' : dist (F jx py) (F jy py) ≤ ε := by
+      rw [hbackward, dist_comm]
+      exact hv
+    exact (dist_triangle _ (F jx py) _).trans (add_le_add hHorizontal hv')
+
+/-- Once the radial depth is at least `N`, the collar is exactly the common
+final-stage anchor. -/
+theorem collarLabel_eq_anchor {d : ℕ} {L R N : ℤ} {Y : Type*}
+    (F : ℤ → Vertex d → Y) (a : Y)
+    (hFinal : ∀ z, OnBoundary L z → F N z = a)
+    (hL : 0 ≤ L) (x : RadialVertex d) (hx : x.radius ≤ R - N) :
+    collarLabel F L R N x = a := by
+  rw [collarLabel, stage_eq_final x hx]
+  exact hFinal _ (roundedProjection_mem_boundary L hL x)
+
+/-- If `R ≥ 2N + 2`, every positive-radius vertex in the inner half cube
+already carries the common anchor.  The center itself can therefore be filled
+by that same anchor. -/
+theorem collarLabel_eq_anchor_of_inner {d : ℕ} {L R N : ℤ} {Y : Type*}
+    (F : ℤ → Vertex d → Y) (a : Y)
+    (hFinal : ∀ z, OnBoundary L z → F N z = a)
+    (hL : 0 ≤ L) (x : RadialVertex d)
+    (hR : 2 * N + 2 ≤ R) (hx : 2 * x.radius ≤ R) :
+    collarLabel F L R N x = a := by
+  rw [collarLabel, stage_eq_final_of_inner x hR hx]
+  exact hFinal _ (roundedProjection_mem_boundary L hL x)
+
+/-- On the outer boundary, the collar uses stage zero. -/
+theorem collarLabel_outer {d : ℕ} {L R N : ℤ} {Y : Type*}
+    (F : ℤ → Vertex d → Y) (hN : 0 ≤ N) (x : RadialVertex d)
+    (hx : x.radius = R) :
+    collarLabel F L R N x = F 0 (roundedProjection L x) := by
+  simp [collarLabel, stage_eq_zero hN x hx]
+
+/-- Any predicate shared by all supplied stage values is inherited pointwise
+by the collar. -/
+theorem collarLabel_property {d : ℕ} {L R N : ℤ} {Y : Type*}
+    (F : ℤ → Vertex d → Y) (P : Y → Prop) (hL : 0 ≤ L) (hN : 0 ≤ N)
+    (hF : ∀ j z, 0 ≤ j → j ≤ N → OnBoundary L z → P (F j z))
+    (x : RadialVertex d) (hxR : x.radius ≤ R) :
+    P (collarLabel F L R N x) := by
+  apply hF
+  · exact stage_nonneg hN x hxR
+  · exact stage_le R N x
+  · exact roundedProjection_mem_boundary L hL x
+
 end MinMax.CubicalCollar
