@@ -62,6 +62,7 @@ import MinMax.FlatTorus.SpliceParity
 import MinMax.FlatTorus.TorusCellSplice
 import MinMax.FlatTorus.TorusDiscreteInterpolation
 import MinMax.FlatTorus.TorusFlatDiscreteInterpolation
+import MinMax.FlatTorus.TorusSweepoutDiscretization
 import MinMax.FlatTorus.PlanarPuncturePerimeter
 import MinMax.FlatTorus.PlanarBoundaryLocalization
 import MinMax.FlatTorus.ContinuousGraphBoundary
@@ -106,6 +107,8 @@ import MinMax.FlatTorus.TorusLocalBoundaryLift
 import MinMax.FlatTorus.TorusExactLocalBoundary
 import MinMax.FlatTorus.TorusBoundarySheetMeasure
 import MinMax.FlatTorus.TorusIndicatorPerimeter
+import MinMax.FlatTorus.TorusIndicatorIntersection
+import MinMax.FlatTorus.TorusFinitePerimeterPaths
 import MinMax.FlatTorus.QuotientPerimeterBounds
 import MinMax.FlatTorus.MirrorPerimeter
 import MinMax.FlatTorus.FourierPolynomial
@@ -217,6 +220,10 @@ import MinMax.FlatTorus.TriangularDihedralMirrorQuotient
 import MinMax.FlatTorus.TriangularAffineQuotient
 import MinMax.FlatTorus.SquareRotationLattice
 import MinMax.FlatTorus.SphereRotationQuotient
+import MinMax.FlatTorus.SquareMirrorLinearNormalForm
+import MinMax.FlatTorus.SquareAffineMirrorNormalForm
+import MinMax.FlatTorus.SquareGlideMirrorQuotient
+import MinMax.FlatTorus.SquareAffineQuotient
 import MinMax.FlatTorus.TriangularRotationQuotient
 import MinMax.FlatTorus.RotationPointGroupTopology
 import MinMax.FlatTorus.OrbifoldAngles

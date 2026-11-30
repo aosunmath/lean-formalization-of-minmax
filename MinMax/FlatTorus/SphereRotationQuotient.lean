@@ -132,6 +132,20 @@ private theorem latitudeCoordinates_right_inv (p : ℝ × ℂ) :
       (p.2.im : ℂ) * Complex.I).im = p.2.im
     simp [Complex.add_im, Complex.mul_im]
 
+private theorem latitudeCoordinates_neg (p : ThreeSpace) :
+    latitudeCoordinates (-p) = (-(latitudeCoordinates p).1, -(latitudeCoordinates p).2) := by
+  refine Prod.ext ?_ (Complex.ext ?_ ?_)
+  · change (-p 0 + -p 1) / Real.sqrt 2 = -((p 0 + p 1) / Real.sqrt 2)
+    ring
+  · change ((↑((-p 0 - -p 1) / Real.sqrt 2) : ℂ) + (↑(-p 2) : ℂ) * Complex.I).re =
+      (-((↑((p 0 - p 1) / Real.sqrt 2) : ℂ) + (p 2 : ℂ) * Complex.I)).re
+    simp only [Complex.add_re, Complex.neg_re, Complex.ofReal_re, Complex.ofReal_im,
+      Complex.mul_re, Complex.I_re, Complex.I_im, mul_zero, zero_mul, sub_zero, add_zero]
+    ring
+  · change ((↑((-p 0 - -p 1) / Real.sqrt 2) : ℂ) + (↑(-p 2) : ℂ) * Complex.I).im =
+      (-((↑((p 0 - p 1) / Real.sqrt 2) : ℂ) + (p 2 : ℂ) * Complex.I)).im
+    simp [Complex.add_im, Complex.mul_im]
+
 private theorem continuous_latitudeCoordinates : Continuous latitudeCoordinates := by
   have HC (i : Fin 3) : Continuous (fun p : ThreeSpace => p i) :=
     PiLp.continuous_apply 2 (fun _ : Fin 3 => ℝ) i
@@ -241,6 +255,52 @@ theorem quarterTurnCirclePairFold_eq_iff (p q : UnitAddCircle × UnitAddCircle) 
     ← show (circlePairSphere (quarterTurnCirclePair q)).val = swapNegThird (circlePairSphere q).val
       from circlePairInversionQuotient_quarterTurn q,
     Subtype.val_inj, circlePairSphere_eq_iff, circlePairSphere_eq_iff]
+
+/-- The quarter-turn quotient expressed directly in latitude--longitude
+coordinates. -/
+noncomputable def quarterTurnLatitudeFold
+    (p : UnitAddCircle × UnitAddCircle) : LatitudeSphere :=
+  sphereLatitudeHomeomorph (quarterTurnCirclePairFold p)
+
+theorem continuous_quarterTurnLatitudeFold : Continuous quarterTurnLatitudeFold :=
+  sphereLatitudeHomeomorph.continuous.comp continuous_quarterTurnCirclePairFold
+
+theorem quarterTurnLatitudeFold_surjective : Surjective quarterTurnLatitudeFold :=
+  sphereLatitudeHomeomorph.surjective.comp quarterTurnCirclePairFold_surjective
+
+theorem quarterTurnLatitudeFold_eq_iff (p q : UnitAddCircle × UnitAddCircle) :
+    quarterTurnLatitudeFold p = quarterTurnLatitudeFold q ↔
+      (p = q ∨ p = -q) ∨ (p = quarterTurnCirclePair q ∨ p = -quarterTurnCirclePair q) := by
+  change sphereLatitudeHomeomorph (quarterTurnCirclePairFold p) =
+      sphereLatitudeHomeomorph (quarterTurnCirclePairFold q) ↔ _
+  rw [sphereLatitudeHomeomorph.injective.eq_iff, quarterTurnCirclePairFold_eq_iff]
+
+/-- On the quarter-turn quotient sphere, the double glide acts by reflection
+of the real latitude coordinate. -/
+theorem quarterTurnLatitudeFold_doubleGlide (p : UnitAddCircle × UnitAddCircle) :
+    (quarterTurnLatitudeFold (doubleGlideCirclePair p)).val =
+      (-(quarterTurnLatitudeFold p).val.1, (quarterTurnLatitudeFold p).val.2) := by
+  simp only [quarterTurnLatitudeFold, quarterTurnCirclePairFold,
+    sphereDiagonalHalfTurnFold, comp_apply, sphereLatitudeHomeomorph.apply_symm_apply]
+  have hSphere : (circlePairSphere (doubleGlideCirclePair p)).val =
+      -(circlePairSphere p).val := circlePairInversionQuotient_doubleGlide p
+  have hLatitude :
+      (sphereLatitudeHomeomorph (circlePairSphere (doubleGlideCirclePair p))).val =
+        (-(sphereLatitudeHomeomorph (circlePairSphere p)).val.1,
+          -(sphereLatitudeHomeomorph (circlePairSphere p)).val.2) := by
+    change latitudeCoordinates (circlePairSphere (doubleGlideCirclePair p)).val =
+      (-(latitudeCoordinates (circlePairSphere p).val).1,
+        -(latitudeCoordinates (circlePairSphere p).val).2)
+    rw [hSphere, latitudeCoordinates_neg]
+  rw [show sphereLatitudeHomeomorph (circlePairSphere (doubleGlideCirclePair p)) =
+      ⟨(-(sphereLatitudeHomeomorph (circlePairSphere p)).val.1,
+        -(sphereLatitudeHomeomorph (circlePairSphere p)).val.2), by
+          rw [norm_neg]
+          nlinarith [(sphereLatitudeHomeomorph (circlePairSphere p)).property]⟩ from
+      Subtype.ext hLatitude]
+  apply Prod.ext
+  · rfl
+  · simp [latitudeFold, complexRadialSquare]
 
 namespace AffineTorusAction
 
