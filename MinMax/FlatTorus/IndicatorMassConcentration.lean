@@ -27,7 +27,9 @@ private theorem exists_pos_le_finset {I : Type*} (s : Finset I) (r : I → ℝ)
     · exact min_le_left _ _
     · exact (min_le_right _ _).trans (hδle j hj)
 
-private theorem exists_radius_measure_ball_lt {Y : Type*}
+/-- A finite measure without atoms on a compact metric space assigns
+uniformly small mass to sufficiently small balls. -/
+theorem exists_radius_measure_ball_lt {Y : Type*}
     [MetricSpace Y] [CompactSpace Y] [MeasurableSpace Y] [BorelSpace Y]
     (μ : Measure Y) [IsFiniteMeasure μ] [NullSingletonClass μ] {ε : ℝ≥0∞} (hε : 0 < ε) :
     ∃ δ : ℝ, 0 < δ ∧ ∀ y : Y, μ (ball y δ) < ε := by

@@ -1,5 +1,7 @@
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Algebra.Order.Floor.Semifield
+import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Order.Interval.Set.Basic
 import Mathlib.Topology.UnitInterval
 import Mathlib.Tactic.Ring
@@ -105,6 +107,41 @@ theorem lt_quaternaryPrefix_iff (k n i : ℕ) (hk : k < 4 ^ n) :
     rw [← quaternaryPrefixFloor_succ_add_digit k j]
     exact Nat.add_le_add_left (Nat.mul_le_mul_right _ (Nat.succ_le_of_lt hd)) _
 
+/-- An index in a proper prefix belongs to at most one of its digit blocks. -/
+theorem quaternaryPrefix_digitBlock_unique (k i j l d e : ℕ)
+    (hd : d < quaternaryPrefixDigit k j) (he : e < quaternaryPrefixDigit k l)
+    (hj : i ∈ Ico (quaternaryPrefixFloor k (j + 1) + d * 4 ^ j)
+      (quaternaryPrefixFloor k (j + 1) + (d + 1) * 4 ^ j))
+    (hl : i ∈ Ico (quaternaryPrefixFloor k (l + 1) + e * 4 ^ l)
+      (quaternaryPrefixFloor k (l + 1) + (e + 1) * 4 ^ l)) :
+    j = l ∧ d = e := by
+  have hBand (a b : ℕ) (hb : b < quaternaryPrefixDigit k a)
+      (ha : i ∈ Ico (quaternaryPrefixFloor k (a + 1) + b * 4 ^ a)
+        (quaternaryPrefixFloor k (a + 1) + (b + 1) * 4 ^ a)) :
+      i ∈ Ico (quaternaryPrefixFloor k (a + 1)) (quaternaryPrefixFloor k a) := by
+    refine ⟨(Nat.le_add_right _ _).trans ha.1, ha.2.trans_le ?_⟩
+    rw [← quaternaryPrefixFloor_succ_add_digit k a]
+    exact Nat.add_le_add_left (Nat.mul_le_mul_right _ (Nat.succ_le_of_lt hb)) _
+  have hAnti : Antitone (quaternaryPrefixFloor k) :=
+    antitone_nat_of_succ_le (quaternaryPrefixFloor_succ_le k)
+  have hJ := hBand j d hd hj
+  have hL := hBand l e he hl
+  have hEq : j = l := by
+    rcases lt_trichotomy j l with h | h | h
+    · exact (Nat.lt_irrefl i (hL.2.trans_le ((hAnti (Nat.succ_le_of_lt h)).trans hJ.1))).elim
+    · exact h
+    · exact (Nat.lt_irrefl i (hJ.2.trans_le ((hAnti (Nat.succ_le_of_lt h)).trans hL.1))).elim
+  subst l
+  refine ⟨rfl, ?_⟩
+  rcases lt_trichotomy d e with h | h | h
+  · have hLe := Nat.add_le_add_left (Nat.mul_le_mul_right (4 ^ j) (Nat.succ_le_of_lt h))
+      (quaternaryPrefixFloor k (j + 1))
+    exact (Nat.lt_irrefl i (hj.2.trans_le (hLe.trans hl.1))).elim
+  · exact h
+  · have hLe := Nat.add_le_add_left (Nat.mul_le_mul_right (4 ^ j) (Nat.succ_le_of_lt h))
+      (quaternaryPrefixFloor k (j + 1))
+    exact (Nat.lt_irrefl i (hl.2.trans_le (hLe.trans hj.1))).elim
+
 /-- At most three blocks at every depth of a dyadic square subdivision
 have a total side-length budget of three times the starting scale. -/
 theorem quaternaryPrefix_sideLengthBudget (n : ℕ) {r : ℝ} (hr : 0 ≤ r) :
@@ -113,6 +150,30 @@ theorem quaternaryPrefix_sideLengthBudget (n : ℕ) {r : ℝ} (hr : 0 ≤ r) :
     _ ≤ ∑' j : ℕ, (3 * r) / (2 : ℝ) / 2 ^ j :=
       (summable_geometric_two' (3 * r)).sum_le_tsum _ (fun _ _ => by positivity)
     _ = _ := tsum_geometric_two' (3 * r)
+
+/-- The actual digit-selected square side lengths have total at most three
+times the starting side length. -/
+theorem sum_quaternaryPrefix_digitSideLengths_le (n k : ℕ) {r : ℝ} (hr : 0 ≤ r) :
+    (∑ i : Σ j : Fin n, Fin (quaternaryPrefixDigit k j.val),
+      r / (2 : ℝ) ^ (n - i.1.val)) ≤ 3 * r := by
+  calc
+    _ = ∑ j : Fin n, (quaternaryPrefixDigit k j.val : ℝ) * (r / (2 : ℝ) ^ (n - j.val)) := by
+      rw [Fintype.sum_sigma]
+      simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+    _ ≤ ∑ j : Fin n, (3 : ℝ) * (r / (2 : ℝ) ^ (n - j.val)) :=
+      Finset.sum_le_sum fun j _ => mul_le_mul_of_nonneg_right
+        (by exact_mod_cast quaternaryPrefixDigit_le_three k j.val)
+        (div_nonneg hr (by positivity))
+    _ = ∑ j ∈ Finset.range n, (3 : ℝ) * (r / (2 : ℝ) ^ (n - (n - 1 - j))) := by
+      exact (Fin.sum_univ_eq_sum_range (fun j : ℕ => (3 : ℝ) * (r / (2 : ℝ) ^ (n - j))) n).trans
+        (Finset.sum_range_reflect (fun j => (3 : ℝ) * (r / (2 : ℝ) ^ (n - j))) n).symm
+    _ = ∑ j ∈ Finset.range n, (3 * r) / (2 : ℝ) / 2 ^ j := by
+      apply Finset.sum_congr rfl
+      intro j hj
+      have hEq : n - (n - 1 - j) = j + 1 := by have hj' := Finset.mem_range.mp hj; omega
+      rw [hEq, pow_succ, div_div]
+      ring
+    _ ≤ _ := quaternaryPrefix_sideLengthBudget n hr
 
 /-- At depth `n`, the prefix at a parameter contains every complete
 parameter interval of length `4⁻ⁿ` before that parameter. -/

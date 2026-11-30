@@ -53,6 +53,11 @@ import MinMax.FlatTorus.PlanarFiniteMirrorPerimeter
 import MinMax.FlatTorus.PlanarLinearStrips
 import MinMax.FlatTorus.PlanarDyadicSquares
 import MinMax.FlatTorus.PlanarDyadicCells
+import MinMax.FlatTorus.PlanarBoxRestriction
+import MinMax.FlatTorus.PlanarDisjointRestrictions
+import MinMax.FlatTorus.PlanarDyadicPrefixPerimeter
+import MinMax.FlatTorus.PlanarDyadicPrefixBoxBound
+import MinMax.FlatTorus.PlanarDyadicPrefixRefinement
 import MinMax.FlatTorus.PlanarLinearMirrorPerimeter
 import MinMax.FlatTorus.StripAveraging
 import MinMax.FlatTorus.PlanarSplicePerimeter
@@ -115,11 +120,16 @@ import MinMax.FlatTorus.TorusDensityMassTopology
 import MinMax.FlatTorus.IndicatorMassMetric
 import MinMax.FlatTorus.TorusMassTranslation
 import MinMax.FlatTorus.TorusMassCompactness
+import MinMax.FlatTorus.TorusDyadicPrefixPerimeter
+import MinMax.FlatTorus.TorusDyadicCellConcentration
+import MinMax.FlatTorus.TorusDyadicPrefixMesh
+import MinMax.FlatTorus.TorusDyadicPrefixPath
 import MinMax.FlatTorus.QuotientMassMetric
 import MinMax.FlatTorus.TorusDensityPerimeter
 import MinMax.FlatTorus.TorusLocalPerimeter
 import MinMax.FlatTorus.TorusLocalBoundaryFromPlanar
 import MinMax.FlatTorus.TorusPlanarDensityCharts
+import MinMax.FlatTorus.TorusPlanarRestriction
 import MinMax.FlatTorus.TorusPerimeterFromCover
 import MinMax.FlatTorus.TorusPerimeterAcrossPunctures
 import MinMax.FlatTorus.TorusPerimeterAcrossMirrors
@@ -270,5 +280,6 @@ import MinMax.VolumeSpectrum.CoverPowerVanishing
 import MinMax.VolumeSpectrum.CoverPullback
 import MinMax.VolumeSpectrum.DiscreteRefinementLimit
 import MinMax.VolumeSpectrum.QuaternaryPrefixes
+import MinMax.VolumeSpectrum.DyadicParameterPath
 import MinMax.VolumeSpectrum.CoverPowerOverBase
 import MinMax.VolumeSpectrum.IndicatorCoverProximity

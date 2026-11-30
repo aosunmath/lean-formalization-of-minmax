@@ -20,6 +20,17 @@ private theorem coeFn_densitySplice_ite (S : Set X) (hS : MeasurableSet S) (u v 
       indicator_of_notMem (show x ∉ Sᶜ from fun hc => hc h), zero_add]
   · rw [hx, Pi.add_apply, ite_eq_right h, indicator_of_notMem h, indicator_of_mem (show x ∈ Sᶜ from h), add_zero]
 
+/-- Splicing with zero is restriction to the chosen set. -/
+theorem ae_densitySplice_zero_eq_indicator (S : Set X) (hS : MeasurableSet S) (v : Lp ℝ 1 μ) :
+    densitySplice S hS 0 v =ᵐ[μ] S.indicator v := by
+  filter_upwards [coeFn_densitySplice S hS 0 v, Lp.coeFn_zero (E := ℝ) (p := 1) (μ := μ)]
+    with x hx hZero
+  change (0 : Lp ℝ 1 μ) x = (0 : ℝ) at hZero
+  rw [hx, Pi.add_apply]
+  by_cases h : x ∈ S
+  · rw [indicator_of_notMem (show x ∉ Sᶜ from fun hx => hx h), zero_add]
+  · rw [indicator_of_mem (show x ∈ Sᶜ from h), hZero, zero_add]
+
 @[simp] theorem densitySplice_empty (u v : Lp ℝ 1 μ) (h : MeasurableSet (∅ : Set X)) :
     densitySplice ∅ h u v = u := by
   classical
