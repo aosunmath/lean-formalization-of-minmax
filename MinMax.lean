@@ -110,6 +110,9 @@ import MinMax.FlatTorus.QuotientBoundaryConcentration
 import MinMax.FlatTorus.QuotientDensityLiftObstruction
 import MinMax.FlatTorus.TorusDensityMassDistance
 import MinMax.FlatTorus.TorusDensityMassTopology
+import MinMax.FlatTorus.IndicatorMassMetric
+import MinMax.FlatTorus.TorusMassCompactness
+import MinMax.FlatTorus.QuotientMassMetric
 import MinMax.FlatTorus.TorusDensityPerimeter
 import MinMax.FlatTorus.TorusLocalPerimeter
 import MinMax.FlatTorus.TorusLocalBoundaryFromPlanar
