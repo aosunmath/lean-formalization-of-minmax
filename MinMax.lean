@@ -351,4 +351,5 @@ import MinMax.VolumeSpectrum.CubicalCellRefinement
 import MinMax.VolumeSpectrum.FiniteOrbitFundamentalDomain
 import MinMax.VolumeSpectrum.CoverPowerOverBase
 import MinMax.VolumeSpectrum.IndicatorCoverProximity
+import MinMax.VolumeSpectrum.IndicatorClassL1Metric
 import MinMax.VolumeSpectrum.InvariantCoverPathLift

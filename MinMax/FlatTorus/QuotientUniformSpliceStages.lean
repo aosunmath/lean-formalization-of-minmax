@@ -1,5 +1,6 @@
 import MinMax.FlatTorus.TorusUniformSpliceStages
 import MinMax.FlatTorus.QuotientControlledMassInterpolation
+import MinMax.VolumeSpectrum.IndicatorClassL1Metric
 
 /-!
 # Simultaneous splicing near a quotient anchor
@@ -23,6 +24,7 @@ def HasQuotientSpliceStages {J : Type*}
     (N : ℕ) (ε η : ℝ) : Prop :=
   letI := A.torusMulAction
   letI := quotientIndicatorMassMetric (G := G) (basis := basis)
+  letI := IndicatorFilling.l1ClassMetric (torusOrbitArea G basis)
   let L := liftTorusOrbitFilling (G := G) (basis := basis)
   let m : ℝ := Nat.card G
   ∃ p : ℕ → J → A.QuotientFinitePerimeterFilling,
@@ -35,6 +37,8 @@ def HasQuotientSpliceStages {J : Type*}
     (∀ n j, quotientLiftedIndicatorFlatDist (A.quotientMassClass (p n j)).val (A.quotientMassClass a).val ≤
       max 1 (torusFillingPoincareConstant basis) *
         quotientLiftedIndicatorFlatDist (A.quotientMassClass (f j)).val (A.quotientMassClass a).val) ∧
+    (∀ n j, dist (A.quotientMassClass (p n j)).val (A.quotientMassClass a).val ≤
+      dist (A.quotientMassClass (f j)).val (A.quotientMassClass a).val) ∧
     ∀ n j, ∃ W : VectorMeasure (Torus basis) Plane, IsFiniteMeasure W.variation ∧
       (∀ ω : SmoothTorusOneForm basis, areaDensityBoundary ω.val ω.property (L (p n j).val).val =
         vectorMeasureOneFormEval W ω.val) ∧
@@ -68,7 +72,7 @@ theorem exists_uniform_quotientSpliceStages_near_anchor
   let _ := A.torusMulAction
   let _ := A.orbitMetric
   let _ := quotientIndicatorMassMetric (G := G) (basis := basis)
-  let _ := quotientLiftedIndicatorFlatMetric (G := G) (basis := basis)
+  let _ := IndicatorFilling.l1ClassMetric (torusOrbitArea G basis)
   intro π L hV
   let μ := latticeArea basis
   let ν := torusOrbitArea G basis
@@ -80,27 +84,34 @@ theorem exists_uniform_quotientSpliceStages_near_anchor
     (J := J) (L a.val) V hV B hr hε (A.ae_affineInvariant_liftTorusOrbitFilling · a.val)
   refine ⟨δ / (m * K), div_pos hδ (mul_pos hm hK), M, hM, ?_⟩
   intro f U hFin hU hB hLocal hNear
+  have hCompare (j : J) :
+      dist (A.quotientMassClass a).val (A.quotientMassClass (f j)).val ≤ K *
+        quotientLiftedIndicatorFlatDist (A.quotientMassClass (f j)).val (A.quotientMassClass a).val := by
+    change dist (IndicatorFilling.project ν a.val) (IndicatorFilling.project ν (f j).val) ≤ _
+    rw [IndicatorFilling.l1ClassDist_project]
+    let _ := quotientLiftedIndicatorFlatMetric (G := G) (basis := basis)
+    have h := (quotientLiftedIndicatorFlatDist_comparison a.val (f j).val).2
+    change _ ≤ K * dist (A.quotientMassClass a).val (A.quotientMassClass (f j)).val at h
+    rwa [dist_comm (A.quotientMassClass a).val] at h
+  have hLiftNorm (c : IndicatorFilling ν) : ‖(L c).val - (L a.val).val‖ = m * dist c a.val := by
+    rw [← show dist (L c) (L a.val) = ‖(L c).val - (L a.val).val‖ by rw [Subtype.dist_eq, dist_eq_norm],
+      dist_liftTorusOrbitFilling]
   have hOrient (j : J) : ∃ g : IndicatorFilling ν, ∃ T : VectorMeasure (Torus basis) Plane,
       IsFiniteMeasure T.variation ∧ T.variation = (U j).variation ∧
       IndicatorFilling.project ν g = IndicatorFilling.project ν (f j).val ∧
       (∀ ω : SmoothTorusOneForm basis,
         areaDensityBoundary ω.val ω.property (L g).val = vectorMeasureOneFormEval T ω.val) ∧
-      ‖(L g).val - (L a.val).val‖ ≤ m * (K *
-        quotientLiftedIndicatorFlatDist (A.quotientMassClass (f j)).val (A.quotientMassClass a).val) := by
+      ‖(L g).val - (L a.val).val‖ = m *
+        dist (A.quotientMassClass a).val (A.quotientMassClass (f j)).val := by
     let b := (f j).val
     let b' := IndicatorFilling.complement ν b
-    have hNear' := (quotientLiftedIndicatorFlatDist_comparison a.val b).2
-    change min (dist a.val b) (dist a.val b') ≤ K * dist (A.quotientMassClass a).val (A.quotientMassClass (f j)).val at hNear'
-    rw [dist_comm (A.quotientMassClass a).val] at hNear'
-    have hLiftNorm (c : IndicatorFilling ν) : ‖(L c).val - (L a.val).val‖ = m * dist a.val c := by
-      rw [← show dist (L c) (L a.val) = ‖(L c).val - (L a.val).val‖ by rw [Subtype.dist_eq, dist_eq_norm],
-        dist_liftTorusOrbitFilling, dist_comm c]
+    have hDist : dist (A.quotientMassClass a).val (A.quotientMassClass (f j)).val =
+        min (dist a.val b) (dist a.val b') := IndicatorFilling.l1ClassDist_project ν a.val b
     by_cases h : dist a.val b ≤ dist a.val b'
-    · rw [min_eq_left h] at hNear'
-      exact ⟨b, U j, inferInstance, rfl, rfl, hU j, (hLiftNorm b).trans_le (mul_le_mul_of_nonneg_left hNear' hm.le)⟩
-    · rw [min_eq_right (le_of_not_ge h)] at hNear'
+    · exact ⟨b, U j, inferInstance, rfl, rfl, hU j, by rw [hLiftNorm, hDist, min_eq_left h, dist_comm b]⟩
+    · rw [min_eq_right (le_of_not_ge h)] at hDist
       refine ⟨b', -U j, ?_, VectorMeasure.variation_neg _, ?_, ?_,
-        (hLiftNorm b').trans_le (mul_le_mul_of_nonneg_left hNear' hm.le)⟩
+        by rw [hLiftNorm, hDist, dist_comm b']⟩
       · rw [VectorMeasure.variation_neg]
         infer_instance
       · exact (IndicatorFilling.project_eq_iff ν).mpr (Or.inr rfl)
@@ -109,10 +120,14 @@ theorem exists_uniform_quotientSpliceStages_near_anchor
           areaDensityBoundary_complement, vectorMeasureOneFormEval_neg, hU j ω]
   choose g T hTfin hTvar hg hT hLnear using hOrient
   let _ (j : J) : IsFiniteMeasure (T j).variation := hTfin j
+  have hLiftClose (j : J) : ‖(L (g j)).val - (L a.val).val‖ ≤ m * (K *
+      quotientLiftedIndicatorFlatDist (A.quotientMassClass (f j)).val (A.quotientMassClass a).val) := by
+    rw [hLnear]
+    exact mul_le_mul_of_nonneg_left (hCompare j) hm.le
   obtain ⟨N, hN, ⟨P⟩⟩ := hSplice (fun j => L (g j)) T hT
     (fun j k => A.ae_affineInvariant_liftTorusOrbitFilling k (g j))
     (fun j => by rw [hTvar]; exact hB j)
-    (fun j x => by rw [hTvar]; exact hLocal j x) (fun j => (hLnear j).trans_lt (by
+    (fun j x => by rw [hTvar]; exact hLocal j x) (fun j => (hLiftClose j).trans_lt (by
       rw [← mul_assoc]
       exact (lt_div_iff₀' (mul_pos hm hK)).mp (hNear j)))
   let E := A.quotientFillingHomeomorphInvariant
@@ -135,7 +150,7 @@ theorem exists_uniform_quotientSpliceStages_near_anchor
         (torusFillingMassCost (P.stage n j) (P.stage t k)).toReal / m := by
     change (torusFillingMassCost (L (p n j).val) (L (p t k).val)).toReal / m = _
     rw [hp, hp]
-  refine ⟨N, hN, p, hStart, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨N, hN, p, hStart, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro n j hn
     apply Subtype.ext
     exact liftTorusOrbitFilling_injective ((hp n j).trans (P.finish n j hn))
@@ -161,7 +176,15 @@ theorem exists_uniform_quotientSpliceStages_near_anchor
     change torusFillingFlatCost (L (p n j).val) (L a.val) / m ≤ _
     rw [hp, div_le_iff₀ hm, mul_comm _ m]
     exact ((torusFillingFlatCost_comparison _ _).1.trans (min_le_left _ _)).trans
-      ((P.near n j).trans (hLnear j))
+      ((P.near n j).trans (hLiftClose j))
+  · intro n j
+    have hNorm := P.near n j
+    rw [← hp, hLnear, hLiftNorm] at hNorm
+    have h := (le_of_mul_le_mul_left hNorm hm)
+    change dist (IndicatorFilling.project ν (p n j).val) (IndicatorFilling.project ν a.val) ≤
+      dist _ _
+    rw [IndicatorFilling.l1ClassDist_project, dist_comm (A.quotientMassClass (f j)).val]
+    exact (min_le_left _ _).trans h
   · intro n j
     have hLiftStage : liftTorusOrbitFilling (p n j).val = P.stage n j := hp n j
     rw [hLiftStage, ← hTvar j]

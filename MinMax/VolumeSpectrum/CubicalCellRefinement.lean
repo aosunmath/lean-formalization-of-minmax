@@ -39,7 +39,7 @@ private theorem zero_of_vertexRadius_nonpos {d : ℕ} (x : Vertex d) (hx : verte
 vertices and using its final anchor at the center. This preserves a
 pointwise bound and gives the coordinatewise refinement on every outer
 face, with an explicit bound on all fine edges. -/
-theorem exists_cubical_refinement_of_splice_stages {d : ℕ} (hd : 0 < d) {L M N : ℤ}
+theorem exists_cubical_refinement_of_splice_stages_all_dimensions {d : ℕ} {L M N : ℤ}
     (hL : 0 < L) (hM : 8 ≤ M) (hN : 0 ≤ N) (hR : 2 * N + 2 ≤ M * L)
     {Y : Type*} [PseudoMetricSpace Y] (F : ℤ → Vertex d → Y) (a : Y)
     {δ ε : ℝ} (hδ : 0 ≤ δ) (hε : 0 ≤ ε)
@@ -92,7 +92,7 @@ theorem exists_cubical_refinement_of_splice_stages {d : ℕ} (hd : 0 < d) {L M N
           (fun i => by simpa [hy0] using hxy i)
         omega
       simp only [Q, dite_eq_left hxp, dite_eq_left hyp]
-      exact dist_collarLabel_le hd hL hM hN F hδ hε hAxis hVertical hX hY hxs hxy
+      exact dist_collarLabel_le_of_pos_radius hL hM hN F hδ hε hAxis hVertical hX hY hxs hxy
     · by_cases hys : R ≤ 2 * vertexRadius y
       · have hyp : 0 < vertexRadius y := by omega
         have hxy' : CoordinatewiseClose y x := fun i => by simpa [abs_sub_comm] using hxy i
@@ -104,7 +104,7 @@ theorem exists_cubical_refinement_of_splice_stages {d : ℕ} (hd : 0 < d) {L M N
           omega
         rw [dist_comm]
         simp only [Q, dite_eq_left hyp, dite_eq_left hxp]
-        exact dist_collarLabel_le hd hL hM hN F hδ hε hAxis hVertical hY hX hys hxy'
+        exact dist_collarLabel_le_of_pos_radius hL hM hN F hδ hε hAxis hVertical hY hX hys hxy'
       · rw [hCenter x (by omega), hCenter y (by omega), dist_self]
         exact hNonneg
   · intro x hx
@@ -112,5 +112,24 @@ theorem exists_cubical_refinement_of_splice_stages {d : ℕ} (hd : 0 < d) {L M N
     · simp only [Q, dite_eq_left h]
       exact collarLabel_property F P hL.le hN hP (radialVertex x h) ((vertexRadius_le_iff x R).mpr hx)
     · simpa only [Q, dite_eq_right h] using ha
+
+/-- Whole-cell refinement in dimension at least two. -/
+theorem exists_cubical_refinement_of_splice_stages {d : ℕ} (_hd : 0 < d) {L M N : ℤ}
+    (hL : 0 < L) (hM : 8 ≤ M) (hN : 0 ≤ N) (hR : 2 * N + 2 ≤ M * L)
+    {Y : Type*} [PseudoMetricSpace Y] (F : ℤ → Vertex d → Y) (a : Y)
+    {δ ε : ℝ} (hδ : 0 ≤ δ) (hε : 0 ≤ ε)
+    (hAxis : ∀ t {z w}, 0 ≤ t → t ≤ N → OnBoundary L z → OnBoundary L w →
+      AxisAdjacent z w → dist (F t z) (F t w) ≤ δ)
+    (hVertical : ∀ t z, 0 ≤ t → t < N → OnBoundary L z → dist (F t z) (F (t + 1) z) ≤ ε)
+    (hFinal : ∀ z, OnBoundary L z → F N z = a)
+    (P : Y → Prop) (hP : ∀ t z, 0 ≤ t → t ≤ N → OnBoundary L z → P (F t z)) (ha : P a) :
+    ∃ Q : Vertex d → Y,
+      (∀ x, OnBoundary (M * L) x → Q x = F 0 (fun i => ⌊(x i : ℝ) / M⌋)) ∧
+      (∀ x y, InCube (M * L) x → InCube (M * L) y → CoordinatewiseClose x y →
+        dist (Q x) (Q y) ≤ (2 * d : ℕ) * δ + ε) ∧
+      (∀ x, InCube (M * L) x → P (Q x)) ∧
+      ∀ x, 2 * vertexRadius x ≤ M * L → Q x = a :=
+  exists_cubical_refinement_of_splice_stages_all_dimensions hL hM hN hR F a hδ hε
+    hAxis hVertical hFinal P hP ha
 
 end MinMax.CubicalCollar

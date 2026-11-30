@@ -141,6 +141,36 @@ theorem boundary_dist_le {d : ℕ} (hd : 0 < d) {L : ℤ} {Y : Type*}
         exact_mod_cast (show d + 1 ≤ 2 * d by omega)
       simpa [add_mul, Nat.cast_mul] using mul_le_mul_of_nonneg_right hdim hδ
 
+/-- At a positive radius the boundary estimate also applies to an
+interval, where coordinatewise close boundary vertices coincide. -/
+theorem boundary_dist_le_of_pos_radius {d : ℕ} {L : ℤ} (hL : 0 < L)
+    {Y : Type*} [PseudoMetricSpace Y] (f : Vertex d → Y) {δ : ℝ} (hδ : 0 ≤ δ)
+    (hEdge : ∀ {x y}, OnBoundary L x → OnBoundary L y → AxisAdjacent x y →
+      dist (f x) (f y) ≤ δ)
+    {x y : Vertex d} (hx : OnBoundary L x) (hy : OnBoundary L y)
+    (hxy : CoordinatewiseClose x y) :
+    dist (f x) (f y) ≤ (2 * d : ℕ) * δ := by
+  cases d with
+  | zero =>
+    have hIdx (i : Fin (0 + 1)) : i = 0 := by
+      apply Fin.ext
+      have hi := i.isLt
+      change i.val = 0
+      omega
+    obtain ⟨i, hi⟩ := hx.2
+    obtain ⟨j, hj⟩ := hy.2
+    rw [hIdx i] at hi
+    rw [hIdx j] at hj
+    have hDist := abs_le.mp (hxy 0)
+    have h0 : x 0 = y 0 := by
+      rcases (abs_eq hL.le).mp hi with (h | h) <;>
+        rcases (abs_eq hL.le).mp hj with (h' | h') <;> omega
+    have h : x = y := funext fun i => by
+      rw [hIdx i, h0]
+    subst y
+    simp
+  | succ d => exact boundary_dist_le (Nat.zero_lt_succ _) f hδ hEdge hx hy hxy
+
 /-- A centered integer vertex bundled with its positive supremum radius.
 The extreme-coordinate field is the finite-dimensional attainment statement. -/
 structure RadialVertex (d : ℕ) where
@@ -391,7 +421,7 @@ noncomputable def collarLabel {d : ℕ} {Y : Type*} (F : ℤ → Vertex d → Y)
 /-- The outer-shell collar has the expected fine-edge bound: horizontal
 transport on the coarse boundary costs at most `2 * d * δ`, and the possible
 single stage change costs at most `ε`. -/
-theorem dist_collarLabel_le {d : ℕ} (hd : 0 < d) {L M R N : ℤ}
+theorem dist_collarLabel_le_of_pos_radius {d : ℕ} {L M R N : ℤ}
     (hL : 0 < L) (hM : 8 ≤ M) (hN : 0 ≤ N)
     {Y : Type*} [PseudoMetricSpace Y] (F : ℤ → Vertex d → Y)
     {δ ε : ℝ} (hδ : 0 ≤ δ) (hε : 0 ≤ ε)
@@ -416,7 +446,7 @@ theorem dist_collarLabel_le {d : ℕ} (hd : 0 < d) {L M R N : ℤ}
   have hjxN : jx ≤ N := stage_le R N x
   have hjyN : jy ≤ N := stage_le R N y
   have hHorizontal : dist (F jx px) (F jx py) ≤ (2 * d : ℕ) * δ :=
-    boundary_dist_le hd (F jx) hδ
+    boundary_dist_le_of_pos_radius hL (F jx) hδ
       (fun hz hw ha => hAxis jx hjx0 hjxN hz hw ha)
       hpx hpy hpxy
   have hstages : |jx - jy| ≤ 1 := stage_close hxy
@@ -436,6 +466,22 @@ theorem dist_collarLabel_le {d : ℕ} (hd : 0 < d) {L M R N : ℤ}
       rw [hbackward, dist_comm]
       exact hv
     exact (dist_triangle _ (F jx py) _).trans (add_le_add hHorizontal hv')
+
+/-- The fine-edge estimate for a cubical collar of dimension at least two. -/
+theorem dist_collarLabel_le {d : ℕ} (_hd : 0 < d) {L M R N : ℤ}
+    (hL : 0 < L) (hM : 8 ≤ M) (hN : 0 ≤ N)
+    {Y : Type*} [PseudoMetricSpace Y] (F : ℤ → Vertex d → Y)
+    {δ ε : ℝ} (hδ : 0 ≤ δ) (hε : 0 ≤ ε)
+    (hAxis : ∀ j {z w}, 0 ≤ j → j ≤ N → OnBoundary L z → OnBoundary L w →
+      AxisAdjacent z w → dist (F j z) (F j w) ≤ δ)
+    (hVertical : ∀ j z, 0 ≤ j → j < N → OnBoundary L z →
+      dist (F j z) (F (j + 1) z) ≤ ε)
+    {x y : RadialVertex d} (hxR : x.radius ≤ R) (hyR : y.radius ≤ R)
+    (hxShell : M * L ≤ 2 * x.radius)
+    (hxy : CoordinatewiseClose x.coord y.coord) :
+    dist (collarLabel F L R N x) (collarLabel F L R N y) ≤
+      (2 * d : ℕ) * δ + ε :=
+  dist_collarLabel_le_of_pos_radius hL hM hN F hδ hε hAxis hVertical hxR hyR hxShell hxy
 
 /-- Once the radial depth is at least `N`, the collar is exactly the common
 final-stage anchor. -/
