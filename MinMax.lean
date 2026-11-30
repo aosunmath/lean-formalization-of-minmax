@@ -258,6 +258,7 @@ import MinMax.FlatTorus.TorusDensityObstruction
 import MinMax.FlatTorus.IndicatorWidthLowerBounds
 import MinMax.FlatTorus.MassContinuousSweepoutLowerBounds
 import MinMax.FlatTorus.AffineInvariantMassPathDescent
+import MinMax.FlatTorus.AffineOrbitMassPath
 import MinMax.FlatTorus.AffineOrbitSquareMassPaths
 import MinMax.FlatTorus.MassRefinementLowerBounds
 import MinMax.FlatTorus.IndicatorMassConcentration
@@ -270,6 +271,7 @@ import MinMax.FlatTorus.LocalOrbitGeometry
 import MinMax.FlatTorus.LocalSingularLines
 import MinMax.FlatTorus.AffineOrbitFundamentalDomain
 import MinMax.FlatTorus.AffineRegularSquare
+import MinMax.FlatTorus.PlanarLinearOrbitSector
 import MinMax.FlatTorus.ReflectionOrbitGeometry
 import MinMax.FlatTorus.ReflectionFixedLoci
 import MinMax.FlatTorus.ReflectionQuotientTopology

@@ -1,6 +1,7 @@
 import MinMax.FlatTorus.TorusMassAddGroup
 import MinMax.FlatTorus.TorusPrefixRestrictionBounds
 import MinMax.FlatTorus.TorusSmallSquareCover
+import Mathlib.MeasureTheory.Measure.AEDisjoint
 import Mathlib.Order.Disjointed
 
 /-!
@@ -16,6 +17,22 @@ open Filter MeasureTheory Metric Set
 open scoped ENNReal
 
 variable {basis : LatticeBasis}
+
+/-- Measurable sets which agree almost everywhere give identical restrictions. -/
+theorem torusRestrictedFilling_congr_ae (u : IndicatorFilling (latticeArea basis))
+    {S T : Set (Torus basis)} (hS : MeasurableSet S) (hT : MeasurableSet T)
+    (hST : S =ᵐ[latticeArea basis] T) :
+    torusRestrictedFilling u S hS = torusRestrictedFilling u T hT := by
+  apply Subtype.ext
+  apply Lp.ext
+  filter_upwards [ae_densitySplice_zero_eq_indicator S hS u.val,
+    ae_densitySplice_zero_eq_indicator T hT u.val, hST] with x hx hy h
+  change (densitySplice S hS 0 u.val) x = (densitySplice T hT 0 u.val) x
+  rw [hx, hy]
+  have hMem : x ∈ S ↔ x ∈ T := Iff.of_eq h
+  by_cases hxS : x ∈ S
+  · rw [indicator_of_mem hxS, indicator_of_mem (hMem.mp hxS)]
+  · rw [indicator_of_notMem hxS, indicator_of_notMem (fun hxT => hxS (hMem.mpr hxT))]
 
 /-- A measurable restriction is nonexpanding in the oriented filling norm. -/
 theorem lipschitzWith_torusRestrictedFilling (S : Set (Torus basis)) (hS : MeasurableSet S) :
@@ -106,6 +123,32 @@ theorem sum_torusRestrictedClasses_value_of_disjoint {J : Type*}
       apply Subtype.ext
       exact densitySplice_congr_set (Finset.set_biUnion_insert _ _ _).symm ((hA j).union hT)
         (MeasurableSet.biUnion (insert j s).countable_toSet (fun k _ => hA k)) 0 u.val
+
+/-- The sum formula for restrictions also holds for almost-everywhere
+disjoint patches. -/
+theorem sum_torusRestrictedClasses_value_of_ae_disjoint {J : Type*} [Fintype J]
+    (A : J → Set (Torus basis)) (hA : ∀ j, MeasurableSet (A j))
+    (hDisjoint : Pairwise (fun i j => AEDisjoint (latticeArea basis) (A i) (A j)))
+    (u : IndicatorFilling (latticeArea basis)) (d : J → FinitePerimeterIndicatorClass basis)
+    (hd : ∀ j, (d j).val = IndicatorFilling.project (latticeArea basis) (torusRestrictedFilling u (A j) (hA j))) :
+    (∑ j, d j).val = IndicatorFilling.project (latticeArea basis)
+      (torusRestrictedFilling u (⋃ j, A j) (MeasurableSet.iUnion hA)) := by
+  classical
+  obtain ⟨N, hN, hNull, hPair⟩ := exists_null_pairwise_disjoint_sdiff hDisjoint
+  let D (j : J) := A j \ N j
+  have hD (j : J) : MeasurableSet (D j) := (hA j).diff (hN j)
+  have hAe (j : J) : D j =ᵐ[latticeArea basis] A j := sdiff_null_ae_eq_self (hNull j)
+  have hDisjoint' : ((Finset.univ : Finset J) : Set J).PairwiseDisjoint D :=
+    fun i _ j _ hij => hPair hij
+  have hd' (j : J) (_ : j ∈ (Finset.univ : Finset J)) :
+      (d j).val = IndicatorFilling.project (latticeArea basis) (torusRestrictedFilling u (D j) (hD j)) := by
+    rw [torusRestrictedFilling_congr_ae u (hD j) (hA j) (hAe j)]
+    exact hd j
+  rw [sum_torusRestrictedClasses_value_of_disjoint Finset.univ D hD hDisjoint' u d hd']
+  apply congrArg (IndicatorFilling.project (latticeArea basis))
+  apply torusRestrictedFilling_congr_ae
+  have h := ae_eq_set_biUnion (Finset.univ : Finset J).countable_toSet (fun j _ => hAe j)
+  simpa only [Finset.mem_coe, Finset.mem_univ, iUnion_true] using h
 
 /-- Bounded restrictions to projected squares of side `r` give a finite
 partition by bounded cuts, each contained in one such square. -/
