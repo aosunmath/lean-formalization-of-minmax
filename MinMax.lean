@@ -49,6 +49,9 @@ import MinMax.FlatTorus.PlanarJordanDensity
 import MinMax.FlatTorus.PlanarAffineBoundary
 import MinMax.FlatTorus.PlanarRelativeBoundaryLift
 import MinMax.FlatTorus.PlanarMirrorCutoff
+import MinMax.FlatTorus.StripAveraging
+import MinMax.FlatTorus.PlanarSplicePerimeter
+import MinMax.FlatTorus.PlanarHalfspaceSplice
 import MinMax.FlatTorus.PlanarPuncturePerimeter
 import MinMax.FlatTorus.PlanarBoundaryLocalization
 import MinMax.FlatTorus.ContinuousGraphBoundary
@@ -176,6 +179,7 @@ import MinMax.FlatTorus.TorusDensityResolution
 import MinMax.FlatTorus.TorusDensityCircleMap
 import MinMax.FlatTorus.TorusDensityObstruction
 import MinMax.FlatTorus.IndicatorWidthLowerBounds
+import MinMax.FlatTorus.IndicatorMassConcentration
 import MinMax.FlatTorus.TorusLoopFlatCompactness
 import MinMax.FlatTorus.TorusRankedLoopClosure
 import MinMax.FlatTorus.TorusSimpleLoopDecomposition
@@ -195,6 +199,7 @@ import MinMax.FlatTorus.DoubleSquareSphere
 import MinMax.FlatTorus.RectangularDoubleGlideQuotient
 import MinMax.FlatTorus.SquareDihedralMirrorQuotient
 import MinMax.FlatTorus.SquareDihedralDisk
+import MinMax.FlatTorus.HexagonalDihedralMirrorQuotient
 import MinMax.FlatTorus.SquareRotationLattice
 import MinMax.FlatTorus.SphereRotationQuotient
 import MinMax.FlatTorus.TriangularRotationQuotient

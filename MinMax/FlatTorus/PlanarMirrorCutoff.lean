@@ -28,7 +28,7 @@ theorem smoothTransition_deriv_eq_zero_of_outside {t : ℝ} (ht : t ∉ Icc (0 :
       exact Real.smoothTransition.one_of_one_le hy.le
     rw [he.deriv_eq, deriv_const]
 
-private theorem exists_abs_deriv_smoothTransition_le :
+theorem exists_abs_deriv_smoothTransition_le :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ t, |deriv Real.smoothTransition t| ≤ C := by
   have hC : Continuous (deriv Real.smoothTransition) :=
     (Real.smoothTransition.contDiff (n := 1)).continuous_deriv le_rfl

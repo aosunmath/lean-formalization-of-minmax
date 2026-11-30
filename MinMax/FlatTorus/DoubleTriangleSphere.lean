@@ -36,6 +36,10 @@ private theorem signedHeight_conj_not (z : ℂ) (b : Bool) :
     signedHeight (conj z) (!b) = -signedHeight z b := by
   cases b <;> simp [signedHeight, hemisphereHeight]
 
+private theorem signedHeight_not (z : ℂ) (b : Bool) :
+    signedHeight z (!b) = -signedHeight z b := by
+  cases b <;> simp [signedHeight]
+
 /-- Project the folded triangles to opposite hemispheres. -/
 private def doubleTriangleToSphere (p : PeriodTriangle × Bool) : LatitudeSphere := by
   let z := triangleDiskFold p.1
@@ -154,6 +158,13 @@ private theorem doubleTriangleToSphere_reflect (p : PeriodTriangle × Bool) :
   · change signedHeight (triangleDiskFold p.1.reflect) (!p.2) = -signedHeight (triangleDiskFold p.1) p.2
     rw [triangleDiskFold_reflect, signedHeight_conj_not]
 
+private theorem doubleTriangleToSphere_toggle (p : PeriodTriangle × Bool) :
+    (doubleTriangleToSphere (p.1, !p.2)).val =
+      ((doubleTriangleToSphere p).val.1, conj (doubleTriangleToSphere p).val.2) := by
+  refine Prod.ext rfl (Complex.ext rfl ?_)
+  change signedHeight (triangleDiskFold p.1) (!p.2) = -signedHeight (triangleDiskFold p.1) p.2
+  exact signedHeight_not _ _
+
 private def periodTriangleCircleMap : C(PeriodTriangle × Bool, UnitAddCircle × UnitAddCircle) :=
   ⟨periodTriangleToCirclePair, continuous_periodTriangleToCirclePair⟩
 
@@ -185,6 +196,19 @@ theorem thirdTurnCirclePairFold_neg (p : UnitAddCircle × UnitAddCircle) :
   obtain ⟨q, rfl⟩ := periodTriangleToCirclePair_surjective p
   rw [← periodTriangleToCirclePair_reflect, thirdTurnCirclePairFold_eval, thirdTurnCirclePairFold_eval]
   exact doubleTriangleToSphere_reflect q
+
+/-- Interchanging the two period-circle coordinates fixes the latitude and
+complex-conjugates the longitude on the third-turn sphere. -/
+theorem thirdTurnCirclePairFold_swap (p : UnitAddCircle × UnitAddCircle) :
+    (thirdTurnCirclePairFold (p.2, p.1)).val =
+      ((thirdTurnCirclePairFold p).val.1, conj (thirdTurnCirclePairFold p).val.2) := by
+  obtain ⟨⟨q, b⟩, rfl⟩ := periodTriangleToCirclePair_surjective p
+  have hSwap :
+      ((periodTriangleToCirclePair (q, b)).2, (periodTriangleToCirclePair (q, b)).1) =
+        periodTriangleToCirclePair (q, !b) := by
+    cases b <;> rfl
+  rw [hSwap, thirdTurnCirclePairFold_eval, thirdTurnCirclePairFold_eval]
+  exact doubleTriangleToSphere_toggle (q, b)
 
 theorem thirdTurnCirclePairFold_invariant (p : UnitAddCircle × UnitAddCircle) :
     thirdTurnCirclePairFold (thirdTurnCirclePair p) = thirdTurnCirclePairFold p := by

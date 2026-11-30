@@ -61,7 +61,9 @@ theorem exists_torusAreaIndicator_symmetricDifferenceBoundary
   intro ω
   rw [map_sub, hU ω, hV ω, vectorMeasureOneFormEval_sub]
 
-private theorem variation_le_add_symmetricDifferenceBoundary
+/-- The boundary variation of the first indicator is bounded locally by
+the variation of the second and of their symmetric difference. -/
+theorem variation_le_add_symmetricDifferenceBoundary
     (f g : IndicatorFilling (latticeArea basis)) (U V D : VectorMeasure (Torus basis) Plane)
     [IsFiniteMeasure U.variation] [IsFiniteMeasure V.variation] [IsFiniteMeasure D.variation]
     (hU : ∀ ω : SmoothTorusOneForm basis, areaDensityBoundary ω.val ω.property f.val =
