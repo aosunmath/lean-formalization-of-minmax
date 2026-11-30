@@ -144,6 +144,8 @@ import MinMax.FlatTorus.FourierDensitySweepout
 import MinMax.FlatTorus.TorusDensityClosedGraph
 import MinMax.FlatTorus.TorusLoopFlatCost
 import MinMax.FlatTorus.TorusEvenLoopCycles
+import MinMax.FlatTorus.TorusFiniteLoopApproximation
+import MinMax.FlatTorus.TorusLoopMassComparison
 import MinMax.FlatTorus.TorusDensityStrata
 import MinMax.FlatTorus.TorusDensityPolygonPerimeter
 import MinMax.FlatTorus.TorusDensityOrientation
