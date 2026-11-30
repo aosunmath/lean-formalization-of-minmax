@@ -22,7 +22,8 @@ theorem sixthTurnCirclePairFold_eq_iff (p q : UnitAddCircle × UnitAddCircle) :
   rw [latitudeFold_eq_iff, ← thirdTurnCirclePairFold_neg]
   simp only [Subtype.val_inj, thirdTurnCirclePairFold_eq_iff]
 
-private theorem linearRotation_order_two (L : Plane ≃ₗᵢ[ℝ] Plane)
+/-- A nontrivial orientation-preserving isometry of order two is inversion. -/
+theorem linearRotation_order_two (L : Plane ≃ₗᵢ[ℝ] Plane)
     (hDet : 0 < LinearMap.det L.toLinearMap) (hOrder : orderOf L = 2) (p : Plane) :
     L p = -p := by
   have hn : L ≠ 1 := by
@@ -59,8 +60,10 @@ private theorem det_pos_pow (g : G) (hDet : 0 < LinearMap.det (A.linear g).toLin
     rw [LinearMap.det_comp]
     exact mul_pos hDet ih
 
-private theorem sixthTurn_group_cosets (g : G) (hg : orderOf g = 6)
-    (hG : ∀ k : G, k ∈ Subgroup.zpowers g) (k : G) :
+/-- The order-six cyclic group is the union of the third-turn subgroup
+and its inversion coset. -/
+theorem sixthTurn_group_cosets (g : G) (hg : orderOf g = 6)
+    (k : G) (hk : k ∈ Subgroup.zpowers g) :
     let r := g ^ 2
     let s := g ^ 3
     (k = 1 ∨ k = r ∨ k = r ^ 2) ∨ ∃ a : G, (a = 1 ∨ a = r ∨ a = r ^ 2) ∧ k = a * s := by
@@ -68,7 +71,7 @@ private theorem sixthTurn_group_cosets (g : G) (hg : orderOf g = 6)
   let r := g ^ 2
   let s := g ^ 3
   have hfin : IsOfFinOrder g := orderOf_pos_iff.mp (by rw [hg]; decide)
-  obtain ⟨n, hn, rfl⟩ := Finset.mem_image.mp (hfin.mem_zpowers_iff_mem_range_orderOf.mp (hG k))
+  obtain ⟨n, hn, rfl⟩ := Finset.mem_image.mp (hfin.mem_zpowers_iff_mem_range_orderOf.mp hk)
   have hn' : n < 6 := by simpa only [Finset.mem_range, hg] using hn
   have hSix : g ^ 6 = 1 := hg ▸ pow_orderOf_eq_one g
   have hSeven : g ^ 7 = g := by rw [show (7 : ℕ) = 1 + 6 by decide, pow_add, pow_one, hSix, mul_one]
@@ -127,7 +130,7 @@ theorem sixElementRotationQuotient_topology (g : G) (hg : orderOf g = 6)
     · refine ⟨a * s, ?_⟩
       rw [mul_smul, hS, ha]
   · rintro ⟨k, hk⟩
-    rcases sixthTurn_group_cosets g hg hG k with he | ⟨a, ha, rfl⟩
+    rcases sixthTurn_group_cosets g hg k (hG k) with he | ⟨a, ha, rfl⟩
     · exact Or.inl ⟨k, he, hk⟩
     · refine Or.inr ⟨a, ha, ?_⟩
       rwa [mul_smul, hS] at hk

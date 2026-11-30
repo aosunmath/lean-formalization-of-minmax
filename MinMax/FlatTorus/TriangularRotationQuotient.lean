@@ -14,11 +14,32 @@ open Function Metric Topology
 
 private instance : Fact (0 < (1 : ℝ)) := ⟨one_pos⟩
 
+/-- The period coordinate homeomorphism for a basis of the same lattice,
+translated to the specified origin. -/
+noncomputable def latticeCoordinateHomeomorphAt {b basis : LatticeBasis}
+    (hb : lattice b = lattice basis) (x : Torus basis) :
+    UnitAddCircle × UnitAddCircle ≃ₜ Torus basis :=
+  let Q : Torus b ≃ₜ Torus basis := Homeomorph.Quotient.congrRight fun _ _ => by rw [hb]
+  (latticeCoordinateHomeomorph b).trans (Q.trans (Homeomorph.addLeft x))
+
+theorem latticeCoordinateHomeomorphAt_coe {b basis : LatticeBasis}
+    (hb : lattice b = lattice basis) (x : Torus basis) (s t : ℝ) :
+    latticeCoordinateHomeomorphAt hb x ((s : UnitAddCircle), (t : UnitAddCircle)) =
+      x + ((s • b 0 + t • b 1 : Plane) : Torus basis) := by
+  let Q : Torus b ≃ₜ Torus basis := Homeomorph.Quotient.congrRight fun _ _ => by rw [hb]
+  have hQ (p : Plane) : Q (p : Torus b) = (p : Torus basis) := rfl
+  change x + Q (latticeCoordinates b ((s : UnitAddCircle), (t : UnitAddCircle))) = _
+  change x + Q (latticeLine b (latticeBasisVector b 0) (s : UnitAddCircle) +
+    latticeLine b (latticeBasisVector b 1) (t : UnitAddCircle)) = _
+  rw [latticeLine_coe, latticeLine_coe, ← QuotientAddGroup.mk_add, hQ]
+  rfl
+
 namespace AffineTorusAction
 
 variable {G : Type*} [Group G] {basis : LatticeBasis} (A : AffineTorusAction G basis)
 
-private theorem smul_add_plane_of_fixed (g : G) (x : Torus basis)
+/-- In coordinates centered at a fixed point, an affine map acts linearly. -/
+theorem smul_add_plane_of_fixed (g : G) (x : Torus basis)
     (hx : letI := A.torusMulAction; g • x = x) (p : Plane) :
     letI := A.torusMulAction
     g • (x + (p : Torus basis)) = x + ((A.linear g p : Plane) : Torus basis) := by
@@ -42,16 +63,10 @@ theorem exists_thirdTurnTorusCoordinates (g : G) (x : Torus basis)
   let _ := A.torusMulAction
   obtain ⟨b, hb, h₀, h₁, -, -, -⟩ :=
     exists_triangularRotationLatticeBasis basis (A.linear g) (A.lattice_mem g) hDet hOrder
-  let Q : Torus b ≃ₜ Torus basis := Homeomorph.Quotient.congrRight fun _ _ => by rw [hb]
-  have hQ (p : Plane) : Q (p : Torus b) = (p : Torus basis) := rfl
-  let E := (latticeCoordinateHomeomorph b).trans (Q.trans (Homeomorph.addLeft x))
+  let E := latticeCoordinateHomeomorphAt hb x
   have hE (s t : ℝ) : E ((s : UnitAddCircle), (t : UnitAddCircle)) =
-      x + ((s • b 0 + t • b 1 : Plane) : Torus basis) := by
-    change x + Q (latticeCoordinates b ((s : UnitAddCircle), (t : UnitAddCircle))) = _
-    change x + Q (latticeLine b (latticeBasisVector b 0) (s : UnitAddCircle) +
-      latticeLine b (latticeBasisVector b 1) (t : UnitAddCircle)) = _
-    rw [latticeLine_coe, latticeLine_coe, ← QuotientAddGroup.mk_add, hQ]
-    rfl
+      x + ((s • b 0 + t • b 1 : Plane) : Torus basis) :=
+    latticeCoordinateHomeomorphAt_coe hb x s t
   refine ⟨E, ?_, ?_⟩
   · rintro ⟨a, b'⟩
     obtain ⟨s, rfl⟩ := QuotientAddGroup.mk_surjective a

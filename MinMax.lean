@@ -200,6 +200,9 @@ import MinMax.FlatTorus.RectangularDoubleGlideQuotient
 import MinMax.FlatTorus.SquareDihedralMirrorQuotient
 import MinMax.FlatTorus.SquareDihedralDisk
 import MinMax.FlatTorus.HexagonalDihedralMirrorQuotient
+import MinMax.FlatTorus.DihedralFixedOrigin
+import MinMax.FlatTorus.TriangularMirrorNormalForm
+import MinMax.FlatTorus.HexagonalAffineQuotient
 import MinMax.FlatTorus.SquareRotationLattice
 import MinMax.FlatTorus.SphereRotationQuotient
 import MinMax.FlatTorus.TriangularRotationQuotient

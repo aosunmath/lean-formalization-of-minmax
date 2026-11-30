@@ -33,7 +33,8 @@ theorem thirdTurn_cyclotomic (L : Plane ≃ₗᵢ[ℝ] Plane)
   rw [map_add, map_add, h3]
   abel
 
-private theorem thirdTurn_pair_norm_sq (L : Plane ≃ₗᵢ[ℝ] Plane)
+/-- The triangular norm in the basis formed by a vector and its third turn. -/
+theorem thirdTurn_pair_norm_sq (L : Plane ≃ₗᵢ[ℝ] Plane)
     (hDet : 0 < LinearMap.det L.toLinearMap) (hOrder : orderOf L = 3)
     (w : Plane) (s t : ℝ) :
     ‖s • w + t • L w‖ ^ 2 = ‖w‖ ^ 2 * (s ^ 2 - s * t + t ^ 2) := by
