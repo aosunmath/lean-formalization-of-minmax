@@ -97,6 +97,21 @@ theorem quotientLiftedIndicatorFlatDist_le_massDist
     (torusIndicatorFlatDist_le_massDist (liftQuotientMassClass a) (liftQuotientMassClass b))
     (Nat.cast_nonneg _)
 
+/-- The lift to the torus multiplies mass distances by the order of the group. -/
+theorem lipschitzWith_liftQuotientMassClass :
+    letI := torusIndicatorMassMetric (basis := basis)
+    letI := quotientIndicatorMassMetric (G := G) (basis := basis)
+    LipschitzWith (Nat.card G : ℝ≥0) (liftQuotientMassClass (G := G) (basis := basis)) := by
+  let _ := torusIndicatorMassMetric (basis := basis)
+  let _ := quotientIndicatorMassMetric (G := G) (basis := basis)
+  apply LipschitzWith.of_dist_le_mul
+  intro a b
+  let L := liftQuotientMassClass (G := G) (basis := basis)
+  have hG : 0 < (Nat.card G : ℝ) := Nat.cast_pos.mpr Nat.card_pos
+  change dist (L a) (L b) ≤ ((Nat.card G : ℝ≥0) : ℝ) *
+    (dist (L a) (L b) / (Nat.card G : ℝ))
+  rw [NNReal.coe_natCast, mul_comm, div_mul_cancel₀ _ hG.ne']
+
 /-- Lifted classes form a closed subspace of the mass-metric torus model. -/
 theorem isClosed_range_liftQuotientMassClass :
     letI := torusIndicatorMassMetric (basis := basis)
@@ -131,16 +146,12 @@ theorem completeSpace_quotientIndicatorMassMetric_of_torus
   have hG : 0 < (Nat.card G : ℝ) := Nat.cast_pos.mpr Nat.card_pos
   have hDist (a b : FinitePerimeterQuotientIndicatorClass G basis) :
       dist a b = dist (L a) (L b) / (Nat.card G : ℝ) := rfl
-  have hL : LipschitzWith (Nat.card G : ℝ≥0) L := by
-    apply LipschitzWith.of_dist_le_mul
-    intro a b
-    rw [NNReal.coe_natCast, hDist, mul_comm, div_mul_cancel₀ _ hG.ne']
   have hInv : AntilipschitzWith ⟨(Nat.card G : ℝ)⁻¹, inv_nonneg.mpr hG.le⟩ L := by
     apply AntilipschitzWith.of_le_mul_dist
     intro a b
     rw [hDist]
     exact (div_eq_inv_mul _ _).le
-  exact (hInv.isUniformInducing hL.uniformContinuous).completeSpace
+  exact (hInv.isUniformInducing lipschitzWith_liftQuotientMassClass.uniformContinuous).completeSpace
     isClosed_range_liftQuotientMassClass.isComplete
 
 /-- The normalized quotient mass metric is complete. -/

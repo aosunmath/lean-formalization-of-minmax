@@ -142,6 +142,8 @@ import MinMax.FlatTorus.FourierBoundaryDecomposition
 import MinMax.FlatTorus.FourierDetection
 import MinMax.FlatTorus.FourierDensitySweepout
 import MinMax.FlatTorus.TorusDensityClosedGraph
+import MinMax.FlatTorus.TorusLoopFlatCost
+import MinMax.FlatTorus.TorusEvenLoopCycles
 import MinMax.FlatTorus.TorusDensityStrata
 import MinMax.FlatTorus.TorusDensityPolygonPerimeter
 import MinMax.FlatTorus.TorusDensityOrientation
@@ -215,6 +217,7 @@ import MinMax.FlatTorus.TorusDensityResolution
 import MinMax.FlatTorus.TorusDensityCircleMap
 import MinMax.FlatTorus.TorusDensityObstruction
 import MinMax.FlatTorus.IndicatorWidthLowerBounds
+import MinMax.FlatTorus.MassContinuousSweepoutLowerBounds
 import MinMax.FlatTorus.IndicatorMassConcentration
 import MinMax.FlatTorus.TorusLoopFlatCompactness
 import MinMax.FlatTorus.TorusRankedLoopClosure
