@@ -56,13 +56,6 @@ theorem indicatorFilling_project_eq_iff_even_areaDensityBoundary
     refine ⟨w, L1.integrable_coeFn w, hwi, fun ω hω => ?_⟩
     rw [integral_sub_sub_two_eq_areaDensityBoundary u.val v.val w ω hω, hb ω hω, sub_self]
 
-private theorem ae_integerDensity_sub {u v : Lp ℝ 1 (latticeArea basis)}
-    (hu : ∀ᵐ q ∂latticeArea basis, ∃ k : ℤ, u q = k)
-    (hv : ∀ᵐ q ∂latticeArea basis, ∃ k : ℤ, v q = k) :
-    ∀ᵐ q ∂latticeArea basis, ∃ k : ℤ, (u - v) q = k := by
-  filter_upwards [hu, hv, Lp.coeFn_sub u v] with q ⟨i, hi⟩ ⟨j, hj⟩ hq
-  exact ⟨i - j, by rw [hq, Pi.sub_apply, hi, hj, Int.cast_sub]⟩
-
 /-- Taking parity identifies precisely the integer densities whose
 boundary difference is twice an integer boundary. -/
 theorem densityParityFilling_project_eq_iff_even_areaDensityBoundary

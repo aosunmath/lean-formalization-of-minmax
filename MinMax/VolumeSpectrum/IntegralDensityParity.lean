@@ -74,6 +74,43 @@ theorem coeFn_densityParity (u : Lp ℝ 1 μ) :
 theorem lipschitzWith_densityParity : LipschitzWith 1 (densityParity : Lp ℝ 1 μ → Lp ℝ 1 μ) :=
   lipschitzWith_densityParityValue.lipschitzWith_compLp densityParityValue_zero
 
+@[simp] theorem densityParity_zero : densityParity (0 : Lp ℝ 1 μ) = 0 := by
+  apply Lp.ext
+  filter_upwards [coeFn_densityParity (0 : Lp ℝ 1 μ), Lp.coeFn_zero ℝ 1 μ] with x hp hz
+  calc
+    densityParity (0 : Lp ℝ 1 μ) x = densityParityValue ((0 : Lp ℝ 1 μ) x) := hp
+    _ = (0 : Lp ℝ 1 μ) x := by rw [hz, Pi.zero_apply, densityParityValue_zero]
+
+theorem norm_densityParity_le (u : Lp ℝ 1 μ) : ‖densityParity u‖ ≤ ‖u‖ := by
+  simpa using lipschitzWith_densityParity.dist_le_mul u 0
+
+theorem ae_integerDensity_add {u v : Lp ℝ 1 μ}
+    (hu : ∀ᵐ x ∂μ, ∃ k : ℤ, u x = k) (hv : ∀ᵐ x ∂μ, ∃ k : ℤ, v x = k) :
+    ∀ᵐ x ∂μ, ∃ k : ℤ, (u + v) x = k := by
+  filter_upwards [Lp.coeFn_add u v, hu, hv] with x h ⟨i, hi⟩ ⟨j, hj⟩
+  exact ⟨i + j, by rw [h, Pi.add_apply, hi, hj, Int.cast_add]⟩
+
+theorem ae_integerDensity_sub {u v : Lp ℝ 1 μ}
+    (hu : ∀ᵐ x ∂μ, ∃ k : ℤ, u x = k) (hv : ∀ᵐ x ∂μ, ∃ k : ℤ, v x = k) :
+    ∀ᵐ x ∂μ, ∃ k : ℤ, (u - v) x = k := by
+  filter_upwards [Lp.coeFn_sub u v, hu, hv] with x h ⟨i, hi⟩ ⟨j, hj⟩
+  exact ⟨i - j, by rw [h, Pi.sub_apply, hi, hj, Int.cast_sub]⟩
+
+theorem ae_integerDensity_neg {u : Lp ℝ 1 μ}
+    (hu : ∀ᵐ x ∂μ, ∃ k : ℤ, u x = k) :
+    ∀ᵐ x ∂μ, ∃ k : ℤ, (-u) x = k := by
+  filter_upwards [Lp.coeFn_neg u, hu] with x h ⟨k, hk⟩
+  exact ⟨-k, by rw [h, Pi.neg_apply, hk, Int.cast_neg]⟩
+
+theorem densityParity_neg (u : Lp ℝ 1 μ) (hu : ∀ᵐ x ∂μ, ∃ k : ℤ, u x = k) :
+    densityParity (-u) = densityParity u := by
+  apply Lp.ext
+  filter_upwards [coeFn_densityParity (-u), coeFn_densityParity u, Lp.coeFn_neg u, hu]
+    with x hn hp he ⟨k, hk⟩
+  rw [hn, hp, he, Pi.neg_apply, hk, ← Int.cast_neg,
+    densityParityValue_intCast, densityParityValue_intCast]
+  exact congrArg (fun z : ℤ => (z : ℝ)) (by omega)
+
 theorem ae_densityParity_eq_zero_or_one (u : Lp ℝ 1 μ)
     (hu : ∀ᵐ x ∂μ, ∃ k : ℤ, u x = k) :
     ∀ᵐ x ∂μ, densityParity u x = 0 ∨ densityParity u x = 1 := by
@@ -133,5 +170,17 @@ theorem densityParity_sub_even [IsFiniteMeasure μ] (u : Lp ℝ 1 μ)
   rw [h₁, h₂, h₃, Pi.sub_apply]
   change c x = 2 * (k : ℝ) at h₄
   rw [h₄, hn, densityParityValue_intCast_sub_even]
+
+/-- The parity of a sum of integer densities depends only on the two parities. -/
+theorem densityParity_add_parities (u v : Lp ℝ 1 μ)
+    (hu : ∀ᵐ x ∂μ, ∃ k : ℤ, u x = k) (hv : ∀ᵐ x ∂μ, ∃ k : ℤ, v x = k) :
+    densityParity (densityParity u + densityParity v) = densityParity (u + v) := by
+  obtain ⟨a, ha, hU⟩ := exists_integralDensity_parity_decomposition u hu
+  obtain ⟨b, hb, hV⟩ := exists_integralDensity_parity_decomposition v hv
+  have hShift : u + v - (2 : ℝ) • (a + b) = densityParity u + densityParity v := by
+    conv_lhs => rw [hU, hV, smul_add]
+    abel
+  rw [← hShift]
+  exact (densityParity_sub_two_smul _ _ (ae_integerDensity_add hu hv) (ae_integerDensity_add ha hb)).2
 
 end MinMax

@@ -1,4 +1,4 @@
-import MinMax.FlatTorus.TorusParityMass
+import MinMax.FlatTorus.TorusDensityPerimeter
 
 /-!
 # Flat comparison for indicator fillings
@@ -12,6 +12,7 @@ contributes through the Lipschitz parity map.
 namespace MinMax.FlatTorus
 
 open Filter Function MeasureTheory Metric Set Topology
+open scoped ENNReal
 
 variable {basis : LatticeBasis}
 
@@ -264,17 +265,20 @@ theorem tendsto_indicatorClass_iff_fillingDistance {f : ℕ → IndicatorFilling
     apply IndicatorFilling.tendsto_project_of_dist_tendsto_zero μ hμ f g a hg
     rwa [hDist]
 
-private def torusFillingFlatCosts (f g : IndicatorFilling (latticeArea basis)) : Set ℝ :=
-  {r | ∃ g' : IndicatorFilling (latticeArea basis),
-      IndicatorFilling.project (latticeArea basis) g' = IndicatorFilling.project (latticeArea basis) g ∧
-    ∃ (d w : Lp ℝ 1 (latticeArea basis)) (R : VectorMeasure (Torus basis) Plane),
+private def orientedFlatCosts (a : Lp ℝ 1 (latticeArea basis)) : Set ℝ :=
+  {r | ∃ (d w : Lp ℝ 1 (latticeArea basis)) (R : VectorMeasure (Torus basis) Plane),
       IsFiniteMeasure R.variation ∧
       (∀ᵐ x ∂latticeArea basis, ∃ k : ℤ, d x = k) ∧
       (∀ᵐ x ∂latticeArea basis, ∃ k : ℤ, w x = k) ∧
-      densityParity d = densityParity (f.val - g'.val) ∧
+      densityParity d = densityParity a ∧
       (∀ ω : SmoothTorusOneForm basis, areaDensityBoundary ω.val ω.property d =
         vectorMeasureOneFormEval R ω.val + areaDensityBoundary ω.val ω.property w) ∧
       r = R.variation.real univ + ‖w‖}
+
+private def torusFillingFlatCosts (f g : IndicatorFilling (latticeArea basis)) : Set ℝ :=
+  {r | ∃ g' : IndicatorFilling (latticeArea basis),
+    IndicatorFilling.project (latticeArea basis) g' = IndicatorFilling.project (latticeArea basis) g ∧
+    r ∈ orientedFlatCosts (f.val - g'.val)}
 
 /-- The infimum of residual mass plus filling mass in the torus density model. -/
 noncomputable def torusFillingFlatCost (f g : IndicatorFilling (latticeArea basis)) : ℝ :=
@@ -285,20 +289,51 @@ private theorem torusFillingFlatCosts_nonneg (f g : IndicatorFilling (latticeAre
   obtain ⟨g', _, d, w, R, _, _, _, _, _, rfl⟩ := hr
   exact add_nonneg measureReal_nonneg (norm_nonneg _)
 
+private theorem orientedFlatCosts_neg {a : Lp ℝ 1 (latticeArea basis)}
+    (ha : ∀ᵐ x ∂latticeArea basis, ∃ k : ℤ, a x = k)
+    {r : ℝ} (hr : r ∈ orientedFlatCosts a) :
+    r ∈ orientedFlatCosts (-a) := by
+  obtain ⟨d, w, R, hR, hd, hw, hp, hBound, rfl⟩ := hr
+  refine ⟨-d, -w, -R, VectorMeasure.variation_neg R ▸ hR,
+    ae_integerDensity_neg hd, ae_integerDensity_neg hw, ?_, fun ω => ?_, ?_⟩
+  · rw [densityParity_neg _ hd, densityParity_neg _ ha, hp]
+  · rw [map_neg, hBound ω, vectorMeasureOneFormEval_neg, map_neg, neg_add]
+  · rw [VectorMeasure.variation_neg, norm_neg]
+
+private theorem exists_orientedFlatCosts_add_le {a b : Lp ℝ 1 (latticeArea basis)}
+    (ha : ∀ᵐ x ∂latticeArea basis, ∃ k : ℤ, a x = k)
+    (hb : ∀ᵐ x ∂latticeArea basis, ∃ k : ℤ, b x = k)
+    {r s : ℝ} (hr : r ∈ orientedFlatCosts a) (hs : s ∈ orientedFlatCosts b) :
+    ∃ t ∈ orientedFlatCosts (a + b), t ≤ r + s := by
+  obtain ⟨d, w, R, hR, hd, hw, hp, hBound, rfl⟩ := hr
+  obtain ⟨e, v, S, hS, he, hv, hq, hEval, rfl⟩ := hs
+  let _ := hR
+  let _ := hS
+  have hFin : IsFiniteMeasure (R + S).variation :=
+    isFiniteMeasure_of_le (R.variation + S.variation) VectorMeasure.variation_add_le
+  refine ⟨_, ⟨d + e, w + v, R + S, hFin, ae_integerDensity_add hd he,
+    ae_integerDensity_add hw hv, ?_, fun ω => ?_, rfl⟩, ?_⟩
+  · rw [← densityParity_add_parities d e hd he, hp, hq, densityParity_add_parities a b ha hb]
+  · rw [map_add, hBound ω, hEval ω,
+      vectorMeasureOneFormEval_add R S ω.val.continuous.measurable ω.val.norm_coe_le_norm, map_add]
+    abel
+  · have hMass : (R + S).variation.real univ ≤ R.variation.real univ + S.variation.real univ := by
+      have h := ENNReal.toReal_mono (measure_ne_top (R.variation + S.variation) univ)
+        (Measure.le_iff'.mp (VectorMeasure.variation_add_le (μ := R) (ν := S)) univ)
+      rwa [Measure.add_apply, ENNReal.toReal_add (measure_ne_top _ _) (measure_ne_top _ _)] at h
+    linarith only [hMass, norm_add_le w v]
+
+private theorem indicator_ae_integer (f : IndicatorFilling (latticeArea basis)) :
+    ∀ᵐ x ∂latticeArea basis, ∃ k : ℤ, f.val x = k :=
+  f.property.mono fun _ h => h.elim (fun hz => ⟨0, by simpa using hz⟩)
+    (fun ho => ⟨1, by simpa using ho⟩)
+
 private theorem norm_indicator_sub_mem_flatCosts (f g g' : IndicatorFilling (latticeArea basis))
     (h : IndicatorFilling.project (latticeArea basis) g' = IndicatorFilling.project (latticeArea basis) g) :
     ‖f.val - g'.val‖ ∈ torusFillingFlatCosts f g := by
   let d := f.val - g'.val
-  have hd : ∀ᵐ x ∂latticeArea basis, ∃ k : ℤ, d x = k := by
-    filter_upwards [f.property, g'.property, Lp.coeFn_sub f.val g'.val] with x hf hg he
-    change (f.val - g'.val) x = _ at he
-    change ∃ k : ℤ, (f.val - g'.val) x = k
-    rw [he, Pi.sub_apply]
-    rcases hf with hf | hf <;> rcases hg with hg | hg
-    · exact ⟨0, by norm_num [hf, hg]⟩
-    · exact ⟨-1, by norm_num [hf, hg]⟩
-    · exact ⟨1, by norm_num [hf, hg]⟩
-    · exact ⟨0, by norm_num [hf, hg]⟩
+  have hd : ∀ᵐ x ∂latticeArea basis, ∃ k : ℤ, d x = k :=
+    ae_integerDensity_sub (indicator_ae_integer f) (indicator_ae_integer g')
   refine ⟨g', h, d, d, 0, by simp only [VectorMeasure.variation_zero]; infer_instance, hd, hd, rfl, fun ω => ?_, ?_⟩
   · simp only [vectorMeasureOneFormEval_zero, zero_add]
   · simp [d]
@@ -314,6 +349,146 @@ private theorem torusFillingFlatCost_nonneg (f g : IndicatorFilling (latticeArea
     0 ≤ torusFillingFlatCost f g :=
   le_csInf ⟨_, norm_indicator_sub_mem_flatCosts f g g rfl⟩
     fun _ hr => torusFillingFlatCosts_nonneg f g hr
+
+/-- Reversing the two fillings preserves the flat cost. -/
+theorem torusFillingFlatCost_comm (f g : IndicatorFilling (latticeArea basis)) :
+    torusFillingFlatCost f g = torusFillingFlatCost g f := by
+  let μ := latticeArea basis
+  let C := IndicatorFilling.complement μ
+  suffices ∀ a b : IndicatorFilling μ, torusFillingFlatCosts a b ⊆ torusFillingFlatCosts b a by
+    rw [torusFillingFlatCost, torusFillingFlatCost, Subset.antisymm (this f g) (this g f)]
+  rintro a b r ⟨b', hb', hr⟩
+  rcases (IndicatorFilling.project_eq_iff μ).mp hb' with hb | hb
+  · subst b'
+    refine ⟨a, rfl, ?_⟩
+    rw [← neg_sub]
+    exact orientedFlatCosts_neg (ae_integerDensity_sub (indicator_ae_integer a) (indicator_ae_integer b)) hr
+  · subst b'
+    refine ⟨C a, (IndicatorFilling.project_eq_iff μ).mpr (Or.inr rfl), ?_⟩
+    have hEq : b.val - (C a).val = a.val - (C b).val := by
+      change b.val - (Lp.const 1 μ (1 : ℝ) - a.val) = a.val - (Lp.const 1 μ (1 : ℝ) - b.val)
+      abel
+    rwa [hEq]
+
+/-- Changing either filling by its complement preserves the flat cost. -/
+theorem torusFillingFlatCost_congr (f g f' g' : IndicatorFilling (latticeArea basis))
+    (hf : IndicatorFilling.project (latticeArea basis) f = IndicatorFilling.project (latticeArea basis) f')
+    (hg : IndicatorFilling.project (latticeArea basis) g = IndicatorFilling.project (latticeArea basis) g') :
+    torusFillingFlatCost f g = torusFillingFlatCost f' g' := by
+  have hRight (a b c : IndicatorFilling (latticeArea basis))
+      (h : IndicatorFilling.project (latticeArea basis) b = IndicatorFilling.project (latticeArea basis) c) :
+      torusFillingFlatCost a b = torusFillingFlatCost a c := by
+    apply congrArg sInf
+    ext r
+    simp only [torusFillingFlatCosts, mem_ofPred_eq, h]
+  calc
+    _ = torusFillingFlatCost f g' := hRight f g g' hg
+    _ = torusFillingFlatCost g' f := torusFillingFlatCost_comm _ _
+    _ = torusFillingFlatCost g' f' := hRight g' f f' hf
+    _ = _ := torusFillingFlatCost_comm _ _
+
+private theorem exists_torusFillingFlatCosts_add_le
+    (f g h : IndicatorFilling (latticeArea basis)) {r s : ℝ}
+    (hr : r ∈ torusFillingFlatCosts f g) (hs : s ∈ torusFillingFlatCosts g h) :
+    ∃ t ∈ torusFillingFlatCosts f h, t ≤ r + s := by
+  let μ := latticeArea basis
+  let C := IndicatorFilling.complement μ
+  obtain ⟨g', hg', hr⟩ := hr
+  obtain ⟨h', hh', hs⟩ := hs
+  have hSum (k : IndicatorFilling μ)
+      (hk : IndicatorFilling.project μ k = IndicatorFilling.project μ h)
+      (hc : s ∈ orientedFlatCosts (g'.val - k.val)) :
+      ∃ t ∈ torusFillingFlatCosts f h, t ≤ r + s := by
+    obtain ⟨t, ht, hLe⟩ := exists_orientedFlatCosts_add_le
+      (ae_integerDensity_sub (indicator_ae_integer f) (indicator_ae_integer g'))
+      (ae_integerDensity_sub (indicator_ae_integer g') (indicator_ae_integer k)) hr hc
+    exact ⟨t, ⟨k, hk, by simpa only [sub_add_sub_cancel] using ht⟩, hLe⟩
+  rcases (IndicatorFilling.project_eq_iff μ).mp hg' with rfl | rfl
+  · exact hSum h' hh' hs
+  · apply hSum (C h') ((IndicatorFilling.project_eq_iff μ).mpr (Or.inr rfl) |>.trans hh')
+    have hEq : (C g).val - (C h').val = -(g.val - h'.val) := by
+      change (Lp.const 1 μ (1 : ℝ) - g.val) - (Lp.const 1 μ (1 : ℝ) - h'.val) = _
+      abel
+    rw [hEq]
+    exact orientedFlatCosts_neg (ae_integerDensity_sub (indicator_ae_integer g) (indicator_ae_integer h')) hs
+
+/-- The flat cost satisfies the triangle inequality on filling classes. -/
+theorem torusFillingFlatCost_triangle (f g h : IndicatorFilling (latticeArea basis)) :
+    torusFillingFlatCost f h ≤ torusFillingFlatCost f g + torusFillingFlatCost g h := by
+  apply le_of_forall_pos_le_add
+  intro ε hε
+  obtain ⟨r, hr, hrε⟩ := exists_lt_of_csInf_lt ⟨_, norm_indicator_sub_mem_flatCosts f g g rfl⟩
+    (lt_add_of_pos_right (torusFillingFlatCost f g) (half_pos hε))
+  obtain ⟨s, hs, hsε⟩ := exists_lt_of_csInf_lt ⟨_, norm_indicator_sub_mem_flatCosts g h h rfl⟩
+    (lt_add_of_pos_right (torusFillingFlatCost g h) (half_pos hε))
+  obtain ⟨t, ht, htLe⟩ := exists_torusFillingFlatCosts_add_le f g h hr hs
+  have htInf : torusFillingFlatCost f h ≤ t :=
+    csInf_le ⟨0, fun _ hu => torusFillingFlatCosts_nonneg f h hu⟩ ht
+  linarith only [hrε, hsε, htLe, htInf]
+
+private def indicatorFlatCosts (f g : IndicatorFilling (latticeArea basis)) : Set ℝ :=
+  {r | ∃ g' : IndicatorFilling (latticeArea basis),
+    IndicatorFilling.project (latticeArea basis) g' = IndicatorFilling.project (latticeArea basis) g ∧
+    ∃ e v : IndicatorFilling (latticeArea basis), torusAreaDensityPerimeter e.val ≠ ∞ ∧
+      densityParity (e.val + v.val) = densityParity (f.val - g'.val) ∧
+      r = (torusAreaDensityPerimeter e.val).toReal + ‖v.val‖}
+
+private theorem indicatorFlatCosts_subset (f g : IndicatorFilling (latticeArea basis)) :
+    indicatorFlatCosts f g ⊆ torusFillingFlatCosts f g := by
+  rintro r ⟨g', hg', e, v, hFin, hParity, rfl⟩
+  obtain ⟨R, hRfin, hR⟩ := (torusAreaDensityPerimeter_ne_top_iff e.val).mp hFin
+  let _ := hRfin
+  refine ⟨g', hg', e.val + v.val, v.val, R, hRfin,
+    ae_integerDensity_add (indicator_ae_integer e) (indicator_ae_integer v),
+    indicator_ae_integer v, hParity, fun ω => ?_, ?_⟩
+  · rw [map_add, hR ω]
+  · rw [torusAreaDensityPerimeter_eq_variation_univ e.val R hR, Measure.real_def]
+
+private theorem exists_indicatorFlatCosts_le (f g : IndicatorFilling (latticeArea basis))
+    {r : ℝ} (hr : r ∈ torusFillingFlatCosts f g) :
+    ∃ s ∈ indicatorFlatCosts f g, s ≤ r := by
+  obtain ⟨g', hg', d, w, R, hRfin, hd, hw, hParity, hBound, rfl⟩ := hr
+  let _ := hRfin
+  let u := d - w
+  have hu := ae_integerDensity_sub hd hw
+  have hU (ω : SmoothTorusOneForm basis) :
+      areaDensityBoundary ω.val ω.property u = vectorMeasureOneFormEval R ω.val := by
+    change areaDensityBoundary ω.val ω.property (d - w) = _
+    rw [map_sub, hBound ω, add_sub_cancel_right]
+  obtain ⟨S, hSfin, hS, hMass⟩ := exists_torusAreaDensityParityBoundary_mass_le u R hU
+  let e := densityParityFilling u hu
+  let v := densityParityFilling w hw
+  let _ := hSfin
+  have hPer := torusAreaDensityPerimeter_eq_variation_univ e.val S hS
+  have hFin : torusAreaDensityPerimeter e.val ≠ ∞ := hPer.trans_ne (measure_ne_top _ _)
+  have he : densityParity (e.val + v.val) = densityParity (f.val - g'.val) := by
+    change densityParity (densityParity u + densityParity w) = _
+    rw [densityParity_add_parities u w hu hw, show u + w = d from sub_add_cancel d w, hParity]
+  refine ⟨_, ⟨g', hg', e, v, hFin, he, rfl⟩, ?_⟩
+  rw [hPer]
+  exact add_le_add hMass (norm_densityParity_le w)
+
+/-- In the density model, both terms of a flat decomposition can be taken
+as indicators. The residual cost is its perimeter and the filling cost
+is its area. -/
+theorem torusFillingFlatCost_eq_inf_indicator (f g : IndicatorFilling (latticeArea basis)) :
+    torusFillingFlatCost f g = sInf
+      {r | ∃ g' : IndicatorFilling (latticeArea basis),
+        IndicatorFilling.project (latticeArea basis) g' = IndicatorFilling.project (latticeArea basis) g ∧
+        ∃ e v : IndicatorFilling (latticeArea basis), torusAreaDensityPerimeter e.val ≠ ∞ ∧
+          densityParity (e.val + v.val) = densityParity (f.val - g'.val) ∧
+          r = (torusAreaDensityPerimeter e.val).toReal + ‖v.val‖} := by
+  change sInf (torusFillingFlatCosts f g) = sInf (indicatorFlatCosts f g)
+  have h := norm_indicator_sub_mem_flatCosts f g g rfl
+  obtain ⟨s, hs, _⟩ := exists_indicatorFlatCosts_le f g h
+  have hBdd : BddBelow (torusFillingFlatCosts f g) :=
+    ⟨0, fun _ hr => torusFillingFlatCosts_nonneg f g hr⟩
+  refine le_antisymm (le_csInf ⟨s, hs⟩ fun r hr =>
+    csInf_le hBdd (indicatorFlatCosts_subset f g hr)) ?_
+  apply le_csInf ⟨_, h⟩
+  intro r hr
+  obtain ⟨a, ha, hLe⟩ := exists_indicatorFlatCosts_le f g hr
+  exact (csInf_le (hBdd.mono (indicatorFlatCosts_subset f g)) ha).trans hLe
 
 /-- The density flat cost and the minimum filling distance bound each
 other with a constant depending only on the torus. -/
@@ -348,6 +523,80 @@ theorem torusFillingFlatCost_comparison (f g : IndicatorFilling (latticeArea bas
         have hOne : 1 ≤ C := le_max_left _ _
         simpa only [one_mul] using mul_le_mul_of_nonneg_right hOne (norm_nonneg w))
     _ = _ := by ring
+
+/-- Flat cost on complement classes, independent of the two orientations. -/
+noncomputable def torusIndicatorFlatDist (a b : IndicatorFilling.ComplementQuotient (latticeArea basis)) : ℝ :=
+  Quotient.liftOn₂' a b torusFillingFlatCost fun f g f' g' hf hg =>
+    torusFillingFlatCost_congr f g f' g' (Quotient.sound' hf) (Quotient.sound' hg)
+
+@[simp] theorem torusIndicatorFlatDist_project (f g : IndicatorFilling (latticeArea basis)) :
+    torusIndicatorFlatDist (IndicatorFilling.project (latticeArea basis) f)
+      (IndicatorFilling.project (latticeArea basis) g) = torusFillingFlatCost f g :=
+  rfl
+
+/-- The flat distance is a metric and induces the existing quotient topology. -/
+@[instance_reducible]
+noncomputable def torusIndicatorFlatMetric : MetricSpace (IndicatorFilling.ComplementQuotient (latticeArea basis)) := by
+  let μ := latticeArea basis
+  let q := IndicatorFilling.project μ
+  let d := torusIndicatorFlatDist (basis := basis)
+  let K := max 1 (torusFillingPoincareConstant basis)
+  have hK : 0 < K := zero_lt_one.trans_le (le_max_left _ _)
+  have hq : IsQuotientMap q := isQuotientMap_quotient_mk'
+  refine MetricSpace.ofDistTopology d ?_ ?_ ?_ ?_ ?_
+  · intro a
+    obtain ⟨f, rfl⟩ := hq.surjective a
+    change torusFillingFlatCost f f = 0
+    refine le_antisymm ((torusFillingFlatCost_comparison f f).1.trans ?_)
+      (torusFillingFlatCost_nonneg f f)
+    simpa only [torusFillingDistance, sub_self, norm_zero] using min_le_left (0 : ℝ) _
+  · intro a b
+    obtain ⟨f, rfl⟩ := hq.surjective a
+    obtain ⟨g, rfl⟩ := hq.surjective b
+    exact torusFillingFlatCost_comm f g
+  · intro a b c
+    obtain ⟨f, rfl⟩ := hq.surjective a
+    obtain ⟨g, rfl⟩ := hq.surjective b
+    obtain ⟨h, rfl⟩ := hq.surjective c
+    exact torusFillingFlatCost_triangle f g h
+  · intro S
+    rw [← hq.isCoinducing.isOpen_preimage]
+    constructor
+    · intro hs a ha
+      obtain ⟨f, rfl⟩ := hq.surjective a
+      obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hs f ha
+      refine ⟨ε / K, div_pos hε hK, fun b hb => ?_⟩
+      obtain ⟨g, rfl⟩ := hq.surjective b
+      have hg : torusFillingFlatCost f g < ε / K := hb
+      have hm : torusFillingDistance f g < ε :=
+        (torusFillingFlatCost_comparison f g).2.trans_lt
+          ((mul_comm K (torusFillingFlatCost f g)).trans_lt ((lt_div_iff₀ hK).mp hg))
+      rcases min_lt_iff.mp hm with hm | hm
+      · apply hball
+        rwa [mem_ball, dist_comm, indicatorFilling_dist_eq_norm]
+      · have hc : q (IndicatorFilling.complement μ g) = q g :=
+          (IndicatorFilling.project_eq_iff μ).mpr (Or.inr rfl)
+        rw [← hc]
+        apply hball
+        rwa [mem_ball, dist_comm, indicatorFilling_dist_eq_norm]
+    · intro hs
+      apply Metric.isOpen_iff.mpr
+      intro f hf
+      obtain ⟨ε, hε, hball⟩ := hs (q f) hf
+      refine ⟨ε, hε, fun g hg => hball (q g) ?_⟩
+      change torusFillingFlatCost f g < ε
+      refine (torusFillingFlatCost_comparison f g).1.trans_lt ((min_le_left _ _).trans_lt ?_)
+      rwa [mem_ball, dist_comm, indicatorFilling_dist_eq_norm] at hg
+  · intro a b hab
+    obtain ⟨f, rfl⟩ := hq.surjective a
+    obtain ⟨g, rfl⟩ := hq.surjective b
+    change torusFillingFlatCost f g = 0 at hab
+    have hLe := (torusFillingFlatCost_comparison f g).2
+    rw [hab, mul_zero] at hLe
+    rcases min_le_iff.mp hLe with h | h
+    · exact congrArg q (Subtype.ext (sub_eq_zero.mp (norm_le_zero_iff.mp h)))
+    · exact (IndicatorFilling.project_eq_iff μ).mpr
+        (Or.inr (Subtype.ext (sub_eq_zero.mp (norm_le_zero_iff.mp h))))
 
 /-- In the density model, vanishing flat cost is equivalent to convergence
 of the corresponding unoriented filling classes. -/
