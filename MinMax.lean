@@ -141,6 +141,7 @@ import MinMax.FlatTorus.TorusSquareTraceTransfer
 import MinMax.FlatTorus.TorusSquareFamilyContraction
 import MinMax.FlatTorus.TorusSmallMassContraction
 import MinMax.FlatTorus.TorusMassLocalExtension
+import MinMax.FlatTorus.TorusClosedCellExtension
 import MinMax.FlatTorus.QuotientMassMetric
 import MinMax.FlatTorus.TorusDensityPerimeter
 import MinMax.FlatTorus.TorusLocalPerimeter
@@ -260,6 +261,7 @@ import MinMax.FlatTorus.TorusDensityRepresentativeClosure
 import MinMax.FlatTorus.RepresentativeRelaxation
 import MinMax.FlatTorus.LocalOrbitGeometry
 import MinMax.FlatTorus.LocalSingularLines
+import MinMax.FlatTorus.AffineOrbitFundamentalDomain
 import MinMax.FlatTorus.ReflectionOrbitGeometry
 import MinMax.FlatTorus.ReflectionFixedLoci
 import MinMax.FlatTorus.ReflectionQuotientTopology
@@ -302,5 +304,8 @@ import MinMax.VolumeSpectrum.DyadicParameterPath
 import MinMax.VolumeSpectrum.DyadicParameterFamilies
 import MinMax.VolumeSpectrum.IntervalPathGluing
 import MinMax.VolumeSpectrum.BallConeExtension
+import MinMax.VolumeSpectrum.ClosedCellGluing
+import MinMax.VolumeSpectrum.ParameterCube
+import MinMax.VolumeSpectrum.FiniteOrbitFundamentalDomain
 import MinMax.VolumeSpectrum.CoverPowerOverBase
 import MinMax.VolumeSpectrum.IndicatorCoverProximity
