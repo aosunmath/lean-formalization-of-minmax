@@ -80,6 +80,8 @@ import MinMax.FlatTorus.TorusDiscreteInterpolation
 import MinMax.FlatTorus.TorusFlatDiscreteInterpolation
 import MinMax.FlatTorus.TorusSweepoutDiscretization
 import MinMax.FlatTorus.QuotientSweepoutDiscretization
+import MinMax.FlatTorus.QuotientControlledMassInterpolation
+import MinMax.FlatTorus.QuotientGraphInterpolation
 import MinMax.FlatTorus.QuotientDiscreteInterpolation
 import MinMax.FlatTorus.QuotientFlatDiscreteInterpolation
 import MinMax.FlatTorus.PlanarPuncturePerimeter
@@ -326,6 +328,8 @@ import MinMax.VolumeSpectrum.DyadicParameterFamilies
 import MinMax.VolumeSpectrum.IntervalPathGluing
 import MinMax.VolumeSpectrum.BallConeExtension
 import MinMax.VolumeSpectrum.ClosedCellGluing
+import MinMax.VolumeSpectrum.ClosedBallCellExtension
+import MinMax.VolumeSpectrum.UniformPathApproximation
 import MinMax.VolumeSpectrum.ParameterCube
 import MinMax.VolumeSpectrum.FiniteOrbitFundamentalDomain
 import MinMax.VolumeSpectrum.CoverPowerOverBase

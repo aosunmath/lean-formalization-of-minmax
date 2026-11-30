@@ -1,6 +1,7 @@
 import MinMax.FlatTorus.AffineInvariantMassContraction
 import MinMax.FlatTorus.PlanarAffineHalfspaceTrace
 import MinMax.FlatTorus.QuotientMassBallExtension
+import MinMax.VolumeSpectrum.ClosedBallCellExtension
 
 /-!
 # Local mass contractions on effective finite affine quotients
@@ -68,6 +69,37 @@ theorem exists_quotientMass_ball_extension_near_anchor
   have : CompactSpace (sphere (0 : V) 1) := isCompact_iff_compactSpace.mp (isCompact_sphere _ _)
   exact exists_quotientMass_ball_extension_of_sphere_contractions
     (A.exists_quotientMass_contraction_near_anchor (X := sphere (0 : V) 1) hEffective hε)
+
+/-- A finite layer of closed cells can be attached to a mass-continuous
+family on an effective finite affine quotient when each attaching sphere is
+sufficiently close to its anchor in quotient mass. -/
+theorem exists_quotientMass_paste_finite_closed_cells
+    {J V X : Type*} [Finite J] [NormedAddCommGroup V] [NormedSpace ℝ V] [ProperSpace V]
+    [Nonempty (sphere (0 : V) 1)] [TopologicalSpace X]
+    (hEffective : ∀ g : G, A.linear g = 1 → A.translation g = 0 → g = 1)
+    {ε : ℝ} (hε : 0 < ε) :
+    letI := A.torusMulAction
+    letI := quotientIndicatorMassMetric (G := G) (basis := basis)
+    ∃ δ > 0, ∀ {A : Set X} {B : J → Set X}, IsClosed A → (∀ j, IsClosed (B j)) →
+      (∀ j k : J, j ≠ k → B j ∩ B k ⊆ A) →
+      ∀ (e : ∀ j, closedBall (0 : V) 1 ≃ₜ B j)
+        (hBoundary : ∀ j (s : sphere (0 : V) 1), (e j ⟨s.val, sphere_subset_closedBall s.property⟩).val ∈ A)
+        (_ : ∀ j (x : X), x ∈ A → x ∈ B j →
+          ∃ s : sphere (0 : V) 1, (e j ⟨s.val, sphere_subset_closedBall s.property⟩).val = x)
+        (a : J → FinitePerimeterQuotientIndicatorClass G basis) (f : C(A, FinitePerimeterQuotientIndicatorClass G basis)),
+        (∀ j (s : sphere (0 : V) 1),
+          dist (a j) (f ⟨(e j ⟨s.val, sphere_subset_closedBall s.property⟩).val, hBoundary j s⟩) ≤ δ) →
+        ∃ F : C((A ∪ ⋃ j, B j : Set X), FinitePerimeterQuotientIndicatorClass G basis),
+          (∀ x : A, F ⟨x.val, Or.inl x.property⟩ = f x) ∧
+          ∀ j (x : B j), dist (a j) (F ⟨x.val, Or.inr (mem_iUnion.mpr ⟨j, x.property⟩)⟩) ≤ ε ∧
+            torusFinitePerimeterClassPerimeter
+              (liftQuotientMassClass (F ⟨x.val, Or.inr (mem_iUnion.mpr ⟨j, x.property⟩)⟩)) / (Nat.card G : ℝ) ≤
+                torusFinitePerimeterClassPerimeter (liftQuotientMassClass (a j)) / (Nat.card G : ℝ) + ε := by
+  let _ := A.torusMulAction
+  let _ := quotientIndicatorMassMetric (G := G) (basis := basis)
+  exact exists_paste_finite_closed_ball_cells_of_extension
+    (fun q => torusFinitePerimeterClassPerimeter (liftQuotientMassClass q) / (Nat.card G : ℝ)) ε
+    (A.exists_quotientMass_ball_extension_near_anchor (V := V) hEffective hε)
 
 end AffineTorusAction
 

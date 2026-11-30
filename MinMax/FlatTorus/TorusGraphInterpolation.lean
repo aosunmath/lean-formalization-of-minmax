@@ -51,32 +51,9 @@ theorem exists_massContinuous_graph_approximation
       exact ⟨r, hr, fun t y => h (e i t) y⟩
     exact exists_massContinuous_interval_approximation (b.comp (e i)) (f ∘ e i)
       (fun t => hf (e i t)) (U ∘ e i) (fun t => hU (e i t)) hBall M (fun t => hM (e i t)) hτ
-  choose A hA₀ hA₁ hA using hEdge
-  let B (p : E × I) := A p.1 p.2
-  have hB : Continuous B := continuous_prod_of_discrete_left.mpr fun i => (A i).continuous
-  have hEnd (p : E × I) (hp : p.2 = 0 ∨ p.2 = 1) : B p = finitePerimeterIndicatorClass (f (q p)) := by
-    rcases p with ⟨i, t⟩
-    change t = 0 ∨ t = 1 at hp
-    rcases hp with rfl | rfl
-    · exact hA₀ i
-    · exact hA₁ i
-  have hAgree (p p' : E × I) (he : q p = q p') : B p = B p' := by
-    by_cases h : p = p'
-    · rw [h]
-    · obtain ⟨hp, hp'⟩ := hOverlap p p' h he
-      rw [hEnd p hp, hEnd p' hp', he]
-  choose p hp using hq.surjective
-  let a (x : X) := B (p x)
-  have hComp (z : E × I) : a (q z) = B z := hAgree _ _ (hp (q z))
-  have hCont : Continuous a := hq.continuous_iff.mpr (by
-    have h : a ∘ q = B := funext hComp
-    rwa [h])
-  refine ⟨⟨a, hCont⟩, fun i => ⟨(hComp (i, 0)).trans (hA₀ i), (hComp (i, 1)).trans (hA₁ i)⟩, fun x => ?_⟩
-  obtain ⟨⟨i, t⟩, rfl⟩ := hq.surjective x
-  change torusIndicatorFlatDist (a (q (i, t))).val (b (q (i, t))) ≤ τ ∧
-    torusFinitePerimeterClassPerimeter (a (q (i, t))) ≤ M + τ
-  rw [hComp]
-  exact hA i t
+  let _ := torusIndicatorFlatMetric (basis := basis)
+  exact exists_continuous_graph_approximation_of_edges q hq hOverlap (finitePerimeterIndicatorClass ∘ f)
+    FinitePerimeterIndicatorClass.val b (fun a => torusFinitePerimeterClassPerimeter a ≤ M + τ) τ hEdge
 
 /-- The polygon lower bound applies to flat-continuous detecting graph
 families with no concentration, using their full maximal perimeter bound. -/

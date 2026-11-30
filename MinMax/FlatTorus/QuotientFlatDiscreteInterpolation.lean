@@ -19,14 +19,14 @@ variable {G : Type*} [Group G] [Finite G] {basis : LatticeBasis} (A : AffineToru
 /-- At a fixed quotient no-concentration scale, sufficiently flat-close
 quotient classes admit a discrete interpolation through quotient indicators.
 The mass and `L¹` bounds use the torus normalization. -/
-theorem exists_quotientIndicatorSpliceChain_of_small_liftedFlatDist
+theorem exists_quotientIndicatorSpliceChain_of_small_liftedFlatDist_bounded
     {r ε : ℝ} (hr : 0 < r) (hε : 0 < ε) :
     letI := A.torusMulAction
     letI := A.orbitMetric
     let π := torusOrbitProjection G basis
     let ν := torusOrbitArea G basis
     let L := liftTorusOrbitFilling (G := G) (basis := basis)
-    ∃ η R : ℝ, 0 < η ∧ 0 < R ∧
+    ∃ η R : ℝ, 0 < η ∧ 0 < R ∧ R ≤ ε ∧
       ∀ (f g : IndicatorFilling ν) (U V : VectorMeasure (Torus basis) Plane)
         [IsFiniteMeasure U.variation] [IsFiniteMeasure V.variation],
       (∀ ω : SmoothTorusOneForm basis, areaDensityBoundary ω.val ω.property (L f).val =
@@ -51,14 +51,14 @@ theorem exists_quotientIndicatorSpliceChain_of_small_liftedFlatDist
   let μ := latticeArea basis
   let ν := torusOrbitArea G basis
   let L := liftTorusOrbitFilling (G := G) (basis := basis)
-  obtain ⟨R, hR, hSplice⟩ := A.exists_invariantIndicatorSpliceChain_of_small_mismatch hr hε
+  obtain ⟨R, hR, hRLe, hSplice⟩ := A.exists_invariantIndicatorSpliceChain_of_small_mismatch_bounded hr hε
   let K := max 1 (torusFillingPoincareConstant basis)
   have hK : 0 < K := zero_lt_one.trans_le (le_max_left _ _)
   let d : ℝ := Nat.card G
   have hd : 0 < d := by
     dsimp [d]
     exact_mod_cast Nat.card_pos (α := G)
-  refine ⟨R / (K * d), R, div_pos hR (mul_pos hK hd), hR, ?_⟩
+  refine ⟨R / (K * d), R, div_pos hR (mul_pos hK hd), hR, hRLe, ?_⟩
   intro f g U V hUf hVf hU hV hUBall hVBall hFlat
   have hNear : torusFillingDistance (L f) (L g) < R := by
     change torusFillingFlatCost (L f) (L g) / d < R / (K * d) at hFlat
@@ -116,5 +116,36 @@ theorem exists_quotientIndicatorSpliceChain_of_small_liftedFlatDist
     have hClose : ‖(L f).val - (L g').val‖ < R := by rwa [hg']
     have hChain := hSplice (L f) (L g') U (-V) (hInv f) (hInv g') hU hV' hUBall hBall' (hInt (L g') hClose)
     simpa only [VectorMeasure.variation_neg, Admissible, and_assoc] using hChain
+
+/-- The finite splice chain between close quotient classes. -/
+theorem exists_quotientIndicatorSpliceChain_of_small_liftedFlatDist
+    {r ε : ℝ} (hr : 0 < r) (hε : 0 < ε) :
+    letI := A.torusMulAction
+    letI := A.orbitMetric
+    let π := torusOrbitProjection G basis
+    let ν := torusOrbitArea G basis
+    let L := liftTorusOrbitFilling (G := G) (basis := basis)
+    ∃ η R : ℝ, 0 < η ∧ 0 < R ∧
+      ∀ (f g : IndicatorFilling ν) (U V : VectorMeasure (Torus basis) Plane)
+        [IsFiniteMeasure U.variation] [IsFiniteMeasure V.variation],
+      (∀ ω : SmoothTorusOneForm basis, areaDensityBoundary ω.val ω.property (L f).val =
+        vectorMeasureOneFormEval U ω.val) →
+      (∀ ω : SmoothTorusOneForm basis, areaDensityBoundary ω.val ω.property (L g).val =
+        vectorMeasureOneFormEval V ω.val) →
+      (∀ x, U.variation (π ⁻¹' ball (π x) r) ≤ ENNReal.ofReal (ε / 4)) →
+      (∀ x, V.variation (π ⁻¹' ball (π x) r) ≤ ENNReal.ofReal (ε / 4)) →
+      quotientLiftedIndicatorFlatDist (IndicatorFilling.project ν f) (IndicatorFilling.project ν g) < η →
+      ∃ g' : IndicatorFilling ν, IndicatorFilling.project ν g' = IndicatorFilling.project ν g ∧
+        Relation.ReflTransGen (fun p q : IndicatorFilling ν =>
+          torusAreaDensityPerimeter (L p).val ≤ ENNReal.ofReal
+            (max (U.variation.real univ) (V.variation.real univ) + ε) ∧
+          torusAreaDensityPerimeter (L q).val ≤ ENNReal.ofReal
+            (max (U.variation.real univ) (V.variation.real univ) + ε) ∧
+          torusAreaDensityPerimeter (densityParity ((L q).val - (L p).val)) ≤ ENNReal.ofReal ε ∧
+          ‖(L p).val - (L f).val‖ < R ∧ ‖(L q).val - (L f).val‖ < R) f g' := by
+  let _ := A.torusMulAction
+  let _ := A.orbitMetric
+  obtain ⟨η, R, hη, hR, _, h⟩ := A.exists_quotientIndicatorSpliceChain_of_small_liftedFlatDist_bounded hr hε
+  exact ⟨η, R, hη, hR, h⟩
 
 end MinMax.FlatTorus.AffineTorusAction

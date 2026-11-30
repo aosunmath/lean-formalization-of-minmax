@@ -19,13 +19,13 @@ variable {G : Type*} [Group G] [Finite G] {basis : LatticeBasis} (A : AffineToru
 /-- The lifted fillings of a quotient admit small-jump interpolation through
 invariant torus fillings at a fixed quotient no-concentration scale. The
 bounds on mass are in the torus normalization. -/
-theorem exists_invariantIndicatorSpliceChain_of_small_mismatch {r ε : ℝ} (hr : 0 < r) (hε : 0 < ε) :
+theorem exists_invariantIndicatorSpliceChain_of_small_mismatch_bounded {r ε : ℝ} (hr : 0 < r) (hε : 0 < ε) :
     letI := A.torusMulAction
     letI := A.orbitMetric
     let π := torusOrbitProjection G basis
     let μ := latticeArea basis
     let Inv (f : IndicatorFilling μ) := ∀ g : G, ∀ᵐ x ∂μ, f.val (g⁻¹ • x) = f.val x
-    ∃ η : ℝ, 0 < η ∧
+    ∃ η : ℝ, 0 < η ∧ η ≤ ε ∧
       ∀ (f g : IndicatorFilling μ) (U V : VectorMeasure (Torus basis) Plane)
         [IsFiniteMeasure U.variation] [IsFiniteMeasure V.variation],
       Inv f → Inv g →
@@ -69,13 +69,46 @@ theorem exists_invariantIndicatorSpliceChain_of_small_mismatch {r ε : ℝ} (hr 
     refine ⟨s, C, hC, fun w hw hw₀ B hB hMismatch => ?_⟩
     obtain ⟨S, hS, hAll⟩ := hChoose w hw hw₀ B hB hMismatch
     exact ⟨S, fun x hx => (hS x hx).2, hAll⟩
-  obtain ⟨η, hη, h⟩ := exists_indicatorSpliceChain_of_small_mismatch_of_cutCover
+  obtain ⟨η, hη, hηLe, h⟩ := exists_indicatorSpliceChain_of_small_mismatch_of_cutCover_localized
     R Inv hDiff (@hUnion) hCover P hε
-  refine ⟨η, hη, fun f g U V hUfin hVfin hf hg hU hV hUBall hVBall hMismatch => ?_⟩
-  exact h f g U V hU hV (fun S hS hInv p hp k => by
+  refine ⟨η, hη, hηLe, fun f g U V hUfin hVfin hf hg hU hV hUBall hVBall hMismatch => ?_⟩
+  have hChain := h f g U V hU hV (fun S hS hInv p hp k => by
     rw [hp]
     exact ae_densitySplice_comp_eq S hS f.val g.val (fun x => k⁻¹ • x)
       (A.measurePreserving_flatArea_torusMulAction k⁻¹).quasiMeasurePreserving (hInv k⁻¹) (hf k) (hg k))
     hUBall hVBall hMismatch
+  exact Relation.ReflTransGen.mono
+    (fun _ _ ⟨hp, hq, hDiff, hNear, hNear', hInvP, hInvQ, _⟩ =>
+      ⟨hp, hq, hDiff, hNear, hNear', hInvP, hInvQ⟩) f g hChain
+
+/-- The invariant splice chain at a fixed no-concentration scale. -/
+theorem exists_invariantIndicatorSpliceChain_of_small_mismatch {r ε : ℝ} (hr : 0 < r) (hε : 0 < ε) :
+    letI := A.torusMulAction
+    letI := A.orbitMetric
+    let π := torusOrbitProjection G basis
+    let μ := latticeArea basis
+    let Inv (f : IndicatorFilling μ) := ∀ g : G, ∀ᵐ x ∂μ, f.val (g⁻¹ • x) = f.val x
+    ∃ η : ℝ, 0 < η ∧
+      ∀ (f g : IndicatorFilling μ) (U V : VectorMeasure (Torus basis) Plane)
+        [IsFiniteMeasure U.variation] [IsFiniteMeasure V.variation],
+      Inv f → Inv g →
+      (∀ ω : SmoothTorusOneForm basis, areaDensityBoundary ω.val ω.property f.val =
+        vectorMeasureOneFormEval U ω.val) →
+      (∀ ω : SmoothTorusOneForm basis, areaDensityBoundary ω.val ω.property g.val =
+        vectorMeasureOneFormEval V ω.val) →
+      (∀ x, U.variation (π ⁻¹' ball (π x) r) ≤ ENNReal.ofReal (ε / 4)) →
+      (∀ x, V.variation (π ⁻¹' ball (π x) r) ≤ ENNReal.ofReal (ε / 4)) →
+      (∫ x, |g.val x - f.val x| ∂μ) < η →
+      Relation.ReflTransGen (fun p q : IndicatorFilling μ =>
+        torusAreaDensityPerimeter p.val ≤ ENNReal.ofReal
+          (max (U.variation.real univ) (V.variation.real univ) + ε) ∧
+        torusAreaDensityPerimeter q.val ≤ ENNReal.ofReal
+          (max (U.variation.real univ) (V.variation.real univ) + ε) ∧
+        torusAreaDensityPerimeter (densityParity (q.val - p.val)) ≤ ENNReal.ofReal ε ∧
+        ‖p.val - f.val‖ < η ∧ ‖q.val - f.val‖ < η ∧ Inv p ∧ Inv q) f g := by
+  let _ := A.torusMulAction
+  let _ := A.orbitMetric
+  obtain ⟨η, hη, _, h⟩ := A.exists_invariantIndicatorSpliceChain_of_small_mismatch_bounded hr hε
+  exact ⟨η, hη, h⟩
 
 end MinMax.FlatTorus.AffineTorusAction
