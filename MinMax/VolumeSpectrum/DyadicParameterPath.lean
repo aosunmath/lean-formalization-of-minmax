@@ -33,7 +33,7 @@ theorem quaternaryParameterIndex_add_div_pow_four (n m : ℕ) (t : I) :
 
 /-- Rounded values at two parameters closer than one level-`n` mesh interval
 are equal or adjacent, hence obey the adjacent-vertex error bound. -/
-private theorem dist_quaternaryRounded_le_of_dist_lt {Y : Type*} [PseudoMetricSpace Y]
+theorem dist_quaternaryRounded_le_of_dist_lt {Y : Type*} [PseudoMetricSpace Y]
     (g : ℕ → ℕ → Y) (E : ℕ → ℝ)
     (hAdjacent : ∀ n k, k < 4 ^ n → dist (g n k) (g n (k + 1)) ≤ E n)
     (n : ℕ) (s t : I) (hst : dist s t < 1 / (4 : ℝ) ^ n) :

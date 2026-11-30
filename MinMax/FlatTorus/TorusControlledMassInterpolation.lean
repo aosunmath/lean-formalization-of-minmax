@@ -160,9 +160,9 @@ theorem exists_indicatorMassPath_of_small_mismatch_of_square_paths {r ε : ℝ}
 
 /-- At a sufficiently small no-concentration scale, close oriented
 fillings can be joined with any prescribed positive perimeter and flat tolerance. -/
-theorem exists_indicatorMassPath_of_small_mismatch {τ : ℝ} (hτ : 0 < τ) :
+theorem exists_indicatorMassPath_of_small_mismatch_at_scale {τ : ℝ} (hτ : 0 < τ) :
     letI := torusIndicatorMassMetric (basis := basis)
-    ∃ r ε η : ℝ, 0 < r ∧ 0 < ε ∧ 0 < η ∧
+    ∃ rMax ε : ℝ, 0 < rMax ∧ 0 < ε ∧ ∀ r : ℝ, 0 < r → r ≤ rMax → ∃ η > 0,
       ∀ (f g : FinitePerimeterFilling basis) (U V : VectorMeasure (Torus basis) Plane),
       ∀ [IsFiniteMeasure U.variation] [IsFiniteMeasure V.variation],
         (∀ ω : SmoothTorusOneForm basis, areaDensityBoundary ω.val ω.property f.val.val =
@@ -181,16 +181,17 @@ theorem exists_indicatorMassPath_of_small_mismatch {τ : ℝ} (hτ : 0 < τ) :
   let K := max 1 (torusFillingPoincareConstant basis)
   let C := (2 * planarBoxRestrictionConstant) * 6
   let ε := τ / (4 * K)
-  let r := min (R / 8) (ε / (1 + C))
+  let rMax := min (R / 8) (ε / (1 + C))
   have hK : 1 ≤ K := le_max_left _ _
   have hC : 0 ≤ C := mul_nonneg (mul_nonneg two_pos.le planarBoxRestrictionConstant_nonneg) (by norm_num)
   have hε : 0 < ε := by dsimp [ε]; positivity
-  have hr : 0 < r := lt_min (div_pos hR (by norm_num)) (div_pos hε (by linarith))
+  have hrMax : 0 < rMax := lt_min (div_pos hR (by norm_num)) (div_pos hε (by linarith))
+  refine ⟨rMax, ε, hrMax, hε, fun r hr hrLe => ?_⟩
   have hSmall : 2 * (2 * r) < R := by
-    have h : r ≤ R / 8 := min_le_left _ _
+    have h : r ≤ R / 8 := hrLe.trans (min_le_left _ _)
     linarith
   have hJ : (2 * planarBoxRestrictionConstant) * (3 * (2 * r)) ≤ ε := by
-    have h : r ≤ ε / (1 + C) := min_le_right _ _
+    have h : r ≤ ε / (1 + C) := hrLe.trans (min_le_right _ _)
     have h' := (le_div_iff₀ (by linarith : 0 < (1 : ℝ) + C)).mp h
     have hEq : (2 * planarBoxRestrictionConstant) * (3 * (2 * r)) = r * C := by dsimp [C]; ring
     rw [hEq]
@@ -204,7 +205,7 @@ theorem exists_indicatorMassPath_of_small_mismatch {τ : ℝ} (hτ : 0 < τ) :
     (basis := basis) hr hε (fun d D _ hD o => by
       obtain ⟨z, hz, γ, hγ, _⟩ := hUniform (2 * r) (by positivity) hSmall d D hD o
       exact ⟨z, hz, γ, fun t => (hγ t).trans (add_le_add (measureReal_mono (subset_univ _) (measure_ne_top _ _)) le_rfl)⟩)
-  refine ⟨r, ε, η, hr, hε, hη, fun f g U V _ _ hU hV hUb hVb hMismatch => ?_⟩
+  refine ⟨η, hη, fun f g U V _ _ hU hV hUb hVb hMismatch => ?_⟩
   obtain ⟨γ, hγ⟩ := hPath f g U V hU hV hUb hVb hMismatch
   refine ⟨γ, fun t => ⟨?_, ?_⟩⟩
   · have h := (hγ t).1
@@ -218,9 +219,9 @@ theorem exists_indicatorMassPath_of_small_mismatch {τ : ℝ} (hτ : 0 < τ) :
 
 /-- At a fixed no-concentration scale, flat-close classes are joined by a
 mass-continuous path with arbitrarily small perimeter excess and flat motion. -/
-theorem exists_indicatorMassPath_of_small_flatDist {τ : ℝ} (hτ : 0 < τ) :
+theorem exists_indicatorMassPath_of_small_flatDist_at_scale {τ : ℝ} (hτ : 0 < τ) :
     letI := torusIndicatorMassMetric (basis := basis)
-    ∃ r ε η : ℝ, 0 < r ∧ 0 < ε ∧ 0 < η ∧
+    ∃ rMax ε : ℝ, 0 < rMax ∧ 0 < ε ∧ ∀ r : ℝ, 0 < r → r ≤ rMax → ∃ η > 0,
       ∀ (f g : FinitePerimeterFilling basis) (U V : VectorMeasure (Torus basis) Plane),
       ∀ [IsFiniteMeasure U.variation] [IsFiniteMeasure V.variation],
         (∀ ω : SmoothTorusOneForm basis, areaDensityBoundary ω.val ω.property f.val.val =
@@ -235,10 +236,12 @@ theorem exists_indicatorMassPath_of_small_flatDist {τ : ℝ} (hτ : 0 < τ) :
               max (U.variation.real univ) (V.variation.real univ) + τ ∧
             torusIndicatorFlatDist (γ t).val (finitePerimeterIndicatorClass f).val ≤ τ := by
   let _ := torusIndicatorMassMetric (basis := basis)
-  obtain ⟨r, ε, η, hr, hε, hη, hPath⟩ := exists_indicatorMassPath_of_small_mismatch (basis := basis) hτ
+  obtain ⟨rMax, ε, hrMax, hε, hPaths⟩ := exists_indicatorMassPath_of_small_mismatch_at_scale (basis := basis) hτ
+  refine ⟨rMax, ε, hrMax, hε, fun r hr hrLe => ?_⟩
+  obtain ⟨η, hη, hPath⟩ := hPaths r hr hrLe
   let K := max 1 (torusFillingPoincareConstant basis)
   have hK : 0 < K := zero_lt_one.trans_le (le_max_left _ _)
-  refine ⟨r, ε, η / K, hr, hε, div_pos hη hK, fun f g U V _ _ hU hV hUb hVb hFlat => ?_⟩
+  refine ⟨η / K, div_pos hη hK, fun f g U V _ _ hU hV hUb hVb hFlat => ?_⟩
   change torusFillingFlatCost f.val g.val < η / K at hFlat
   have hNear := (torusFillingFlatCost_comparison f.val g.val).2.trans_lt
     ((mul_comm K (torusFillingFlatCost f.val g.val)).trans_lt ((lt_div_iff₀ hK).mp hFlat))
@@ -270,5 +273,49 @@ theorem exists_indicatorMassPath_of_small_flatDist {τ : ℝ} (hτ : 0 < τ) :
     obtain ⟨γ, hγ⟩ := hPath f g' U (-V) hU hV' hUb hVb' (hMismatch b h)
     refine ⟨γ.cast rfl hEq, fun t => ?_⟩
     simpa only [Path.cast_coe, VectorMeasure.variation_neg] using hγ t
+
+/-- There is a no-concentration scale at which the pairwise path estimate applies. -/
+theorem exists_indicatorMassPath_of_small_mismatch {τ : ℝ} (hτ : 0 < τ) :
+    letI := torusIndicatorMassMetric (basis := basis)
+    ∃ r ε η : ℝ, 0 < r ∧ 0 < ε ∧ 0 < η ∧
+      ∀ (f g : FinitePerimeterFilling basis) (U V : VectorMeasure (Torus basis) Plane),
+      ∀ [IsFiniteMeasure U.variation] [IsFiniteMeasure V.variation],
+        (∀ ω : SmoothTorusOneForm basis, areaDensityBoundary ω.val ω.property f.val.val =
+          vectorMeasureOneFormEval U ω.val) →
+        (∀ ω : SmoothTorusOneForm basis, areaDensityBoundary ω.val ω.property g.val.val =
+          vectorMeasureOneFormEval V ω.val) →
+        (∀ x, U.variation (ball x r) ≤ ENNReal.ofReal (ε / 4)) →
+        (∀ x, V.variation (ball x r) ≤ ENNReal.ofReal (ε / 4)) →
+        (∫ x, |g.val.val x - f.val.val x| ∂latticeArea basis) < η →
+        ∃ γ : Path (finitePerimeterIndicatorClass f) (finitePerimeterIndicatorClass g),
+          ∀ t, torusFinitePerimeterClassPerimeter (γ t) ≤
+              max (U.variation.real univ) (V.variation.real univ) + τ ∧
+            torusIndicatorFlatDist (γ t).val (finitePerimeterIndicatorClass f).val ≤ τ := by
+  let _ := torusIndicatorMassMetric (basis := basis)
+  obtain ⟨r, ε, hr, hε, h⟩ := exists_indicatorMassPath_of_small_mismatch_at_scale (basis := basis) hτ
+  obtain ⟨η, hη, hPath⟩ := h r hr le_rfl
+  exact ⟨r, ε, η, hr, hε, hη, hPath⟩
+
+/-- There is a no-concentration scale at which the pairwise path estimate applies. -/
+theorem exists_indicatorMassPath_of_small_flatDist {τ : ℝ} (hτ : 0 < τ) :
+    letI := torusIndicatorMassMetric (basis := basis)
+    ∃ r ε η : ℝ, 0 < r ∧ 0 < ε ∧ 0 < η ∧
+      ∀ (f g : FinitePerimeterFilling basis) (U V : VectorMeasure (Torus basis) Plane),
+      ∀ [IsFiniteMeasure U.variation] [IsFiniteMeasure V.variation],
+        (∀ ω : SmoothTorusOneForm basis, areaDensityBoundary ω.val ω.property f.val.val =
+          vectorMeasureOneFormEval U ω.val) →
+        (∀ ω : SmoothTorusOneForm basis, areaDensityBoundary ω.val ω.property g.val.val =
+          vectorMeasureOneFormEval V ω.val) →
+        (∀ x, U.variation (ball x r) ≤ ENNReal.ofReal (ε / 4)) →
+        (∀ x, V.variation (ball x r) ≤ ENNReal.ofReal (ε / 4)) →
+        torusIndicatorFlatDist (finitePerimeterIndicatorClass f).val (finitePerimeterIndicatorClass g).val < η →
+        ∃ γ : Path (finitePerimeterIndicatorClass f) (finitePerimeterIndicatorClass g),
+          ∀ t, torusFinitePerimeterClassPerimeter (γ t) ≤
+              max (U.variation.real univ) (V.variation.real univ) + τ ∧
+            torusIndicatorFlatDist (γ t).val (finitePerimeterIndicatorClass f).val ≤ τ := by
+  let _ := torusIndicatorMassMetric (basis := basis)
+  obtain ⟨r, ε, hr, hε, h⟩ := exists_indicatorMassPath_of_small_flatDist_at_scale (basis := basis) hτ
+  obtain ⟨η, hη, hPath⟩ := h r hr le_rfl
+  exact ⟨r, ε, η, hr, hε, hη, hPath⟩
 
 end MinMax.FlatTorus
