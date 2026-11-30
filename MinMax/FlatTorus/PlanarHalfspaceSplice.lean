@@ -16,42 +16,6 @@ namespace MinMax.FlatTorus
 open Filter MeasureTheory Set
 open scoped ENNReal Topology
 
-private theorem exists_frequently_small_planar_cut_error
-    (ξ : Plane →L[ℝ] ℝ) (u v : Lp ℝ 1 (volume : Measure Plane))
-    {a b B : ℝ} (hB : 0 < B)
-    (hMismatch : (∫ x, |v x - u x|) < B * (b - a))
-    {N : Set ℝ} (hN : volume N = 0)
-    (r : ℕ → ℝ) (hr : ∀ n, 0 < r n) :
-    ∃ t ∈ Icc a b, t ∉ N ∧ ∃ᶠ n in atTop,
-      (∫ x in ξ ⁻¹' Icc t (t + r n), |v x - u x|) < B * r n := by
-  let w (x : Plane) := |v x - u x|
-  have hw : Integrable w volume := ((L1.integrable_coeFn v).sub (L1.integrable_coeFn u)).abs
-  have hw₀ (x : Plane) : 0 ≤ w x := abs_nonneg _
-  let ρ := (volume : Measure Plane).withDensity (fun x => ENNReal.ofReal (w x))
-  let ν := ρ.map ξ
-  have hOfReal (S : Set Plane) : ENNReal.ofReal (∫ x in S, w x) = ∫⁻ x in S, ENNReal.ofReal (w x) :=
-    ofReal_integral_eq_lintegral_ofReal hw.restrict (Eventually.of_forall hw₀)
-  have hρ (S : Set Plane) (hS : MeasurableSet S) : ρ S = ENNReal.ofReal (∫ x in S, w x) := by
-    change ((volume : Measure Plane).withDensity (fun x => ENNReal.ofReal (w x))) S = _
-    rw [withDensity_apply _ hS, hOfReal]
-  have hν (S : Set ℝ) (hS : MeasurableSet S) : ν S = ENNReal.ofReal (∫ x in ξ ⁻¹' S, w x) := by
-    change (ρ.map ξ) S = _
-    rw [Measure.map_apply ξ.continuous.measurable hS, hρ _ (hS.preimage ξ.continuous.measurable)]
-  have hνuniv : ν univ = ENNReal.ofReal (∫ x, w x) := by rw [hν _ MeasurableSet.univ, preimage_univ, Measure.restrict_univ]
-  let : IsFiniteMeasure ν := ⟨by rw [hνuniv]; exact ENNReal.ofReal_lt_top⟩
-  have hMass : ν univ < ENNReal.ofReal B * ENNReal.ofReal (b - a) := by
-    rw [hνuniv, ← ENNReal.ofReal_mul hB.le]
-    exact (ENNReal.ofReal_lt_ofReal_iff ((integral_nonneg hw₀).trans_lt hMismatch)).mpr hMismatch
-  obtain ⟨t, ht, htN, he⟩ :=
-    exists_cut_frequently_normalized_measure_movingIcc_lt ν r hr hN hMass
-  refine ⟨t, ht, htN, he.mono fun n hn => ?_⟩
-  have hNe : ENNReal.ofReal (r n) ≠ 0 := ENNReal.ofReal_ne_zero_iff.mpr (hr n)
-  have hLe : ν (Icc t (t + r n)) < ENNReal.ofReal B * ENNReal.ofReal (r n) := by
-    have hh := ENNReal.mul_lt_mul_left hNe ENNReal.ofReal_ne_top hn
-    rwa [mul_right_comm, ENNReal.inv_mul_cancel hNe ENNReal.ofReal_ne_top, one_mul] at hh
-  rw [hν _ measurableSet_Icc, ← ENNReal.ofReal_mul hB.le] at hLe
-  exact (ENNReal.ofReal_lt_ofReal_iff (mul_pos hB (hr n))).mp hLe
-
 private noncomputable def halfspaceTransition (ξ : Plane →L[ℝ] ℝ) (t : ℝ) (n : ℕ) (x : Plane) : ℝ :=
   Real.smoothTransition (((n : ℝ) + 1) * (ξ x - t))
 
@@ -147,7 +111,9 @@ theorem exists_planarHalfspaceSplice_boundary_mass_le
   have hk (n : ℕ) : 0 < k n := by dsimp [k]; positivity
   let r (n : ℕ) := (k n)⁻¹
   obtain ⟨t, ht, htN, herr⟩ :=
-    exists_frequently_small_planar_cut_error ξ u v hB hMismatch hN r (fun n => inv_pos.mpr (hk n))
+    exists_cut_frequently_setIntegral_lt ξ ξ.continuous.measurable (fun x => |v x - u x|)
+      ((L1.integrable_coeFn v).sub (L1.integrable_coeFn u)).abs (fun _ => abs_nonneg _)
+      hB hMismatch hN r (fun n => inv_pos.mpr (hk n))
   let S := {x : Plane | t < ξ x}
   have hS : MeasurableSet S := measurableSet_lt measurable_const ξ.continuous.measurable
   let χ := halfspaceTransition ξ t

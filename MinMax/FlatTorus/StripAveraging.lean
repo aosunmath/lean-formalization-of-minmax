@@ -1,5 +1,7 @@
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.MeasureTheory.Measure.Prod
+import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import Mathlib.MeasureTheory.Measure.WithDensity
 
 /-!
 # Averaging the mass of thin strips
@@ -96,5 +98,42 @@ theorem exists_cut_frequently_normalized_measure_movingIcc_lt
     have hle := lintegral_mono_ae hLower
     simpa only [lintegral_const, μ, Measure.restrict_apply_univ, Real.volume_Icc] using hle
   exact (not_le_of_gt hB) (hMass.trans hAvg)
+
+/-- The strip estimate applies to any nonnegative integrable weight and
+measurable real-valued coordinate. -/
+theorem exists_cut_frequently_setIntegral_lt
+    {X : Type*} [MeasurableSpace X] {μ : Measure X}
+    (ξ : X → ℝ) (hξ : Measurable ξ) (w : X → ℝ) (hw : Integrable w μ)
+    (hw₀ : ∀ x, 0 ≤ w x)
+    {a b B : ℝ} (hB : 0 < B)
+    (hMismatch : (∫ x, w x ∂μ) < B * (b - a))
+    {N : Set ℝ} (hN : volume N = 0)
+    (r : ℕ → ℝ) (hr : ∀ n, 0 < r n) :
+    ∃ t ∈ Icc a b, t ∉ N ∧ ∃ᶠ n in atTop,
+      (∫ x in ξ ⁻¹' Icc t (t + r n), w x ∂μ) < B * r n := by
+  let ρ := μ.withDensity (fun x => ENNReal.ofReal (w x))
+  let ν := ρ.map ξ
+  have hOfReal (S : Set X) : ENNReal.ofReal (∫ x in S, w x ∂μ) = ∫⁻ x in S, ENNReal.ofReal (w x) ∂μ :=
+    ofReal_integral_eq_lintegral_ofReal hw.restrict (Eventually.of_forall hw₀)
+  have hρ (S : Set X) (hS : MeasurableSet S) : ρ S = ENNReal.ofReal (∫ x in S, w x ∂μ) := by
+    change (μ.withDensity (fun x => ENNReal.ofReal (w x))) S = _
+    rw [withDensity_apply _ hS, hOfReal]
+  have hν (S : Set ℝ) (hS : MeasurableSet S) : ν S = ENNReal.ofReal (∫ x in ξ ⁻¹' S, w x ∂μ) := by
+    change (ρ.map ξ) S = _
+    rw [Measure.map_apply hξ hS, hρ _ (hS.preimage hξ)]
+  have hνuniv : ν univ = ENNReal.ofReal (∫ x, w x ∂μ) := by rw [hν _ MeasurableSet.univ, preimage_univ, Measure.restrict_univ]
+  let : IsFiniteMeasure ν := ⟨by rw [hνuniv]; exact ENNReal.ofReal_lt_top⟩
+  have hMass : ν univ < ENNReal.ofReal B * ENNReal.ofReal (b - a) := by
+    rw [hνuniv, ← ENNReal.ofReal_mul hB.le]
+    exact (ENNReal.ofReal_lt_ofReal_iff ((integral_nonneg hw₀).trans_lt hMismatch)).mpr hMismatch
+  obtain ⟨t, ht, htN, he⟩ :=
+    exists_cut_frequently_normalized_measure_movingIcc_lt ν r hr hN hMass
+  refine ⟨t, ht, htN, he.mono fun n hn => ?_⟩
+  have hNe : ENNReal.ofReal (r n) ≠ 0 := ENNReal.ofReal_ne_zero_iff.mpr (hr n)
+  have hLe : ν (Icc t (t + r n)) < ENNReal.ofReal B * ENNReal.ofReal (r n) := by
+    have hh := ENNReal.mul_lt_mul_left hNe ENNReal.ofReal_ne_top hn
+    rwa [mul_right_comm, ENNReal.inv_mul_cancel hNe ENNReal.ofReal_ne_top, one_mul] at hh
+  rw [hν _ measurableSet_Icc, ← ENNReal.ofReal_mul hB.le] at hLe
+  exact (ENNReal.ofReal_lt_ofReal_iff (mul_pos hB (hr n))).mp hLe
 
 end MinMax.FlatTorus

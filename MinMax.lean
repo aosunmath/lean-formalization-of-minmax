@@ -52,6 +52,11 @@ import MinMax.FlatTorus.PlanarMirrorCutoff
 import MinMax.FlatTorus.StripAveraging
 import MinMax.FlatTorus.PlanarSplicePerimeter
 import MinMax.FlatTorus.PlanarHalfspaceSplice
+import MinMax.FlatTorus.DensitySplice
+import MinMax.FlatTorus.TorusSplicePerimeter
+import MinMax.FlatTorus.TorusSpliceCutoffs
+import MinMax.FlatTorus.TorusLevelSplice
+import MinMax.FlatTorus.TorusCutCover
 import MinMax.FlatTorus.PlanarPuncturePerimeter
 import MinMax.FlatTorus.PlanarBoundaryLocalization
 import MinMax.FlatTorus.ContinuousGraphBoundary
@@ -203,6 +208,8 @@ import MinMax.FlatTorus.HexagonalDihedralMirrorQuotient
 import MinMax.FlatTorus.DihedralFixedOrigin
 import MinMax.FlatTorus.TriangularMirrorNormalForm
 import MinMax.FlatTorus.HexagonalAffineQuotient
+import MinMax.FlatTorus.TriangularDihedralMirrorQuotient
+import MinMax.FlatTorus.TriangularAffineQuotient
 import MinMax.FlatTorus.SquareRotationLattice
 import MinMax.FlatTorus.SphereRotationQuotient
 import MinMax.FlatTorus.TriangularRotationQuotient
