@@ -33,7 +33,8 @@ noncomputable def emptyFinitePerimeterFilling (basis : LatticeBasis) : FinitePer
     change areaDensityBoundary ω.val ω.property 0 = vectorMeasureOneFormEval 0 ω.val
     rw [map_zero, vectorMeasureOneFormEval_zero]⟩⟩
 
-private theorem exists_nonconstant_fourier (basis : LatticeBasis) :
+/-- Some real lattice Fourier polynomial is nonconstant. -/
+theorem exists_nonconstant_torus_fourier (basis : LatticeBasis) :
     ∃ (P : LatticePolygon basis) (f : P.continuousRealFourierSpace),
       ∀ t : ℝ, f.val ≠ ContinuousMap.const (Torus basis) t := by
   obtain ⟨P, hP⟩ := LatticePolygon.exists_count_ge basis 2
@@ -55,12 +56,14 @@ private theorem exists_nonconstant_fourier (basis : LatticeBasis) :
   omega
 
 set_option maxHeartbeats 1000000 in
-/-- Every finite-perimeter indicator can be joined to the empty filling
-by an `L¹`-continuous path of finite-perimeter indicators. -/
-theorem finitePerimeterFilling_joined_empty {basis : LatticeBasis} (f : FinitePerimeterFilling basis) :
-    Joined f (emptyFinitePerimeterFilling basis) := by
+/-- A nonconstant Fourier polynomial gives a path to the empty filling by
+intersecting the original filling with its successive superlevels. -/
+theorem finitePerimeterFilling_exists_fourier_path {basis : LatticeBasis} (f : FinitePerimeterFilling basis)
+    (P : LatticePolygon basis) (p : P.continuousRealFourierSpace)
+    (hp : ∀ t : ℝ, p.val ≠ ContinuousMap.const (Torus basis) t) :
+    ∃ γ : Path f (emptyFinitePerimeterFilling basis), ∀ s, ∃ t : ℝ, (γ s).val =
+      f.val.inter (negativeIndicatorFilling (latticeArea basis) (P.fourierThreshold p t).val) := by
   let μ := latticeArea basis
-  obtain ⟨P, p, hp⟩ := exists_nonconstant_fourier basis
   obtain ⟨U, hUfin, hU⟩ := (torusAreaDensityPerimeter_ne_top_iff f.val.val).mp f.property
   let _ := hUfin
   let a (t : ℝ) : C(Torus basis, ℝ) := (P.fourierThreshold p t).val
@@ -136,11 +139,19 @@ theorem finitePerimeterFilling_joined_empty {basis : LatticeBasis} (f : FinitePe
       rw [hNeg]; exact not_lt_of_ge (hHi x).le), mul_zero, hzero, Pi.zero_apply]
   let t (s : I) : ℝ := -M + (2 * M) * s.val
   have ht : Continuous t := continuous_const.add (continuous_const.mul continuous_subtype_val)
-  refine ⟨⟨⟨F ∘ t, hCont.comp ht⟩, ?_, ?_⟩⟩
-  · change F (t 0) = _
+  have hs : F (t 0) = f := by
     rw [show t 0 = -M by simp [t], hStart]
-  · change F (t 1) = _
+  have he : F (t 1) = emptyFinitePerimeterFilling basis := by
     rw [show t 1 = M by simp [t]; ring, hEnd]
+  exact ⟨⟨⟨F ∘ t, hCont.comp ht⟩, hs, he⟩, fun s => ⟨t s, rfl⟩⟩
+
+/-- Every finite-perimeter indicator can be joined to the empty filling
+by an `L¹`-continuous path of finite-perimeter indicators. -/
+theorem finitePerimeterFilling_joined_empty {basis : LatticeBasis} (f : FinitePerimeterFilling basis) :
+    Joined f (emptyFinitePerimeterFilling basis) := by
+  obtain ⟨P, p, hp⟩ := exists_nonconstant_torus_fourier basis
+  obtain ⟨γ, _⟩ := finitePerimeterFilling_exists_fourier_path f P p hp
+  exact ⟨γ⟩
 
 instance finitePerimeterFilling_pathConnectedSpace (basis : LatticeBasis) :
     PathConnectedSpace (FinitePerimeterFilling basis) :=

@@ -15,6 +15,23 @@ open scoped Topology
 
 variable {basis : LatticeBasis}
 
+/-- A smooth periodic function admits cuts at middle levels with weighted
+interface cost linear in the mismatch threshold. -/
+theorem exists_torus_middleLevelCut_constant (ψ : C(Torus basis, ℝ))
+    (hψ : ψ ∈ differentiableTestAlgebra basis) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (w : Torus basis → ℝ) (_ : Integrable w (latticeArea basis))
+      (_ : ∀ x, 0 ≤ w x) (B : ℝ) (_ : 0 < B) (_ : (∫ x, w x ∂latticeArea basis) < B / 2),
+      ∃ t ∈ Icc (1 / 4 : ℝ) (3 / 4), HasTorusSpliceCutoffs w {y | t < ψ y} (C * B) := by
+  let d : C(Torus basis, Plane →L[ℝ] ℝ) :=
+    ⟨testDerivative ψ, continuous_testDerivative
+      (show ContDiff ℝ 1 (fun p : Plane => ψ (p : Torus basis)) from hψ)⟩
+  obtain ⟨M, hM₀, hM⟩ := exists_abs_deriv_smoothTransition_le
+  refine ⟨M * ‖d‖, mul_nonneg hM₀ (norm_nonneg d), fun w hw hw₀ B hB hMass => ?_⟩
+  obtain ⟨t, ht, _, hCut⟩ := exists_torusSpliceCutoffs_level ψ hψ w hw hw₀
+    (a := 1 / 4) (b := 3 / 4) (B := B) (M := M) (L := ‖d‖) hB (norm_nonneg d)
+    d.norm_coe_le_norm hM (by linarith) (N := ∅) (by simp)
+  exact ⟨t, ht, hCut⟩
+
 /-- At any spatial scale the torus admits a finite cut cover with weighted
 cutoff costs linear in the integral mismatch threshold. The centers and
 cost coefficients are chosen before the mismatch weight. -/
@@ -36,25 +53,10 @@ theorem exists_finite_torusCutCover {r : ℝ} (hr : 0 < r) :
     exists_differentiableCutoff (K := closedBall x (r / 2)) (U := ball x r)
       (isCompact_closedBall x (r / 2)) isOpen_ball (closedBall_subset_ball (half_lt_self hr))
   choose ψ hψ hSupp hOne _ using hPre
-  let d (x : Torus basis) : C(Torus basis, Plane →L[ℝ] ℝ) :=
-    ⟨testDerivative (ψ x), continuous_testDerivative
-      (show ContDiff ℝ 1 (fun p : Plane => ψ x (p : Torus basis)) from hψ x)⟩
-  let L (x : Torus basis) : ℝ := ‖d x‖
-  have hL (x y : Torus basis) : ‖testDerivative (ψ x) y‖ ≤ L x :=
-    (d x).norm_coe_le_norm y
-  have hL₀ (x : Torus basis) : 0 ≤ L x := norm_nonneg (d x)
-  obtain ⟨M, hM₀, hM⟩ := exists_abs_deriv_smoothTransition_le
-  let C (x : Torus basis) := M * L x
-  refine ⟨s, C, fun x _ => mul_nonneg hM₀ (hL₀ x), ?_⟩
+  choose C hC hCutConstant using fun x => exists_torus_middleLevelCut_constant (ψ x) (hψ x)
+  refine ⟨s, C, fun x _ => hC x, ?_⟩
   intro w hw hw₀ B hB hMass
-  have hSel (x : Torus basis) :
-      ∃ t ∈ Icc (1 / 4 : ℝ) (3 / 4), HasTorusSpliceCutoffs w {y | t < ψ x y} (C x * B) := by
-    have h := exists_torusSpliceCutoffs_level (ψ x) (hψ x) w hw hw₀
-      (a := 1 / 4) (b := 3 / 4) (B := B) (M := M) (L := L x)
-      hB (hL₀ x) (hL x) hM (by linarith) (N := ∅) (by simp)
-    obtain ⟨t, ht, _, hCut⟩ := h
-    exact ⟨t, ht, hCut⟩
-  choose t ht hCut using hSel
+  choose t ht hCut using fun x => hCutConstant x w hw hw₀ B hB hMass
   let A (x : Torus basis) := {y | t x < ψ x y}
   have hSub (x : Torus basis) : ball x (r / 2) ⊆ A x := by
     intro y hy

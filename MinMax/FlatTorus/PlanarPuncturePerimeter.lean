@@ -34,16 +34,17 @@ private theorem integral_norm_fderiv_scaled_translate (ρ : Plane → ℝ) (hρ 
   field_simp
 
 set_option maxHeartbeats 1700000 in
-/-- For a bounded integrable density, deleting one point from the supports
-of the compact unit tests does not change their boundary bound. -/
-theorem planarBoundary_test_bound_of_punctured_test_bound
-    (p : Plane) (u : Plane → ℝ) (hu : Integrable u volume)
+/-- Deleting one point from the supports of the compact unit tests in a
+prescribed region does not change the boundary bound of a bounded density. -/
+theorem planarBoundary_test_bound_on_of_punctured_test_bound
+    (S : Set Plane) (p : Plane) (u : Plane → ℝ) (hu : Integrable u volume)
     (hBound : ∀ᵐ x ∂(volume : Measure Plane), |u x| ≤ 1) (B : ℝ)
     (hPuncture : ∀ ω : Plane → Plane →L[ℝ] ℝ, ContDiff ℝ 1 ω → HasCompactSupport ω →
-      p ∉ tsupport ω → (∀ x, ‖ω x‖ ≤ 1) → |∫ x, u x * planarExteriorDerivativeCoefficient ω x| ≤ B) :
+      tsupport ω ⊆ S → p ∉ tsupport ω → (∀ x, ‖ω x‖ ≤ 1) →
+        |∫ x, u x * planarExteriorDerivativeCoefficient ω x| ≤ B) :
     ∀ ω : Plane → Plane →L[ℝ] ℝ, ContDiff ℝ 1 ω → HasCompactSupport ω →
-      (∀ x, ‖ω x‖ ≤ 1) → |∫ x, u x * planarExteriorDerivativeCoefficient ω x| ≤ B := by
-  intro ω hω hωC hωNorm
+      tsupport ω ⊆ S → (∀ x, ‖ω x‖ ≤ 1) → |∫ x, u x * planarExteriorDerivativeCoefficient ω x| ≤ B := by
+  intro ω hω hωC hωSupport hωNorm
   let b : ContDiffBump (0 : Plane) := ⟨1, 2, one_pos, one_lt_two⟩
   let r (j : ℕ) : ℝ := (j : ℝ) + 1
   have hr (j : ℕ) : 0 < r j := by dsimp [r]; positivity
@@ -193,7 +194,45 @@ theorem planarBoundary_test_bound_of_punctured_test_bound
       ring
     simp_rw [he]
     simpa only [sub_zero] using hBaseLim.sub hELim
-  exact le_of_tendsto hCombined.abs (Eventually.of_forall fun j => hPuncture (η j) (hη j) (hηC j) (hP j) (hηNorm j))
+  exact le_of_tendsto hCombined.abs (Eventually.of_forall fun j => hPuncture (η j) (hη j) (hηC j)
+    ((tsupport_smul_subset_right (χ j) ω).trans hωSupport) (hP j) (hηNorm j))
+
+/-- On a prescribed region, finitely many punctures leave the unit-test
+bound unchanged for bounded planar densities. -/
+theorem planarBoundary_test_bound_on_of_finset_punctured_test_bound
+    (S : Set Plane) (T : Finset Plane) (u : Plane → ℝ) (hu : Integrable u volume)
+    (hBound : ∀ᵐ x ∂(volume : Measure Plane), |u x| ≤ 1) (B : ℝ)
+    (hPunctured : ∀ ω : Plane → Plane →L[ℝ] ℝ, ContDiff ℝ 1 ω → HasCompactSupport ω →
+      tsupport ω ⊆ S \ (↑T : Set Plane) → (∀ x, ‖ω x‖ ≤ 1) →
+        |∫ x, u x * planarExteriorDerivativeCoefficient ω x| ≤ B) :
+    ∀ ω : Plane → Plane →L[ℝ] ℝ, ContDiff ℝ 1 ω → HasCompactSupport ω →
+      tsupport ω ⊆ S → (∀ x, ‖ω x‖ ≤ 1) → |∫ x, u x * planarExteriorDerivativeCoefficient ω x| ≤ B := by
+  classical
+  induction T using Finset.induction_on with
+  | empty => simpa only [Finset.coe_empty, sdiff_empty] using hPunctured
+  | @insert p T hp ih =>
+    refine ih (planarBoundary_test_bound_on_of_punctured_test_bound (S \ (↑T : Set Plane)) p u hu hBound B ?_)
+    intro ω hω hωC hωS hωp hωNorm
+    apply hPunctured ω hω hωC _ hωNorm
+    intro x hx
+    exact ⟨(hωS hx).1, by
+      rw [Finset.coe_insert, Set.mem_insert_iff]
+      rintro (hx' | hx')
+      · exact hωp (hx' ▸ hx)
+      · exact (hωS hx).2 hx'⟩
+
+/-- On the whole plane, deleting a point from the test supports preserves the bound. -/
+theorem planarBoundary_test_bound_of_punctured_test_bound
+    (p : Plane) (u : Plane → ℝ) (hu : Integrable u volume)
+    (hBound : ∀ᵐ x ∂(volume : Measure Plane), |u x| ≤ 1) (B : ℝ)
+    (hPuncture : ∀ ω : Plane → Plane →L[ℝ] ℝ, ContDiff ℝ 1 ω → HasCompactSupport ω →
+      p ∉ tsupport ω → (∀ x, ‖ω x‖ ≤ 1) → |∫ x, u x * planarExteriorDerivativeCoefficient ω x| ≤ B) :
+    ∀ ω : Plane → Plane →L[ℝ] ℝ, ContDiff ℝ 1 ω → HasCompactSupport ω →
+      (∀ x, ‖ω x‖ ≤ 1) → |∫ x, u x * planarExteriorDerivativeCoefficient ω x| ≤ B := by
+  intro ω hω hωC hωNorm
+  exact planarBoundary_test_bound_on_of_punctured_test_bound univ p u hu hBound B
+    (fun η hη hηC _ hp hηNorm => hPuncture η hη hηC hp hηNorm)
+    ω hω hωC (subset_univ _) hωNorm
 
 /-- A bounded density with a finite boundary test bound away from a point
 has a finite planar vector-measure boundary. -/

@@ -164,6 +164,51 @@ theorem existsUnique_liftTorusOrbitFilling_of_project_eq
   · refine ⟨IndicatorFilling.complement _ f, (IndicatorFilling.project_eq_iff _).mpr (Or.inr rfl), ?_⟩
     exact (liftTorusOrbitFilling_complement f).trans h.symm
 
+/-- The topology on quotient complement classes is the subspace topology
+from the torus complement classes under pullback. -/
+theorem isEmbedding_liftTorusOrbitFillingClass :
+    IsEmbedding (liftTorusOrbitFillingClass (G := G) (basis := basis)) := by
+  let μ := latticeArea basis
+  let ν := torusOrbitArea G basis
+  let p := IndicatorFilling.project ν
+  let q := IndicatorFilling.project μ
+  let F := liftTorusOrbitFillingClass (G := G) (basis := basis)
+  let G' := liftTorusOrbitFilling (G := G) (basis := basis)
+  have hμ : μ univ ≠ 0 := by
+    rw [latticeArea_univ, ENNReal.ofReal_ne_zero_iff]
+    exact abs_pos.mpr (signedLatticeArea_ne_zero basis)
+  have hq : IsOpenMap q :=
+    (IndicatorFilling.isAddQuotientCoveringMap_project μ hμ).isOpenQuotientMap.isOpenMap
+  have hp : Surjective p := Quotient.mk''_surjective
+  have hpCont : Continuous p := continuous_quotient_mk'
+  refine ⟨⟨TopologicalSpace.ext (funext fun S => propext ?_)⟩, ?_⟩
+  · change IsOpen S ↔ @IsOpen _ (TopologicalSpace.induced F inferInstance) S
+    rw [isOpen_induced_iff]
+    constructor
+    · intro hS
+      obtain ⟨U, hU, hPre⟩ := isEmbedding_liftTorusOrbitFilling.isInducing.isOpen_iff.mp
+        (hS.preimage hpCont)
+      exact ⟨q '' U, hq _ hU, by
+        ext c
+        constructor
+        · rintro ⟨v, hv, hqv⟩
+          obtain ⟨f, hf, _⟩ := existsUnique_liftTorusOrbitFilling_of_project_eq c v hqv
+          rw [← hf.1]
+          have hMem : f ∈ G' ⁻¹' U := by
+            change liftTorusOrbitFilling f ∈ U
+            rw [hf.2]
+            exact hv
+          rwa [hPre] at hMem
+        · intro hc
+          obtain ⟨f, rfl⟩ := hp c
+          exact ⟨G' f, show f ∈ G' ⁻¹' U by rwa [hPre], rfl⟩⟩
+    · rintro ⟨U, hU, rfl⟩
+      exact hU.preimage F.continuous
+  · intro a b h
+    obtain ⟨f, rfl⟩ := hp a
+    obtain ⟨f', hf', _⟩ := existsUnique_liftTorusOrbitFilling_of_project_eq b (G' f) h
+    exact (congrArg p (liftTorusOrbitFilling_injective hf'.2)).symm.trans hf'.1
+
 /-- The quotient filling cover is the pullback of the torus filling cover
 along the map on complement classes. -/
 noncomputable def liftTorusOrbitFillingCoverHomeomorph :

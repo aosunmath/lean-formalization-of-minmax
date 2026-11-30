@@ -57,12 +57,15 @@ import MinMax.FlatTorus.TorusSplicePerimeter
 import MinMax.FlatTorus.TorusSpliceCutoffs
 import MinMax.FlatTorus.TorusLevelSplice
 import MinMax.FlatTorus.TorusCutCover
+import MinMax.FlatTorus.TorusInvariantCutCover
 import MinMax.FlatTorus.CellReplacementOrder
 import MinMax.FlatTorus.SpliceParity
 import MinMax.FlatTorus.TorusCellSplice
 import MinMax.FlatTorus.TorusDiscreteInterpolation
 import MinMax.FlatTorus.TorusFlatDiscreteInterpolation
 import MinMax.FlatTorus.TorusSweepoutDiscretization
+import MinMax.FlatTorus.QuotientDiscreteInterpolation
+import MinMax.FlatTorus.QuotientFlatDiscreteInterpolation
 import MinMax.FlatTorus.PlanarPuncturePerimeter
 import MinMax.FlatTorus.PlanarBoundaryLocalization
 import MinMax.FlatTorus.ContinuousGraphBoundary
@@ -87,6 +90,7 @@ import MinMax.FlatTorus.FourierNoConcentration
 import MinMax.FlatTorus.FourierPerimeterSupport
 import MinMax.FlatTorus.QuotientFilling
 import MinMax.FlatTorus.QuotientFillingLift
+import MinMax.FlatTorus.QuotientIndicatorFlatMetric
 import MinMax.FlatTorus.QuotientFillingDescent
 import MinMax.FlatTorus.AffineInvariantBoundary
 import MinMax.FlatTorus.AffineMirrorTest
@@ -102,6 +106,7 @@ import MinMax.FlatTorus.TorusLocalPerimeter
 import MinMax.FlatTorus.TorusLocalBoundaryFromPlanar
 import MinMax.FlatTorus.TorusPlanarDensityCharts
 import MinMax.FlatTorus.TorusPerimeterFromCover
+import MinMax.FlatTorus.TorusPerimeterAcrossPunctures
 import MinMax.FlatTorus.TorusLocalTestExtension
 import MinMax.FlatTorus.TorusLocalBoundaryLift
 import MinMax.FlatTorus.TorusExactLocalBoundary
@@ -109,6 +114,8 @@ import MinMax.FlatTorus.TorusBoundarySheetMeasure
 import MinMax.FlatTorus.TorusIndicatorPerimeter
 import MinMax.FlatTorus.TorusIndicatorIntersection
 import MinMax.FlatTorus.TorusFinitePerimeterPaths
+import MinMax.FlatTorus.AffineNonconstantFourier
+import MinMax.FlatTorus.QuotientFinitePerimeterPaths
 import MinMax.FlatTorus.QuotientPerimeterBounds
 import MinMax.FlatTorus.MirrorPerimeter
 import MinMax.FlatTorus.FourierPolynomial

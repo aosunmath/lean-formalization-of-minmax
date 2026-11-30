@@ -1,4 +1,5 @@
 import MinMax.FlatTorus.SphereRotationQuotient
+import MinMax.FlatTorus.RectangularDoubleReflectionQuotient
 
 /-!
 # The square glide mirror quotient
@@ -186,6 +187,53 @@ noncomputable def squareGlideMap (g : SquareGlideIndex)
   squareQuarterTurnNormalForm g.1
     (if g.2 then doubleGlideCirclePair p else p)
 
+/-- A quarter-period test point used to distinguish the four rotations. -/
+noncomputable def squareGlideQuarterPoint : UnitAddCircle :=
+  ((1 / 4 : ℝ) : UnitAddCircle)
+
+private theorem squareGlideQuarterPoint_ne_neg :
+    squareGlideQuarterPoint ≠ -squareGlideQuarterPoint := by
+  intro h
+  rcases (unitAddCircle_eq_neg_iff squareGlideQuarterPoint).mp h with h | h
+  · have hn := congrArg norm h
+    rw [show ‖squareGlideQuarterPoint‖ = 1 / 4 by
+      rw [squareGlideQuarterPoint,
+        (AddCircle.norm_coe_eq_abs_iff _ one_ne_zero).mpr (by norm_num),
+        abs_of_nonneg (by norm_num)], norm_zero] at hn
+    norm_num at hn
+  · have hn := congrArg norm h
+    rw [show ‖squareGlideQuarterPoint‖ = 1 / 4 by
+      rw [squareGlideQuarterPoint,
+        (AddCircle.norm_coe_eq_abs_iff _ one_ne_zero).mpr (by norm_num),
+        abs_of_nonneg (by norm_num)],
+      show ‖((1 / 2 : ℝ) : UnitAddCircle)‖ = 1 / 2 by
+        simpa only [abs_one] using AddCircle.norm_half_period_eq (p := (1 : ℝ))] at hn
+    norm_num at hn
+
+private theorem squareGlideQuarterPoint_ne_zero :
+    squareGlideQuarterPoint ≠ 0 := by
+  intro h
+  exact squareGlideQuarterPoint_ne_neg (by rw [h]; simp)
+
+private theorem neg_squareGlideQuarterPoint_ne :
+    -squareGlideQuarterPoint ≠ squareGlideQuarterPoint :=
+  squareGlideQuarterPoint_ne_neg.symm
+
+private noncomputable def squareGlideRotationTest :
+    UnitAddCircle × UnitAddCircle := (squareGlideQuarterPoint, 0)
+
+private theorem squareQuarterTurnNormalForm_injective :
+    Function.Injective
+      (fun i : Fin 4 => squareQuarterTurnNormalForm i) := by
+  intro i j h
+  fin_cases i <;> fin_cases j
+  all_goals try rfl
+  all_goals
+    have hp := congrFun h squareGlideRotationTest
+    simp [squareQuarterTurnNormalForm, squareGlideRotationTest,
+      quarterTurnCirclePair, squareGlideQuarterPoint_ne_zero,
+      squareGlideQuarterPoint_ne_neg, neg_squareGlideQuarterPoint_ne] at hp
+
 private theorem squareQuarterTurnRel_iff_exists_normalForm
     (p q : UnitAddCircle × UnitAddCircle) :
     SquareQuarterTurnRel p q ↔
@@ -326,6 +374,35 @@ private theorem squareGlideCornerOther_ne_corner :
     (by simpa [squareGlideCornerOther, squareGlideCorner] using
       congrArg Prod.fst h.symm)
 
+/-- The eight normal forms define eight distinct self-maps of the square
+torus.  In particular, the normal-form enumeration is effective. -/
+theorem squareGlideMap_injective :
+    Function.Injective
+      (fun g : SquareGlideIndex => squareGlideMap g) := by
+  rintro ⟨i, b⟩ ⟨j, c⟩ h
+  cases b <;> cases c
+  · have hij : squareQuarterTurnNormalForm i =
+        squareQuarterTurnNormalForm j := by
+      funext p
+      simpa [squareGlideMap] using congrFun h p
+    exact Prod.ext (squareQuarterTurnNormalForm_injective hij) rfl
+  · exfalso
+    have hp := congrFun h squareGlideCone
+    fin_cases i <;> fin_cases j <;>
+      simp [squareGlideMap, squareQuarterTurnNormalForm] at hp
+    all_goals exact squareGlideConeOther_ne_cone hp.symm
+  · exfalso
+    have hp := congrFun h squareGlideCone
+    fin_cases i <;> fin_cases j <;>
+      simp [squareGlideMap, squareQuarterTurnNormalForm] at hp
+    all_goals exact squareGlideConeOther_ne_cone hp
+  · have hij : squareQuarterTurnNormalForm i =
+        squareQuarterTurnNormalForm j := by
+      funext p
+      have hp := congrFun h (doubleGlideCirclePair p)
+      simpa [squareGlideMap] using hp
+    exact Prod.ext (squareQuarterTurnNormalForm_injective hij) rfl
+
 /-- The two quarter-turn fixed points form one full glide orbit. -/
 theorem squareGlide_cone_orbit_iff (p : UnitAddCircle × UnitAddCircle) :
     SquareGlideRel p squareGlideCone ↔
@@ -338,6 +415,39 @@ theorem squareGlide_corner_orbit_iff (p : UnitAddCircle × UnitAddCircle) :
       p = squareGlideCorner ∨ p = squareGlideCornerOther := by
   simp [SquareGlideRel, SquareQuarterTurnRel]
   tauto
+
+/-- The cone and corner orbits exhaust the points with nontrivial rotational stabilizer. -/
+theorem squareGlide_nontrivial_rotation_iff (p : UnitAddCircle × UnitAddCircle) :
+    (∃ i : Fin 4, i ≠ 0 ∧ squareGlideMap (i, false) p = p) ↔
+      SquareGlideRel p squareGlideCone ∨ SquareGlideRel p squareGlideCorner := by
+  constructor
+  · rintro ⟨i, hi, hFix⟩
+    have hNeg : -p = p := by
+      fin_cases i
+      · exact (hi rfl).elim
+      · have h : quarterTurnCirclePair p = p := by
+          simpa [squareGlideMap, squareQuarterTurnNormalForm] using hFix
+        have h₁ : -p.2 = p.1 := congrArg Prod.fst h
+        have h₂ : p.1 = p.2 := congrArg Prod.snd h
+        exact Prod.ext ((congrArg Neg.neg h₂).trans h₁) (h₁.trans h₂)
+      · simpa [squareGlideMap, squareQuarterTurnNormalForm] using hFix
+      · have h : -quarterTurnCirclePair p = p := by
+          simpa [squareGlideMap, squareQuarterTurnNormalForm] using hFix
+        have h₁ : p.2 = p.1 := by
+          simpa [quarterTurnCirclePair] using congrArg Prod.fst h
+        have h₂ : -p.1 = p.2 := congrArg Prod.snd h
+        exact Prod.ext (h₂.trans h₁) ((congrArg Neg.neg h₁).trans h₂)
+    have h₁ := (unitAddCircle_eq_neg_iff p.1).mp (congrArg Prod.fst hNeg.symm)
+    have h₂ := (unitAddCircle_eq_neg_iff p.2).mp (congrArg Prod.snd hNeg.symm)
+    rw [squareGlide_cone_orbit_iff, squareGlide_corner_orbit_iff]
+    rcases h₁ with h₁ | h₁ <;> rcases h₂ with h₂ | h₂
+    · exact Or.inl (Or.inl (Prod.ext h₁ h₂))
+    · exact Or.inr (Or.inr (Prod.ext h₁ h₂))
+    · exact Or.inr (Or.inl (Prod.ext h₁ h₂))
+    · exact Or.inl (Or.inr (Prod.ext h₁ h₂))
+  · rw [squareGlide_cone_orbit_iff, squareGlide_corner_orbit_iff]
+    rintro ((rfl | rfl) | (rfl | rfl)) <;> refine ⟨2, by decide, ?_⟩ <;>
+      simp [squareGlideMap, squareQuarterTurnNormalForm]
 
 /-- The cone orbit and the mirror-corner orbit are distinct. -/
 theorem squareGlide_cone_corner_orbits_distinct :

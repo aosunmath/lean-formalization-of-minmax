@@ -1,5 +1,6 @@
 import MinMax.FlatTorus.DifferentiableTests
 import MinMax.FlatTorus.FourierFilling
+import MinMax.FlatTorus.AffineFourier
 
 /-!
 # Uniform approximation by torus Fourier polynomials
@@ -204,5 +205,30 @@ theorem exists_fourierPolynomial_norm_sub_lt (f : C(Torus basis, ℝ)) {ε : ℝ
     (Metric.dense_iff.mp (dense_realFourierPolynomialAlgebra basis)) f ε hε
   obtain ⟨P, hP⟩ := exists_latticePolygon_of_realFourierPolynomial hg
   exact ⟨P, ⟨g, hP⟩, by simpa only [Metric.mem_ball, dist_eq_norm] using hd⟩
+
+/-- Pullback by an affine lattice symmetry preserves finite Fourier polynomials. -/
+theorem AffineTorusAction.comp_smul_mem_realFourierPolynomialAlgebra
+    {G : Type*} [Group G] (A : AffineTorusAction G basis) (g : G)
+    (e : C(Torus basis, Torus basis))
+    (he : letI := A.torusMulAction; ∀ x, e x = g⁻¹ • x)
+    {f : C(Torus basis, ℝ)} (hf : f ∈ realFourierPolynomialAlgebra basis) :
+    f.comp e ∈ realFourierPolynomialAlgebra basis := by
+  let _ := A.torusMulAction
+  let _ := A.frequencyMulAction
+  change ((fun x => (f x : ℂ)) : Torus basis → ℂ) ∈ complexFourierPolynomials basis at hf
+  change ((fun x => (f x : ℂ)) ∘ e) ∈ complexFourierPolynomials basis
+  generalize (fun x => (f x : ℂ)) = v at hf ⊢
+  induction hf using Submodule.span_induction with
+  | mem v hv =>
+    obtain ⟨z, rfl⟩ := hv
+    have h : (torusCharacter basis z : Torus basis → ℂ) ∘ e =
+        unitPhaseCharacter (A.frequencyPhase.phase g z) • (torusCharacter basis (g • z) : Torus basis → ℂ) :=
+      funext fun x => by simpa only [Function.comp_apply, Pi.smul_apply, smul_eq_mul, he x] using
+        A.torusCharacter_smul_inv g z x
+    rw [h]
+    exact (complexFourierPolynomials basis).smul_mem _ (character_mem_complexFourierPolynomials _)
+  | zero => exact (complexFourierPolynomials basis).zero_mem
+  | add v w _ _ hv hw => exact (complexFourierPolynomials basis).add_mem hv hw
+  | smul a v _ hv => exact (complexFourierPolynomials basis).smul_mem a hv
 
 end MinMax.FlatTorus
