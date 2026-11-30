@@ -49,6 +49,9 @@ import MinMax.FlatTorus.PlanarJordanDensity
 import MinMax.FlatTorus.PlanarAffineBoundary
 import MinMax.FlatTorus.PlanarRelativeBoundaryLift
 import MinMax.FlatTorus.PlanarMirrorCutoff
+import MinMax.FlatTorus.PlanarFiniteMirrorPerimeter
+import MinMax.FlatTorus.PlanarLinearStrips
+import MinMax.FlatTorus.PlanarLinearMirrorPerimeter
 import MinMax.FlatTorus.StripAveraging
 import MinMax.FlatTorus.PlanarSplicePerimeter
 import MinMax.FlatTorus.PlanarHalfspaceSplice
@@ -96,6 +99,8 @@ import MinMax.FlatTorus.AffineInvariantBoundary
 import MinMax.FlatTorus.AffineMirrorTest
 import MinMax.FlatTorus.AffineBoundarySingularSets
 import MinMax.FlatTorus.QuotientBoundaryMeasure
+import MinMax.FlatTorus.QuotientRegularPerimeterLift
+import MinMax.FlatTorus.QuotientPerimeterPlanarSheets
 import MinMax.FlatTorus.QuotientBoundaryCarrier
 import MinMax.FlatTorus.QuotientBoundaryConcentration
 import MinMax.FlatTorus.QuotientDensityLiftObstruction
@@ -107,6 +112,7 @@ import MinMax.FlatTorus.TorusLocalBoundaryFromPlanar
 import MinMax.FlatTorus.TorusPlanarDensityCharts
 import MinMax.FlatTorus.TorusPerimeterFromCover
 import MinMax.FlatTorus.TorusPerimeterAcrossPunctures
+import MinMax.FlatTorus.TorusPerimeterAcrossMirrors
 import MinMax.FlatTorus.TorusLocalTestExtension
 import MinMax.FlatTorus.TorusLocalBoundaryLift
 import MinMax.FlatTorus.TorusExactLocalBoundary
@@ -158,6 +164,7 @@ import MinMax.FlatTorus.PlanarLiftedLoopFamilies
 import MinMax.FlatTorus.ArcInessentialProjection
 import MinMax.FlatTorus.PlaneVectorMeasurePolar
 import MinMax.FlatTorus.PlanarBoundaryMeasure
+import MinMax.FlatTorus.PlanarBoundaryLocalAgreement
 import MinMax.FlatTorus.LiftedBoundaryLength
 import MinMax.FlatTorus.PlanarRankedLoopFamilies
 import MinMax.FlatTorus.CanonicalFillingContinuity
@@ -206,6 +213,7 @@ import MinMax.FlatTorus.TorusSimpleLoopDecomposition
 import MinMax.FlatTorus.TorusDensityRepresentativeClosure
 import MinMax.FlatTorus.RepresentativeRelaxation
 import MinMax.FlatTorus.LocalOrbitGeometry
+import MinMax.FlatTorus.LocalSingularLines
 import MinMax.FlatTorus.ReflectionOrbitGeometry
 import MinMax.FlatTorus.ReflectionFixedLoci
 import MinMax.FlatTorus.ReflectionQuotientTopology
@@ -233,6 +241,7 @@ import MinMax.FlatTorus.SquareGlideMirrorQuotient
 import MinMax.FlatTorus.SquareAffineQuotient
 import MinMax.FlatTorus.TriangularRotationQuotient
 import MinMax.FlatTorus.RotationPointGroupTopology
+import MinMax.FlatTorus.ReversingPointGroupTopology
 import MinMax.FlatTorus.OrbifoldAngles
 import MinMax.VolumeSpectrum.LipschitzZeroSets
 import MinMax.VolumeSpectrum.CoverPowerVanishing
