@@ -57,6 +57,11 @@ import MinMax.FlatTorus.TorusSplicePerimeter
 import MinMax.FlatTorus.TorusSpliceCutoffs
 import MinMax.FlatTorus.TorusLevelSplice
 import MinMax.FlatTorus.TorusCutCover
+import MinMax.FlatTorus.CellReplacementOrder
+import MinMax.FlatTorus.SpliceParity
+import MinMax.FlatTorus.TorusCellSplice
+import MinMax.FlatTorus.TorusDiscreteInterpolation
+import MinMax.FlatTorus.TorusFlatDiscreteInterpolation
 import MinMax.FlatTorus.PlanarPuncturePerimeter
 import MinMax.FlatTorus.PlanarBoundaryLocalization
 import MinMax.FlatTorus.ContinuousGraphBoundary
