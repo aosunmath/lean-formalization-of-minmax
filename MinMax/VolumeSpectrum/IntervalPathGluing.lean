@@ -1,5 +1,6 @@
 import Mathlib.Topology.LocallyFinite
 import Mathlib.Topology.Path
+import Mathlib.Topology.CompactOpen
 
 /-!
 # Gluing paths on an interval mesh
@@ -101,5 +102,24 @@ theorem exists_continuous_glue_interval_paths {Y : Type*} [TopologicalSpace Y]
     change p j (projIcc 0 1 zero_le_one ((N : ℝ) * 1 - (j.val : ℝ))) = v N
     rw [hTime, projIcc_right]
     exact (p j).target.trans (congrArg v hN')
+
+/-- Jointly continuous finite families of paths can be concatenated along
+one uniform mesh, preserving their endpoints and pointwise image bounds. -/
+theorem exists_continuous_glue_interval_path_families
+    {X Y : Type*} [TopologicalSpace X] [LocallyCompactSpace X] [TopologicalSpace Y]
+    {N : ℕ} (hN : 0 < N) (v : ℕ → C(X, Y)) (H : Fin N → C(X × I, Y))
+    (h₀ : ∀ k x, H k (x, 0) = v k.val x) (h₁ : ∀ k x, H k (x, 1) = v (k.val + 1) x) :
+    ∃ f : C(X × I, Y), (∀ x, f (x, 0) = v 0 x ∧ f (x, 1) = v N x) ∧
+      ∀ x t, ∃ k : Fin N, ∃ s : I, f (x, t) = H k (x, s) := by
+  let flip : C(I × X, X × I) := ⟨Prod.swap, continuous_swap⟩
+  let flip' : C(X × I, I × X) := ⟨Prod.swap, continuous_swap⟩
+  let p (k : Fin N) : Path (v k.val) (v (k.val + 1)) :=
+    ⟨((H k).comp flip).curry, ContinuousMap.ext (h₀ k), ContinuousMap.ext (h₁ k)⟩
+  obtain ⟨g, hg₀, hg₁, hg⟩ := exists_continuous_glue_interval_paths hN v p
+  let f := g.uncurry.comp flip'
+  refine ⟨f, fun x => ⟨congrArg (fun u : C(X, Y) => u x) hg₀,
+    congrArg (fun u : C(X, Y) => u x) hg₁⟩, fun x t => ?_⟩
+  obtain ⟨k, hlo, hhi⟩ := exists_unitInterval_mesh_edge hN t
+  exact ⟨k, _, congrArg (fun u : C(X, Y) => u x) (hg k t hlo hhi)⟩
 
 end MinMax

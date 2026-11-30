@@ -54,6 +54,7 @@ import MinMax.FlatTorus.PlanarLinearStrips
 import MinMax.FlatTorus.PlanarDyadicSquares
 import MinMax.FlatTorus.PlanarDyadicCells
 import MinMax.FlatTorus.PlanarBoxRestriction
+import MinMax.FlatTorus.PlanarBoxTraceStability
 import MinMax.FlatTorus.PlanarDisjointRestrictions
 import MinMax.FlatTorus.PlanarDyadicPrefixPerimeter
 import MinMax.FlatTorus.PlanarDyadicPrefixBoxBound
@@ -119,6 +120,7 @@ import MinMax.FlatTorus.TorusDensityMassDistance
 import MinMax.FlatTorus.TorusDensityMassTopology
 import MinMax.FlatTorus.IndicatorMassMetric
 import MinMax.FlatTorus.TorusMassTranslation
+import MinMax.FlatTorus.TorusMassAddGroup
 import MinMax.FlatTorus.TorusMassCompactness
 import MinMax.FlatTorus.TorusDyadicPrefixPerimeter
 import MinMax.FlatTorus.TorusDyadicCellConcentration
@@ -130,6 +132,15 @@ import MinMax.FlatTorus.TorusControlledMassInterpolation
 import MinMax.FlatTorus.TorusIntervalInterpolation
 import MinMax.FlatTorus.TorusGraphInterpolation
 import MinMax.FlatTorus.TorusLocalMassOrientation
+import MinMax.FlatTorus.TorusDyadicPrefixFamily
+import MinMax.FlatTorus.TorusMassFamilyConcentration
+import MinMax.FlatTorus.TorusMassPartition
+import MinMax.FlatTorus.TorusMassRestrictionContinuity
+import MinMax.FlatTorus.TorusPrefixRestrictionBounds
+import MinMax.FlatTorus.TorusSquareTraceTransfer
+import MinMax.FlatTorus.TorusSquareFamilyContraction
+import MinMax.FlatTorus.TorusSmallMassContraction
+import MinMax.FlatTorus.TorusMassLocalExtension
 import MinMax.FlatTorus.QuotientMassMetric
 import MinMax.FlatTorus.TorusDensityPerimeter
 import MinMax.FlatTorus.TorusLocalPerimeter

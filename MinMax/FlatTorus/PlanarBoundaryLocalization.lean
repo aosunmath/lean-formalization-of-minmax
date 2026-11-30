@@ -31,17 +31,19 @@ theorem planarExteriorDerivativeCoefficient_smul
   ring
 
 set_option maxHeartbeats 950000 in
-/-- If a planar density has uniformly bounded tests supported in a region,
-cutting it off smoothly inside that region gives a finite boundary measure. -/
-theorem exists_planarDensityBoundary_of_local_test_bound_mul_cutoff
+/-- Cutting off inside a region of bounded variation costs at most the
+original test bound plus an interface term proportional to the density norm. -/
+theorem exists_planarDensityBoundary_of_local_test_bound_mul_cutoff_le
     (u : Plane → ℝ) (hu : Integrable u volume) (V : Set Plane) (B : ℝ)
     (hLocal : ∀ ω : Plane → Plane →L[ℝ] ℝ, ContDiff ℝ 1 ω → HasCompactSupport ω →
       tsupport ω ⊆ V → (∀ x, ‖ω x‖ ≤ 1) → |∫ x, u x * planarExteriorDerivativeCoefficient ω x| ≤ B)
-    (χ : Plane → ℝ) (hχ : ContDiff ℝ 1 χ) (hχC : HasCompactSupport χ)
-    (hχSupport : tsupport χ ⊆ V) (hχNorm : ∀ x, |χ x| ≤ 1) :
+    (χ : Plane → ℝ) (hχ : ContDiff ℝ 1 χ)
+    (hχSupport : tsupport χ ⊆ V) (hχNorm : ∀ x, |χ x| ≤ 1)
+    (L : ℝ) (hL : ∀ x, ‖fderiv ℝ χ x‖ ≤ L) :
     ∃ (v : Lp ℝ 1 (volume : Measure Plane)) (W : VectorMeasure Plane Plane),
       (∀ᵐ x ∂(volume : Measure Plane), v x = u x * χ x) ∧
-      IsFiniteMeasure W.variation ∧ HasPlanarDensityBoundary v W := by
+      IsFiniteMeasure W.variation ∧ HasPlanarDensityBoundary v W ∧
+      W.variation.real univ ≤ B + (2 * max L 0) * ∫ x, |u x| := by
   let f (x : Plane) := u x * χ x
   have hχB : ∀ x, ‖χ x‖ ≤ 1 := fun x => by simpa only [Real.norm_eq_abs] using hχNorm x
   have hf : Integrable f (volume : Measure Plane) :=
@@ -49,7 +51,6 @@ theorem exists_planarDensityBoundary_of_local_test_bound_mul_cutoff
   let hfLp := memLp_one_iff_integrable.mpr hf
   let v := hfLp.toLp f
   have hv : (⇑v : Plane → ℝ) =ᵐ[volume] f := hfLp.coeFn_toLp
-  obtain ⟨L, hL⟩ := (hχC.fderiv ℝ).exists_bound_of_continuous (hχ.continuous_fderiv one_ne_zero)
   let A := 2 * max L 0
   have hA : 0 ≤ A := mul_nonneg two_pos.le (le_max_right _ _)
   have hTest (ω : Plane → Plane →L[ℝ] ℝ) (hω : ContDiff ℝ 1 ω) (hωC : HasCompactSupport ω)
@@ -120,6 +121,25 @@ theorem exists_planarDensityBoundary_of_local_test_bound_mul_cutoff
         norm_sub_le (∫ x, u x * planarExteriorDerivativeCoefficient η x) (∫ x, u x * E x)
     exact hSub.trans (add_le_add (hLocal η hη hηC hηSupport hηNorm) hErr)
   obtain ⟨W, hFin, hW⟩ := exists_planarDensityBoundary_of_boundary_test_bound v hTest
+  let _ := hFin
+  refine ⟨v, W, hv, hFin, hW, planeVectorMeasure_variation_le_of_smooth_tests W fun ω hω hC hUnit => ?_⟩
+  rw [← hW ω hω hC]
+  exact hTest ω hω hC hUnit
+
+/-- If a planar density has uniformly bounded tests supported in a region,
+cutting it off smoothly inside that region gives a finite boundary measure. -/
+theorem exists_planarDensityBoundary_of_local_test_bound_mul_cutoff
+    (u : Plane → ℝ) (hu : Integrable u volume) (V : Set Plane) (B : ℝ)
+    (hLocal : ∀ ω : Plane → Plane →L[ℝ] ℝ, ContDiff ℝ 1 ω → HasCompactSupport ω →
+      tsupport ω ⊆ V → (∀ x, ‖ω x‖ ≤ 1) → |∫ x, u x * planarExteriorDerivativeCoefficient ω x| ≤ B)
+    (χ : Plane → ℝ) (hχ : ContDiff ℝ 1 χ) (hχC : HasCompactSupport χ)
+    (hχSupport : tsupport χ ⊆ V) (hχNorm : ∀ x, |χ x| ≤ 1) :
+    ∃ (v : Lp ℝ 1 (volume : Measure Plane)) (W : VectorMeasure Plane Plane),
+      (∀ᵐ x ∂(volume : Measure Plane), v x = u x * χ x) ∧
+      IsFiniteMeasure W.variation ∧ HasPlanarDensityBoundary v W := by
+  obtain ⟨L, hL⟩ := (hχC.fderiv ℝ).exists_bound_of_continuous (hχ.continuous_fderiv one_ne_zero)
+  obtain ⟨v, W, hv, hFin, hW, _⟩ := exists_planarDensityBoundary_of_local_test_bound_mul_cutoff_le
+    u hu V B hLocal χ hχ hχSupport hχNorm L hL
   exact ⟨v, W, hv, hFin, hW⟩
 
 end MinMax.FlatTorus

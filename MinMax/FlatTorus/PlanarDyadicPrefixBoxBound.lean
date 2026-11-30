@@ -14,6 +14,38 @@ namespace MinMax.FlatTorus
 open MeasureTheory Set
 open scoped ENNReal
 
+private theorem mem_planarOpenBox_square_iff (o : Plane) (r : ℝ) (p : Plane) :
+    p ∈ planarOpenBox (o 0) (o 0 + r) (o 1) (o 1 + r) ↔
+      ∀ i : Fin 2, p i ∈ Ioo (o i) (o i + r) := by
+  change (o 0 < p 0 ∧ p 0 < o 0 + r ∧ o 1 < p 1 ∧ p 1 < o 1 + r) ↔ _
+  constructor
+  · intro h i
+    fin_cases i
+    · exact ⟨h.1, h.2.1⟩
+    · exact ⟨h.2.2.1, h.2.2.2⟩
+  · intro h
+    exact ⟨(h 0).1, (h 0).2, (h 1).1, (h 1).2⟩
+
+/-- Open and half-open versions of a square give the same density restriction. -/
+theorem densitySplice_planarDyadicSquare_eq_planarOpenBox (o : Plane) (r : ℝ)
+    (u : Lp ℝ 1 (volume : Measure Plane)) :
+    densitySplice (planarDyadicSquare o r) (measurableSet_planarDyadicSquare _ _) 0 u =
+      densitySplice (planarOpenBox (o 0) (o 0 + r) (o 1) (o 1 + r))
+        (measurableSet_planarOpenBox _ _ _ _) 0 u := by
+  let O := planarOpenBox (o 0) (o 0 + r) (o 1) (o 1 + r)
+  let S := planarDyadicSquare o r
+  have hO : MeasurableSet O := measurableSet_planarOpenBox _ _ _ _
+  have hS : MeasurableSet S := measurableSet_planarDyadicSquare _ _
+  apply Lp.ext
+  filter_upwards [ae_densitySplice_zero_eq_indicator S hS u,
+    ae_densitySplice_zero_eq_indicator O hO u, ae_mem_planarDyadicSquare_iff_open o r]
+      with p hsp hop hp
+  have hMem : p ∈ S ↔ p ∈ O := hp.trans (mem_planarOpenBox_square_iff o r p).symm
+  rw [hsp, hop]
+  by_cases h : p ∈ S
+  · rw [indicator_of_mem h, indicator_of_mem (hMem.mp h)]
+  · rw [indicator_of_notMem h, indicator_of_notMem (fun ho => h (hMem.mpr ho))]
+
 /-- The planar box estimate also applies to a half-open square. -/
 theorem exists_planarDyadicSquare_boundary_mass_le (o : Plane) {r : ℝ} (hr : 0 < r)
     (u : Lp ℝ 1 (volume : Measure Plane)) (U : VectorMeasure Plane Plane)
@@ -28,29 +60,12 @@ theorem exists_planarDyadicSquare_boundary_mass_le (o : Plane) {r : ℝ} (hr : 0
   let S := planarDyadicSquare o r
   have hO : MeasurableSet O := measurableSet_planarOpenBox _ _ _ _
   have hS : MeasurableSet S := measurableSet_planarDyadicSquare _ _
-  have hCoords (p : Plane) : p ∈ O ↔ ∀ i : Fin 2, p i ∈ Ioo (o i) (o i + r) := by
-    change (o 0 < p 0 ∧ p 0 < o 0 + r ∧ o 1 < p 1 ∧ p 1 < o 1 + r) ↔ _
-    constructor
-    · intro h i
-      fin_cases i
-      · exact ⟨h.1, h.2.1⟩
-      · exact ⟨h.2.2.1, h.2.2.2⟩
-    · intro h
-      exact ⟨(h 0).1, (h 0).2, (h 1).1, (h 1).2⟩
   have hOS : O ⊆ S := by
     intro p hp i
-    have h := (hCoords p).mp hp i
+    have h := (mem_planarOpenBox_square_iff o r p).mp hp i
     exact ⟨h.1.le, h.2⟩
-  have hEq : densitySplice S hS 0 u = densitySplice O hO 0 u := by
-    apply Lp.ext
-    filter_upwards [ae_densitySplice_zero_eq_indicator S hS u,
-      ae_densitySplice_zero_eq_indicator O hO u, ae_mem_planarDyadicSquare_iff_open o r]
-        with p hsp hop hp
-    have hMem : p ∈ S ↔ p ∈ O := hp.trans (hCoords p).symm
-    rw [hsp, hop]
-    by_cases h : p ∈ S
-    · rw [indicator_of_mem h, indicator_of_mem (hMem.mp h)]
-    · rw [indicator_of_notMem h, indicator_of_notMem (fun ho => h (hMem.mpr ho))]
+  have hEq : densitySplice S hS 0 u = densitySplice O hO 0 u :=
+    densitySplice_planarDyadicSquare_eq_planarOpenBox o r u
   obtain ⟨W, hWfin, hW, hMass⟩ := exists_planarBoxRestrict_boundary_mass_le u U hU
     (lt_add_of_pos_right (o 0) hr) (lt_add_of_pos_right (o 1) hr) hu
   let _ := hWfin

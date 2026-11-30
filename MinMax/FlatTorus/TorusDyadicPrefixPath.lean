@@ -1,6 +1,6 @@
 import MinMax.FlatTorus.TorusDyadicPrefixMesh
 import MinMax.FlatTorus.MassContinuousSweepoutLowerBounds
-import MinMax.VolumeSpectrum.DyadicParameterPath
+import MinMax.VolumeSpectrum.DyadicParameterFamilies
 
 /-!
 # A mass-continuous path for a localized torus modification
@@ -65,31 +65,12 @@ theorem torusMass_path_of_dyadicPrefix_mesh
   have hOne (n : ℕ) : g n (4 ^ n) = g 0 1 := by
     apply FinitePerimeterIndicatorClass.ext
     rw [hVal n (4 ^ n) le_rfl, hVal 0 1 (by decide), torusDyadicPrefixFilling_full u o hr.le n]
-  have hAdj (n k : ℕ) (hk : k < 4 ^ n) : dist (g n k) (g n (k + 1)) ≤ E n := by
-    rw [dist_comm, hDist (Nat.succ_le_of_lt hk) hk.le]
-    simpa only [Nat.add_zero, pow_zero, one_mul] using hRefine n 0 k 1 hk le_rfl
-  have hRefine' (n m : ℕ) (t : I) :
-      dist (g n (quaternaryParameterIndex n t))
-        (g (n + m) (quaternaryParameterIndex (n + m) t)) ≤ E n := by
-    let k := quaternaryParameterIndex n t
-    let j := quaternaryParameterIndex (n + m) t
-    let q : ℕ := 4 ^ m
-    have hk : k ≤ 4 ^ n := quaternaryParameterIndex_le n t
-    have hj : j ≤ 4 ^ (n + m) := quaternaryParameterIndex_le (n + m) t
-    have hParent : j / q = k := quaternaryParameterIndex_add_div_pow_four n m t
-    have hIndex : 4 ^ m * k + j % q = j := by
-      change q * k + j % q = j
-      rw [← hParent, Nat.add_comm]
-      exact Nat.mod_add_div _ _
-    change dist (g n k) (g (n + m) j) ≤ E n
-    rcases lt_or_eq_of_le hk with hlt | heq
-    · have ht : j % q ≤ q := (Nat.mod_lt _ (by dsimp [q]; positivity)).le
-      rw [dist_comm, hDist hj hk]
-      simpa only [hIndex] using hRefine n m k (j % q) hlt ht
-    · have hPow : 4 ^ m * k = 4 ^ (n + m) := by rw [heq, pow_add, Nat.mul_comm]
-      have hjEq : j = 4 ^ (n + m) := by omega
-      rw [heq, hjEq, hOne n, hOne (n + m), dist_self]
-      exact torusDyadicCellError_nonneg U.variation o hr.le n
+  have hBlock (n m k j : ℕ) (hk : k < 4 ^ n) (hj : j ≤ 4 ^ m) :
+      dist (g n k) (g (n + m) (4 ^ m * k + j)) ≤ E n := by
+    rw [dist_comm, hDist (quaternaryRefinedIndex_le n m k j hk hj) hk.le]
+    exact hRefine n m k j hk hj
+  obtain ⟨hAdj, hRefine'⟩ := quaternaryMesh_estimates_of_internal_block g E (g 0 1)
+    (torusDyadicCellError_nonneg U.variation o hr.le) hOne hBlock
   let _ := torusIndicatorFlatMetric (basis := basis)
   let S := {a : FinitePerimeterIndicatorClass basis | torusFinitePerimeterClassPerimeter a ≤ M ∧
     torusIndicatorFlatDist a.val empty.val ≤ ‖u.val‖}

@@ -13,6 +13,48 @@ namespace MinMax
 open Filter Metric Set Topology
 open scoped unitInterval
 
+theorem quaternaryRefinedIndex_le (n m k j : ℕ) (hk : k < 4 ^ n) (hj : j ≤ 4 ^ m) :
+    4 ^ m * k + j ≤ 4 ^ (n + m) := by
+  calc
+    _ ≤ 4 ^ m * k + 4 ^ m := add_le_add le_rfl hj
+    _ = 4 ^ m * (k + 1) := by rw [Nat.mul_add, mul_one]
+    _ ≤ 4 ^ (n + m) := by
+      rw [pow_add, Nat.mul_comm (4 ^ n)]
+      exact Nat.mul_le_mul_left _ (Nat.succ_le_of_lt hk)
+
+/-- Bounds for a prefix inside one parent block imply the adjacent and
+coarse-to-fine bounds for rounded parameter vertices. -/
+theorem quaternaryMesh_estimates_of_internal_block {Y : Type*} [PseudoMetricSpace Y]
+    (g : ℕ → ℕ → Y) (E : ℕ → ℝ) (y₁ : Y)
+    (hE : ∀ n, 0 ≤ E n) (hOne : ∀ n, g n (4 ^ n) = y₁)
+    (hBlock : ∀ n m k j : ℕ, k < 4 ^ n → j ≤ 4 ^ m →
+      dist (g n k) (g (n + m) (4 ^ m * k + j)) ≤ E n) :
+    (∀ n k, k < 4 ^ n → dist (g n k) (g n (k + 1)) ≤ E n) ∧
+    ∀ n m t, dist (g n (quaternaryParameterIndex n t))
+      (g (n + m) (quaternaryParameterIndex (n + m) t)) ≤ E n := by
+  constructor
+  · intro n k hk
+    simpa only [Nat.add_zero, pow_zero, one_mul] using hBlock n 0 k 1 hk le_rfl
+  · intro n m t
+    let k := quaternaryParameterIndex n t
+    let j := quaternaryParameterIndex (n + m) t
+    let q : ℕ := 4 ^ m
+    have hk : k ≤ 4 ^ n := quaternaryParameterIndex_le n t
+    have hj : j ≤ 4 ^ (n + m) := quaternaryParameterIndex_le (n + m) t
+    have hParent : j / q = k := quaternaryParameterIndex_add_div_pow_four n m t
+    have hIndex : 4 ^ m * k + j % q = j := by
+      change q * k + j % q = j
+      rw [← hParent, Nat.add_comm]
+      exact Nat.mod_add_div _ _
+    change dist (g n k) (g (n + m) j) ≤ E n
+    rcases lt_or_eq_of_le hk with hlt | heq
+    · have ht : j % q ≤ q := (Nat.mod_lt _ (by dsimp [q]; positivity)).le
+      simpa only [hIndex] using hBlock n m k (j % q) hlt ht
+    · have hPow : 4 ^ m * k = 4 ^ (n + m) := by rw [heq, pow_add, Nat.mul_comm]
+      have hjEq : j = 4 ^ (n + m) := by omega
+      rw [heq, hjEq, hOne n, hOne (n + m), dist_self]
+      exact hE n
+
 /-- A family of compatible quaternary meshes has a jointly continuous
 limit when its vertices vary continuously in the auxiliary parameter. -/
 theorem exists_continuous_family_of_uniformly_compatible_quaternary_meshes

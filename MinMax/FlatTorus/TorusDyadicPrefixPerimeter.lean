@@ -86,9 +86,10 @@ theorem torusAreaDensityPerimeter_projectedDyadicPrefix_le
   exact hTor.trans (hMass.trans_eq (congrArg (· + _) hVar.symm))
 
 /-- An indicator has a Borel representative with values in `[0, 1]` everywhere. -/
-private theorem exists_bounded_torusIndicator_representative
+theorem exists_bounded_torusIndicator_representative
     (u : IndicatorFilling (latticeArea basis)) :
-    ∃ f : Torus basis → ℝ, Measurable f ∧ (∀ q, ‖f q‖ ≤ 1) ∧ u.val =ᵐ[latticeArea basis] f := by
+    ∃ f : Torus basis → ℝ, Measurable f ∧ (∀ q, ‖f q‖ ≤ 1) ∧
+      u.val =ᵐ[latticeArea basis] f ∧ ∀ q, 0 ≤ f q := by
   classical
   have hM : AEStronglyMeasurable u.val (latticeArea basis) := Lp.aestronglyMeasurable u.val
   let g := hM.mk u.val
@@ -101,7 +102,7 @@ private theorem exists_bounded_torusIndicator_representative
     filter_upwards [hM.ae_eq_mk, u.property] with q hq hBinary
     change u.val q = g q at hq
     rcases hBinary with h | h <;> simp [f, ← hq, h]
-  exact ⟨f, hf, hfBound, hAgree⟩
+  exact ⟨f, hf, hfBound, hAgree, fun q => by by_cases h : g q = 1 <;> simp [f, h]⟩
 
 private theorem torusDyadicPrefixPerimeter_chart_of_cutoff
     (u : IndicatorFilling (latticeArea basis)) (U : VectorMeasure (Torus basis) Plane)
@@ -149,7 +150,7 @@ theorem exists_uniform_torusDyadicPrefixPerimeter_chart (basis : LatticeBasis) :
               U.variation A + ENNReal.ofReal ((2 * planarBoxRestrictionConstant) * (3 * r)) := by
   obtain ⟨R, hR, hChart⟩ := exists_uniform_exact_local_planar_boundary_of_torus_density basis
   refine ⟨R, hR, fun u U _ hU x => ?_⟩
-  obtain ⟨f, hf, hfBound, hAgree⟩ := exists_bounded_torusIndicator_representative u
+  obtain ⟨f, hf, hfBound, hAgree, _⟩ := exists_bounded_torusIndicator_representative u
   obtain ⟨χ, v, W, hIn, hInj, hv, hWfin, hW, hEq⟩ := hChart x u.val f hf hfBound hAgree U hU
   let _ := hWfin
   exact ⟨hInj, torusDyadicPrefixPerimeter_chart_of_cutoff u U x R hInj f hfBound hAgree χ hIn v hv W hW hEq⟩
