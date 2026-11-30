@@ -220,6 +220,7 @@ import MinMax.FlatTorus.TorusDensityCircleMap
 import MinMax.FlatTorus.TorusDensityObstruction
 import MinMax.FlatTorus.IndicatorWidthLowerBounds
 import MinMax.FlatTorus.MassContinuousSweepoutLowerBounds
+import MinMax.FlatTorus.MassRefinementLowerBounds
 import MinMax.FlatTorus.IndicatorMassConcentration
 import MinMax.FlatTorus.TorusLoopFlatCompactness
 import MinMax.FlatTorus.TorusRankedLoopClosure
