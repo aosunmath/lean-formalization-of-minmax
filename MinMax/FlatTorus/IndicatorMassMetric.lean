@@ -74,6 +74,21 @@ private theorem densityParity_complement_left
   rcases hf with hf | hf <;> rcases hg with hg | hg <;>
     norm_num [hf, hg, densityParityValue_one, densityParityValue_neg_one]
 
+/-- Symmetric difference of two chosen torus indicator fillings. -/
+noncomputable def torusFillingSymmetricDifference
+    (f g : IndicatorFilling (latticeArea basis)) : IndicatorFilling (latticeArea basis) :=
+  densityParityFilling (f.val - g.val) (ae_integerDensity_sub (indicator_ae_integer f) (indicator_ae_integer g))
+
+theorem torusFillingSymmetricDifference_comm (f g : IndicatorFilling (latticeArea basis)) :
+    torusFillingSymmetricDifference f g = torusFillingSymmetricDifference g f :=
+  Subtype.ext (densityParity_sub_indicator_comm f g)
+
+theorem torusFillingSymmetricDifference_complement_left
+    (f g : IndicatorFilling (latticeArea basis)) :
+    torusFillingSymmetricDifference (IndicatorFilling.complement (latticeArea basis) f) g =
+      IndicatorFilling.complement (latticeArea basis) (torusFillingSymmetricDifference f g) :=
+  Subtype.ext (densityParity_complement_left f g)
+
 /-- Boundary mass of the symmetric difference of two chosen indicators. -/
 noncomputable def torusFillingMassCost
     (f g : IndicatorFilling (latticeArea basis)) : ℝ≥0∞ :=
