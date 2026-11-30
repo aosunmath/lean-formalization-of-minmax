@@ -46,6 +46,16 @@ noncomputable def emptyQuotientFinitePerimeterFilling : A.QuotientFinitePerimete
   rw [h]
   exact (emptyFinitePerimeterFilling basis).property
 
+@[simp] theorem liftTorusOrbitFilling_emptyQuotientFinitePerimeterFilling :
+    letI := A.torusMulAction
+    liftTorusOrbitFilling A.emptyQuotientFinitePerimeterFilling.val =
+      (emptyFinitePerimeterFilling basis).val := by
+  let _ := A.torusMulAction
+  let z : {F : IndicatorFilling (latticeArea basis) //
+      ∀ g : G, ∀ᵐ x ∂latticeArea basis, F.val (A.smulHomeomorph g⁻¹ x) = F.val x} :=
+    ⟨(emptyFinitePerimeterFilling basis).val, A.ae_affineInvariant_emptyFinitePerimeterFilling⟩
+  exact congrArg Subtype.val (A.quotientFillingHomeomorphInvariant.apply_symm_apply z)
+
 omit [Finite G] in
 private theorem ae_affineInvariant_negativeIndicatorFilling (u : C(Torus basis, ℝ))
     (hu : letI := A.torusMulAction; ∀ (g : G) (x : Torus basis), u (g • x) = u x)

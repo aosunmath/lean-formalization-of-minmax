@@ -121,6 +121,9 @@ import MinMax.FlatTorus.TorusDensityMassTopology
 import MinMax.FlatTorus.IndicatorMassMetric
 import MinMax.FlatTorus.TorusMassTranslation
 import MinMax.FlatTorus.TorusMassAddGroup
+import MinMax.FlatTorus.TorusMassOrbitSum
+import MinMax.FlatTorus.AffineTorusMassIsometries
+import MinMax.FlatTorus.AffineTorusMassAdd
 import MinMax.FlatTorus.TorusMassCompactness
 import MinMax.FlatTorus.TorusDyadicPrefixPerimeter
 import MinMax.FlatTorus.TorusDyadicCellConcentration
@@ -135,6 +138,7 @@ import MinMax.FlatTorus.TorusLocalMassOrientation
 import MinMax.FlatTorus.TorusDyadicPrefixFamily
 import MinMax.FlatTorus.TorusMassFamilyConcentration
 import MinMax.FlatTorus.TorusMassPartition
+import MinMax.FlatTorus.AffineTorusRestrictedFilling
 import MinMax.FlatTorus.TorusMassRestrictionContinuity
 import MinMax.FlatTorus.TorusPrefixRestrictionBounds
 import MinMax.FlatTorus.TorusSquareTraceTransfer
@@ -143,6 +147,7 @@ import MinMax.FlatTorus.TorusSmallMassContraction
 import MinMax.FlatTorus.TorusMassLocalExtension
 import MinMax.FlatTorus.TorusClosedCellExtension
 import MinMax.FlatTorus.QuotientMassMetric
+import MinMax.FlatTorus.QuotientMassDescent
 import MinMax.FlatTorus.TorusDensityPerimeter
 import MinMax.FlatTorus.TorusLocalPerimeter
 import MinMax.FlatTorus.TorusLocalBoundaryFromPlanar
@@ -252,6 +257,8 @@ import MinMax.FlatTorus.TorusDensityCircleMap
 import MinMax.FlatTorus.TorusDensityObstruction
 import MinMax.FlatTorus.IndicatorWidthLowerBounds
 import MinMax.FlatTorus.MassContinuousSweepoutLowerBounds
+import MinMax.FlatTorus.AffineInvariantMassPathDescent
+import MinMax.FlatTorus.AffineOrbitSquareMassPaths
 import MinMax.FlatTorus.MassRefinementLowerBounds
 import MinMax.FlatTorus.IndicatorMassConcentration
 import MinMax.FlatTorus.TorusLoopFlatCompactness
@@ -262,6 +269,7 @@ import MinMax.FlatTorus.RepresentativeRelaxation
 import MinMax.FlatTorus.LocalOrbitGeometry
 import MinMax.FlatTorus.LocalSingularLines
 import MinMax.FlatTorus.AffineOrbitFundamentalDomain
+import MinMax.FlatTorus.AffineRegularSquare
 import MinMax.FlatTorus.ReflectionOrbitGeometry
 import MinMax.FlatTorus.ReflectionFixedLoci
 import MinMax.FlatTorus.ReflectionQuotientTopology
@@ -309,3 +317,4 @@ import MinMax.VolumeSpectrum.ParameterCube
 import MinMax.VolumeSpectrum.FiniteOrbitFundamentalDomain
 import MinMax.VolumeSpectrum.CoverPowerOverBase
 import MinMax.VolumeSpectrum.IndicatorCoverProximity
+import MinMax.VolumeSpectrum.InvariantCoverPathLift
