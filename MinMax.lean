@@ -56,6 +56,8 @@ import MinMax.FlatTorus.PlanarDyadicCells
 import MinMax.FlatTorus.PlanarBoxRestriction
 import MinMax.FlatTorus.PlanarBoxTraceStability
 import MinMax.FlatTorus.PlanarHalfspaceTrace
+import MinMax.FlatTorus.PlanarAffineHalfspaceTrace
+import MinMax.FlatTorus.PlanarRestrictionBounds
 import MinMax.FlatTorus.PlanarDisjointRestrictions
 import MinMax.FlatTorus.PlanarDyadicPrefixPerimeter
 import MinMax.FlatTorus.PlanarDyadicPrefixBoxBound
@@ -261,6 +263,9 @@ import MinMax.FlatTorus.MassContinuousSweepoutLowerBounds
 import MinMax.FlatTorus.AffineInvariantMassPathDescent
 import MinMax.FlatTorus.AffineOrbitMassPath
 import MinMax.FlatTorus.AffineOrbitSquareMassPaths
+import MinMax.FlatTorus.AffineInvariantMassContraction
+import MinMax.FlatTorus.QuotientMassBallExtension
+import MinMax.FlatTorus.QuotientMassLocalExtension
 import MinMax.FlatTorus.OddAffineQuotientMassContraction
 import MinMax.FlatTorus.MassRefinementLowerBounds
 import MinMax.FlatTorus.IndicatorMassConcentration
@@ -276,6 +281,8 @@ import MinMax.FlatTorus.AffineRegularSquare
 import MinMax.FlatTorus.PlanarLinearOrbitSector
 import MinMax.FlatTorus.PlanarInvariantBox
 import MinMax.FlatTorus.AffineLocalOrbitSector
+import MinMax.FlatTorus.AffineFiniteOrbitPartition
+import MinMax.FlatTorus.AffineSectorRestrictionPartition
 import MinMax.FlatTorus.ReflectionOrbitGeometry
 import MinMax.FlatTorus.ReflectionFixedLoci
 import MinMax.FlatTorus.ReflectionQuotientTopology

@@ -28,6 +28,11 @@ theorem measurableSet_planarInvariantBox [Finite G] (L : G →* (Plane ≃ₗᵢ
   MeasurableSet.iInter fun g => MeasurableSet.iInter fun i => MeasurableSet.iInter fun s =>
     measurableSet_lt measurable_const (planarInvariantBoxFunctional L g i s).continuous.measurable
 
+theorem isOpen_planarInvariantBox [Finite G] (L : G →* (Plane ≃ₗᵢ[ℝ] Plane)) (r : ℝ) :
+    IsOpen (planarInvariantBox L r) :=
+  isOpen_iInter_of_finite fun g => isOpen_iInter_of_finite fun i => isOpen_iInter_of_finite fun s =>
+    isOpen_lt continuous_const (planarInvariantBoxFunctional L g i s).continuous
+
 theorem mem_planarInvariantBox_iff (L : G →* (Plane ≃ₗᵢ[ℝ] Plane)) (r : ℝ) (x : Plane) :
     x ∈ planarInvariantBox L r ↔ ∀ g i, |L g x i| < r := by
   simp only [planarInvariantBox, mem_iInter, mem_ofPred_eq]

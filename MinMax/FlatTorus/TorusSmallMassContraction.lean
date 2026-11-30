@@ -21,6 +21,79 @@ variable {basis : LatticeBasis}
 
 private abbrev π (basis : LatticeBasis) (p : Plane) : Torus basis := p
 
+/-- Run one summand's contraction at a time. The perimeter budget
+pays for completed summands and at most one active contraction error. -/
+theorem exists_torusMass_glue_sum_contractions
+    {X : Type*} [TopologicalSpace X] [LocallyCompactSpace X] {N : ℕ} (hN : 0 < N) :
+    letI := torusIndicatorMassMetric (basis := basis)
+    ∀ (g : Fin N → C(X, FinitePerimeterIndicatorClass basis))
+      (H : Fin N → C(X × I, FinitePerimeterIndicatorClass basis))
+      (w : Fin N → ℝ) (J : ℝ),
+      (∀ i, 0 ≤ w i) →
+      (∀ i x, H i (x, 0) = 0) →
+      (∀ i x, H i (x, 1) = g i x) →
+      (∀ i x, torusFinitePerimeterClassPerimeter (g i x) ≤ w i) →
+      (∀ i x t, torusFinitePerimeterClassPerimeter (H i (x, t)) ≤ w i + J) →
+      ∃ p : C(X × I, FinitePerimeterIndicatorClass basis),
+        (∀ x, p (x, 0) = 0 ∧ p (x, 1) = ∑ i : Fin N, g i x) ∧
+        (∀ x t, ∃ (i : Fin N) (s : I), p (x, t) = (∑ j ∈ Finset.Iio i, g j x) + H i (x, s)) ∧
+        ∀ x t, torusFinitePerimeterClassPerimeter (p (x, t)) ≤ (∑ i : Fin N, w i) + J := by
+  classical
+  let _ := torusIndicatorMassMetric (basis := basis)
+  let _ := continuousAdd_torusIndicatorMassMetric (basis := basis)
+  intro g H w J hw hH₀ hH₁ hPartMass hHM
+  let I₀ (k : ℕ) : Finset (Fin N) := Finset.univ.filter (fun i => i.val < k)
+  let G (k : ℕ) : C(X, FinitePerimeterIndicatorClass basis) := ∑ i ∈ I₀ k, g i
+  let P (i : Fin N) : C(X × I, FinitePerimeterIndicatorClass basis) :=
+    ⟨fun xt => G i.val xt.1 + H i xt, ((G i.val).continuous.comp continuous_fst).add (H i).continuous⟩
+  have hInsert (i : Fin N) : I₀ (i.val + 1) = insert i (I₀ i.val) := by
+    ext j
+    simp only [I₀, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert]
+    constructor
+    · intro hj
+      rcases lt_or_eq_of_le (Nat.le_of_lt_succ hj) with h | h
+      · exact Or.inr h
+      · exact Or.inl (Fin.ext h)
+    · rintro (rfl | h) <;> omega
+  have hNot (i : Fin N) : i ∉ I₀ i.val := by simp [I₀]
+  have hStep (i : Fin N) : G (i.val + 1) = g i + G i.val := by
+    unfold G
+    rw [hInsert, Finset.sum_insert (hNot i)]
+  have hStart (i : Fin N) (x : X) : P i (x, 0) = G i.val x := by
+    change G i.val x + H i (x, 0) = _
+    rw [hH₀ i x, add_zero]
+  have hEnd (i : Fin N) (x : X) : P i (x, 1) = G (i.val + 1) x := by
+    change G i.val x + H i (x, 1) = _
+    rw [hH₁ i x, hStep, ContinuousMap.add_apply, add_comm]
+  obtain ⟨p, hEnds, hUses⟩ := exists_continuous_glue_interval_path_families hN G P hStart hEnd
+  have hAll : I₀ N = Finset.univ := Finset.filter_true_of_mem fun i _ => i.isLt
+  have hBefore (i : Fin N) : I₀ i.val = Finset.Iio i := by
+    ext j
+    simp only [I₀, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_Iio, Fin.lt_def]
+  have hUses' (x : X) (t : I) :
+      ∃ (i : Fin N) (s : I), p (x, t) = (∑ j ∈ Finset.Iio i, g j x) + H i (x, s) := by
+    obtain ⟨i, s, he⟩ := hUses x t
+    refine ⟨i, s, ?_⟩
+    simpa only [P, ContinuousMap.coe_mk, G, ContinuousMap.sum_apply, hBefore] using he
+  refine ⟨p, fun x => ⟨?_, ?_⟩, hUses', fun x t => ?_⟩
+  · rw [(hEnds x).1]
+    simp [G, I₀]
+  · rw [(hEnds x).2]
+    simp [G, hAll, ContinuousMap.sum_apply]
+  · obtain ⟨i, s, he⟩ := hUses' x t
+    rw [he]
+    have hSum : torusFinitePerimeterClassPerimeter (∑ j ∈ Finset.Iio i, g j x) ≤
+        ∑ j ∈ Finset.Iio i, w j :=
+      (torusFinitePerimeterClassPerimeter_sum_le _ _).trans (Finset.sum_le_sum fun j _ => hPartMass j x)
+    have hNotBefore : i ∉ Finset.Iio i := by simp
+    have hCost : (∑ j ∈ Finset.Iio i, w j) + w i ≤ ∑ j : Fin N, w j := by
+      rw [add_comm, ← Finset.sum_insert hNotBefore]
+      exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) (fun j _ _ => hw j)
+    have h := (torusFinitePerimeterClassPerimeter_symmetricDifference_le
+      (∑ j ∈ Finset.Iio i, g j x) (H i (x, s))).trans (add_le_add hSum (hHM i x s))
+    change torusFinitePerimeterClassPerimeter ((∑ j ∈ Finset.Iio i, g j x) + H i (x, s)) ≤ _ at h
+    linarith only [h, hCost]
+
 /-- Given fixed-square trace bounds, sufficiently small continuously
 oriented modifications in a compact family admit a joint contraction
 with arbitrarily small perimeter. -/
@@ -40,7 +113,7 @@ theorem exists_torusMass_small_contraction_of_restriction_bounds
   classical
   let _ := torusIndicatorMassMetric (basis := basis)
   let _ := continuousAdd_torusIndicatorMassMetric (basis := basis)
-  obtain ⟨R₂, hR₂, hContract⟩ := exists_torusMass_square_contraction_of_restriction_bounds
+  obtain ⟨R₂, hR₂, hContract⟩ := exists_torusMass_square_contraction_of_supported_family
     (X := X) hSquare
   obtain ⟨R₁, hR₁, hTrace⟩ := hSquare
   let R := min R₁ R₂
@@ -102,61 +175,19 @@ theorem exists_torusMass_small_contraction_of_restriction_bounds
   have hPaths (i : Fin N) : ∃ H : C(X × I, FinitePerimeterIndicatorClass basis),
       (∀ x, H (x, 0) = 0) ∧ (∀ x, H (x, 1) = g i x) ∧
       ∀ x t, torusFinitePerimeterClassPerimeter (H (x, t)) ≤ δ * w i + J := by
-    let v (x : X) : FinitePerimeterFilling basis := ⟨F i x, by
-      have h := (g i x).property
-      rwa [hg i x, torusIndicatorClassPerimeter_project] at h⟩
-    have hv (x : X) : finitePerimeterIndicatorClass (v x) = g i x := FinitePerimeterIndicatorClass.ext (hg i x).symm
-    have hBd (x : X) := (torusAreaDensityPerimeter_ne_top_iff _).mp (v x).property
-    choose U hUFin hU using hBd
-    let _ (x : X) : IsFiniteMeasure (U x).variation := hUFin x
-    have hCont : Continuous (fun x => finitePerimeterIndicatorClass (v x)) := by
-      simp only [hv]
-      exact (g i).continuous
-    have hBall := exists_radius_variation_ball_lt_of_torusMassFamily v U hU hCont
     have hSupp (x : X) : ∀ᵐ q ∂latticeArea basis, q ∉ π basis '' planarDyadicSquare (o i) r → (F i x).val q = 0 := by
       filter_upwards [ae_densitySplice_zero_eq_indicator (A i) (hA i) (f x).val] with q hq hOut
       change densitySplice (A i) (hA i) 0 (f x).val q = 0
       rw [hq, indicator_of_notMem (fun hm => hOut ((hBound i).1 hm))]
-    obtain ⟨H, h₀, h₁, hM⟩ := hContract (o i) (F i) (g i) (fun x => (hg i x).symm) U hU hBall
-      r hr (hRr.trans_le (min_le_right _ _)) hSupp
-    refine ⟨H, h₀, h₁, fun x t => (hM x t).trans (add_le_add ?_ le_rfl)⟩
-    refine (measureReal_mono (subset_univ _) (measure_ne_top (U x).variation univ)).trans ?_
-    have hE := torusAreaDensityPerimeter_eq_variation_univ (F i x).val (U x) (hU x)
-    have h := hPartMass i x
-    unfold torusFinitePerimeterClassPerimeter at h
-    rwa [hg i x, torusIndicatorClassPerimeter_project, hE] at h
+    obtain ⟨H, h₀, h₁, hM⟩ := hContract (o i) r hr (hRr.trans_le (min_le_right _ _))
+      (F i) (g i) (fun x => (hg i x).symm) hSupp
+    exact ⟨H, h₀, h₁, fun x t => (hM x t).trans (add_le_add (hPartMass i x) le_rfl)⟩
   choose H hH₀ hH₁ hHM using hPaths
-  let I₀ (k : ℕ) : Finset (Fin N) := Finset.univ.filter (fun i => i.val < k)
-  let G (k : ℕ) : C(X, FinitePerimeterIndicatorClass basis) := ∑ i ∈ I₀ k, g i
-  let P (i : Fin N) : C(X × I, FinitePerimeterIndicatorClass basis) :=
-    ⟨fun xt => G i.val xt.1 + H i xt, ((G i.val).continuous.comp continuous_fst).add (H i).continuous⟩
-  have hInsert (i : Fin N) : I₀ (i.val + 1) = insert i (I₀ i.val) := by
-    ext j
-    simp only [I₀, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert]
-    constructor
-    · intro hj
-      rcases lt_or_eq_of_le (Nat.le_of_lt_succ hj) with h | h
-      · exact Or.inr h
-      · exact Or.inl (Fin.ext h)
-    · rintro (rfl | h) <;> omega
-  have hNot (i : Fin N) : i ∉ I₀ i.val := by simp [I₀]
-  have hStep (i : Fin N) : G (i.val + 1) = g i + G i.val := by
-    unfold G
-    rw [hInsert, Finset.sum_insert (hNot i)]
-  have hStart (i : Fin N) (x : X) : P i (x, 0) = G i.val x := by
-    change G i.val x + H i (x, 0) = _
-    rw [hH₀ i x, add_zero]
-  have hEnd (i : Fin N) (x : X) : P i (x, 1) = G (i.val + 1) x := by
-    change G i.val x + H i (x, 1) = _
-    rw [hH₁ i x, hStep, ContinuousMap.add_apply, add_comm]
-  obtain ⟨p, hEnds, hUses⟩ := exists_continuous_glue_interval_path_families hN G P hStart hEnd
-  refine ⟨p, fun x => ⟨?_, ?_⟩, fun x t => ?_⟩
-  · rw [(hEnds x).1]
-    simp [G, I₀]
+  obtain ⟨p, hEnds, _, hp⟩ := exists_torusMass_glue_sum_contractions hN g H (fun i => δ * w i) J
+    (fun i => mul_nonneg hδ.le (hw i)) hH₀ hH₁ hPartMass hHM
+  refine ⟨p, fun x => ⟨(hEnds x).1, ?_⟩, fun x t => ?_⟩
   · rw [(hEnds x).2]
-    have hAll : I₀ N = Finset.univ := Finset.filter_true_of_mem fun i _ => i.isLt
     apply FinitePerimeterIndicatorClass.ext
-    rw [show G N x = ∑ i : Fin N, g i x by simp [G, hAll, ContinuousMap.sum_apply]]
     have hUnion : (⋃ i ∈ (Finset.univ : Finset (Fin N)), A i) = univ := by simpa using hCover
     rw [sum_torusRestrictedClasses_value_of_disjoint Finset.univ A hA
       (fun _ _ _ _ hne => hSep hne) (f x) (fun i => g i x) (fun i _ => hg i x), ← hb x]
@@ -165,23 +196,10 @@ theorem exists_torusMass_small_contraction_of_restriction_bounds
     change densitySplice (⋃ i ∈ (Finset.univ : Finset (Fin N)), A i)
       (MeasurableSet.biUnion Finset.univ.countable_toSet (fun i _ => hA i)) 0 (f x).val = (f x).val
     rw [densitySplice_congr_set hUnion _ MeasurableSet.univ, densitySplice_univ]
-  · obtain ⟨i, s, he⟩ := hUses x t
-    rw [he]
-    change torusFinitePerimeterClassPerimeter (G i.val x + H i (x, s)) ≤ ε
-    have hSum : torusFinitePerimeterClassPerimeter (G i.val x) ≤ ∑ j ∈ I₀ i.val, δ * w j := by
-      rw [show G i.val x = ∑ j ∈ I₀ i.val, g j x by simp [G, ContinuousMap.sum_apply]]
-      exact (torusFinitePerimeterClassPerimeter_sum_le _ _).trans (Finset.sum_le_sum fun j _ => hPartMass j x)
-    have hCost : (∑ j ∈ I₀ i.val, δ * w j) + δ * w i ≤ δ * W := by
-      have hInsertSum : (∑ j ∈ insert i (I₀ i.val), δ * w j) =
-          δ * w i + ∑ j ∈ I₀ i.val, δ * w j := Finset.sum_insert (hNot i)
-      rw [add_comm, ← hInsertSum]
-      change (∑ j ∈ insert i (I₀ i.val), δ * w j) ≤ δ * ∑ j : Fin N, w j
-      rw [Finset.mul_sum]
-      exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) (fun j _ _ => mul_nonneg hδ.le (hw j))
-    have h := (torusFinitePerimeterClassPerimeter_symmetricDifference_le (G i.val x) (H i (x, s))).trans
-      (add_le_add hSum (hHM i x s))
-    change torusFinitePerimeterClassPerimeter (G i.val x + H i (x, s)) ≤ _ at h
-    linarith only [hJ, hδW, hCost, h]
+  · have h := hp x t
+    rw [← Finset.mul_sum] at h
+    change torusFinitePerimeterClassPerimeter (p (x, t)) ≤ δ * W + J at h
+    linarith only [h, hδW, hJ]
 
 private theorem norm_torusFilling_le_of_lt_half_area (f : FinitePerimeterFilling basis)
     (hNear : ‖f.val.val‖ < (latticeArea basis).real univ / 2) :
@@ -213,23 +231,20 @@ private theorem norm_torusFilling_le_of_lt_half_area (f : FinitePerimeterFilling
   rw [torusAreaDensityPerimeter_eq_variation_univ f.val.val U hU]
   exact mul_le_mul_of_nonneg_right (le_max_right _ _) measureReal_nonneg
 
-/-- Given fixed-square restriction bounds, a compact family in a
-sufficiently small mass neighborhood of an anchor contracts within any
-prescribed larger mass neighborhood. -/
-theorem exists_torusMass_contraction_near_anchor_of_restriction_bounds
-    {X : Type*} [TopologicalSpace X] [CompactSpace X] [LocallyCompactSpace X]
-    (hSquare : ∃ R > 0, ∀ (o : Plane) (r : ℝ), 0 < r → 2 * r < R →
-      HasTorusIndicatorRestrictionBound (π basis '' planarDyadicSquare o r)
-        (measurableSet_image_torusProjection (measurableSet_planarDyadicSquare _ _)))
-    (hμ : latticeArea basis univ ≠ 0) {ε : ℝ} (hε : 0 < ε) :
+/-- A mass-close family gives continuously oriented changes from the
+anchor with small perimeter and small filling norm. The lift is chosen
+in the open half-area ball about the empty filling. -/
+theorem exists_torusMass_oriented_differences_near_anchor
+    {X : Type*} [TopologicalSpace X] (hμ : latticeArea basis univ ≠ 0) {η : ℝ} (hη : 0 < η) :
     letI := torusIndicatorMassMetric (basis := basis)
     ∃ δ > 0, ∀ (a : FinitePerimeterIndicatorClass basis) (b : C(X, FinitePerimeterIndicatorClass basis)),
       (∀ x, dist a (b x) ≤ δ) →
-      ∃ p : C(X × I, FinitePerimeterIndicatorClass basis),
-        (∀ x, p (x, 0) = a ∧ p (x, 1) = b x) ∧ ∀ x t, dist a (p (x, t)) ≤ ε := by
+      ∃ f : C(X, IndicatorFilling (latticeArea basis)),
+        (∀ x, IndicatorFilling.project (latticeArea basis) (f x) = (b x + a).val) ∧
+        ∀ x, torusFinitePerimeterClassPerimeter (b x + a) ≤ η ∧ ‖(f x).val‖ ≤ η ∧
+          ‖(f x).val‖ < (latticeArea basis).real univ / 2 := by
   let _ := torusIndicatorMassMetric (basis := basis)
   let _ := continuousAdd_torusIndicatorMassMetric (basis := basis)
-  obtain ⟨η, hη, hContract⟩ := exists_torusMass_small_contraction_of_restriction_bounds (X := X) hSquare hε
   let K := max 1 (torusFillingPoincareConstant basis)
   let ρ := (latticeArea basis).real univ / 2 / K
   have hK : 1 ≤ K := le_max_left _ _
@@ -264,7 +279,8 @@ theorem exists_torusMass_contraction_near_anchor_of_restriction_bounds
     have h := mul_le_mul_of_nonneg_right hK hδ.le
     rw [one_mul] at h
     exact h.trans hδη
-  have hInput (x : X) : torusFinitePerimeterClassPerimeter (c x) ≤ η ∧ ‖(f x).val‖ ≤ η := by
+  have hInput (x : X) : torusFinitePerimeterClassPerimeter (c x) ≤ η ∧ ‖(f x).val‖ ≤ η ∧
+      ‖(f x).val‖ < (latticeArea basis).real univ / 2 := by
     refine ⟨(hSmall x).trans hδη', ?_⟩
     let u : FinitePerimeterFilling basis := ⟨f x, by
       have h := (c x).property
@@ -276,8 +292,31 @@ theorem exists_torusMass_contraction_near_anchor_of_restriction_bounds
     have hu : finitePerimeterIndicatorClass u = c x := FinitePerimeterIndicatorClass.ext (hf x)
     have hn := norm_torusFilling_le_of_lt_half_area u hNear'
     rw [hu] at hn
-    exact hn.trans ((mul_le_mul_of_nonneg_left (hSmall x) hKpos.le).trans hδη)
-  obtain ⟨P, hP, hM⟩ := hContract f c hf hInput
+    exact ⟨hn.trans ((mul_le_mul_of_nonneg_left (hSmall x) hKpos.le).trans hδη), hNear'⟩
+  exact ⟨f, hf, hInput⟩
+
+/-- Given fixed-square restriction bounds, a compact family in a
+sufficiently small mass neighborhood of an anchor contracts within any
+prescribed larger mass neighborhood. -/
+theorem exists_torusMass_contraction_near_anchor_of_restriction_bounds
+    {X : Type*} [TopologicalSpace X] [CompactSpace X] [LocallyCompactSpace X]
+    (hSquare : ∃ R > 0, ∀ (o : Plane) (r : ℝ), 0 < r → 2 * r < R →
+      HasTorusIndicatorRestrictionBound (π basis '' planarDyadicSquare o r)
+        (measurableSet_image_torusProjection (measurableSet_planarDyadicSquare _ _)))
+    (hμ : latticeArea basis univ ≠ 0) {ε : ℝ} (hε : 0 < ε) :
+    letI := torusIndicatorMassMetric (basis := basis)
+    ∃ δ > 0, ∀ (a : FinitePerimeterIndicatorClass basis) (b : C(X, FinitePerimeterIndicatorClass basis)),
+      (∀ x, dist a (b x) ≤ δ) →
+      ∃ p : C(X × I, FinitePerimeterIndicatorClass basis),
+        (∀ x, p (x, 0) = a ∧ p (x, 1) = b x) ∧ ∀ x t, dist a (p (x, t)) ≤ ε := by
+  let _ := torusIndicatorMassMetric (basis := basis)
+  let _ := continuousAdd_torusIndicatorMassMetric (basis := basis)
+  obtain ⟨η, hη, hContract⟩ := exists_torusMass_small_contraction_of_restriction_bounds (X := X) hSquare hε
+  obtain ⟨δ, hδ, hOrient⟩ := exists_torusMass_oriented_differences_near_anchor (X := X) hμ hη
+  refine ⟨δ, hδ, fun a b hNear => ?_⟩
+  obtain ⟨f, hf, hInput⟩ := hOrient a b hNear
+  let c := b + ContinuousMap.const X a
+  obtain ⟨P, hP, hM⟩ := hContract f c hf (fun x => ⟨(hInput x).1, (hInput x).2.1⟩)
   let p : C(X × I, FinitePerimeterIndicatorClass basis) := P + ContinuousMap.const (X × I) a
   refine ⟨p, fun x => ⟨?_, ?_⟩, fun x t => ?_⟩
   · change P (x, 0) + a = a

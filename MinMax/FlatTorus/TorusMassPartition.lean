@@ -34,6 +34,13 @@ theorem torusRestrictedFilling_congr_ae (u : IndicatorFilling (latticeArea basis
   · rw [indicator_of_mem hxS, indicator_of_mem (hMem.mp hxS)]
   · rw [indicator_of_notMem hxS, indicator_of_notMem (fun hxT => hxS (hMem.mpr hxT))]
 
+theorem HasTorusIndicatorRestrictionBound.congr_ae
+    {S T : Set (Torus basis)} {hS : MeasurableSet S} {hT : MeasurableSet T}
+    (hST : S =ᵐ[latticeArea basis] T) (h : HasTorusIndicatorRestrictionBound S hS) :
+    HasTorusIndicatorRestrictionBound T hT := by
+  obtain ⟨A, B, hA, hB, hCut⟩ := h
+  exact ⟨A, B, hA, hB, fun u => torusRestrictedFilling_congr_ae u.val hS hT hST ▸ hCut u⟩
+
 /-- A measurable restriction is nonexpanding in the oriented filling norm. -/
 theorem lipschitzWith_torusRestrictedFilling (S : Set (Torus basis)) (hS : MeasurableSet S) :
     LipschitzWith 1 (fun u => torusRestrictedFilling u S hS) := by

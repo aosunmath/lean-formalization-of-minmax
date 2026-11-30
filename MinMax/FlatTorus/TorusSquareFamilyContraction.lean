@@ -1,4 +1,5 @@
 import MinMax.FlatTorus.TorusDyadicPrefixFamily
+import MinMax.FlatTorus.TorusMassFamilyConcentration
 import MinMax.FlatTorus.TorusSquareTraceTransfer
 
 /-!
@@ -91,5 +92,44 @@ theorem exists_torusMass_square_contraction_of_restriction_bounds
   by_cases h : q ∈ S
   · exact indicator_of_mem h _
   · rw [indicator_of_notMem h, hOutside (by rwa [← hAll])]
+
+/-- On a small square, a compact mass-continuous family has a joint
+contraction whose perimeter exceeds that of each slice by at most the
+uniform square error. -/
+theorem exists_torusMass_square_contraction_of_supported_family
+    {X : Type*} [TopologicalSpace X] [CompactSpace X]
+    (hSquare : ∃ R > 0, ∀ (o : Plane) (r : ℝ), 0 < r → 2 * r < R →
+      HasTorusIndicatorRestrictionBound (π basis '' planarDyadicSquare o r)
+        (measurableSet_image_torusProjection (measurableSet_planarDyadicSquare _ _))) :
+    letI := torusIndicatorMassMetric (basis := basis)
+    ∃ R > 0, ∀ (o : Plane) (r : ℝ), 0 < r → 2 * r < R →
+      ∀ (f : C(X, IndicatorFilling (latticeArea basis))) (b : C(X, FinitePerimeterIndicatorClass basis)),
+      (∀ x, IndicatorFilling.project (latticeArea basis) (f x) = (b x).val) →
+      (∀ x, ∀ᵐ q ∂latticeArea basis, q ∉ π basis '' planarDyadicSquare o r → (f x).val q = 0) →
+      ∃ p : C(X × I, FinitePerimeterIndicatorClass basis),
+        (∀ x, p (x, 0) = finitePerimeterIndicatorClass (emptyFinitePerimeterFilling basis)) ∧
+        (∀ x, p (x, 1) = b x) ∧
+        ∀ x t, torusFinitePerimeterClassPerimeter (p (x, t)) ≤
+          torusFinitePerimeterClassPerimeter (b x) + (2 * planarBoxRestrictionConstant) * (3 * r) := by
+  classical
+  let _ := torusIndicatorMassMetric (basis := basis)
+  obtain ⟨R, hR, hPath⟩ := exists_torusMass_square_contraction_of_restriction_bounds (X := X) hSquare
+  refine ⟨R, hR, fun o r hr hSmall f b hb hSupp => ?_⟩
+  let v (x : X) : FinitePerimeterFilling basis := ⟨f x, by
+    have h := (b x).property
+    rwa [← hb x, torusIndicatorClassPerimeter_project] at h⟩
+  have hv (x : X) : finitePerimeterIndicatorClass (v x) = b x := FinitePerimeterIndicatorClass.ext (hb x)
+  have hBd (x : X) := (torusAreaDensityPerimeter_ne_top_iff _).mp (v x).property
+  choose U hFinite hU using hBd
+  let _ (x : X) : IsFiniteMeasure (U x).variation := hFinite x
+  have hCont : Continuous (fun x => finitePerimeterIndicatorClass (v x)) := by
+    simpa only [hv] using b.continuous
+  have hNoConc := exists_radius_variation_ball_lt_of_torusMassFamily v U hU hCont
+  obtain ⟨p, h₀, h₁, hM⟩ := hPath o f b hb U hU hNoConc r hr hSmall hSupp
+  refine ⟨p, h₀, h₁, fun x t => (hM x t).trans (add_le_add ?_ le_rfl)⟩
+  unfold torusFinitePerimeterClassPerimeter
+  rw [← hb x, torusIndicatorClassPerimeter_project,
+    torusAreaDensityPerimeter_eq_variation_univ (f x).val (U x) (hU x)]
+  exact measureReal_mono (subset_univ _) (measure_ne_top (U x).variation univ)
 
 end MinMax.FlatTorus
