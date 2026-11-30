@@ -15,38 +15,31 @@ open scoped ENNReal
 
 private abbrev π (basis : LatticeBasis) (p : Plane) : Torus basis := p
 
-/-- A fixed nonnegative planar box restriction bound gives fixed bounds
-for the projected squares of sufficiently small side on the torus. -/
-theorem exists_uniform_torusSquareRestrictionBound_of_planar_trace
-    (basis : LatticeBasis)
-    (hTrace : ∀ (o : Plane) (r : ℝ), 0 < r → ∀ Q : ℝ,
-      ∃ A B : ℝ, 0 ≤ A ∧ 0 ≤ B ∧
+/-- A fixed planar trace estimate for a measurable set in one small
+covering sheet gives a torus indicator restriction estimate. The sheet
+radius is uniform in the center, cut set, and original filling. -/
+theorem exists_uniform_torusIndicatorRestrictionBound_of_planar_trace (basis : LatticeBasis) :
+    ∃ R > 0, ∀ (o : Plane) (S : Set Plane) (hS : MeasurableSet S), S ⊆ ball o R →
+      (∀ Q : ℝ, ∃ A B : ℝ, 0 ≤ A ∧ 0 ≤ B ∧
         ∀ (v : Lp ℝ 1 (volume : Measure Plane)) (W : VectorMeasure Plane Plane),
-        ∀ [IsFiniteMeasure W.variation], HasPlanarDensityBoundary v W →
-          (∀ᵐ p ∂(volume : Measure Plane), 0 ≤ v p ∧ v p ≤ 1) →
-          (∀ᵐ p ∂(volume : Measure Plane), p ∉ closedBall (0 : Plane) Q → v p = 0) →
-          ∃ Z : VectorMeasure Plane Plane, IsFiniteMeasure Z.variation ∧
-            HasPlanarDensityBoundary (densitySplice (planarOpenBox (o 0) (o 0 + r) (o 1) (o 1 + r))
-              (measurableSet_planarOpenBox _ _ _ _) 0 v) Z ∧
-            Z.variation.real univ ≤ A * W.variation.real univ + B * ‖v‖) :
-    ∃ R > 0, ∀ (o : Plane) (r : ℝ), 0 < r → 2 * r < R →
-      HasTorusIndicatorRestrictionBound (π basis '' planarDyadicSquare o r)
-        (measurableSet_image_torusProjection (measurableSet_planarDyadicSquare _ _)) := by
+          ∀ [IsFiniteMeasure W.variation], HasPlanarDensityBoundary v W →
+            (∀ᵐ p ∂(volume : Measure Plane), 0 ≤ v p ∧ v p ≤ 1) →
+            (∀ᵐ p ∂(volume : Measure Plane), p ∉ closedBall (0 : Plane) Q → v p = 0) →
+            ∃ Z : VectorMeasure Plane Plane, IsFiniteMeasure Z.variation ∧
+              HasPlanarDensityBoundary (densitySplice S hS 0 v) Z ∧
+              Z.variation.real univ ≤ A * W.variation.real univ + B * ‖v‖) →
+      HasTorusIndicatorRestrictionBound (π basis '' S) (measurableSet_image_torusProjection hS) := by
   obtain ⟨R₀, hR₀, hInj⟩ := exists_uniform_torusProjection_injOn_ball basis
   let R := R₀ / 4
   have hR : 0 < R := by dsimp [R]; positivity
-  refine ⟨R, hR, fun o r hr hTiny => ?_⟩
+  refine ⟨R, hR, fun o S hS hSmall hTrace => ?_⟩
   let χ : ContDiffBump o := ⟨R, R₀ / 3, hR, by dsimp [R]; linarith⟩
   let V := ball o R₀
   let Q := ‖o‖ + χ.rOut
-  let S := planarDyadicSquare o r
-  have hS : MeasurableSet S := measurableSet_planarDyadicSquare _ _
   have hχSupp : tsupport (χ : Plane → ℝ) ⊆ V := by
     rw [χ.tsupport_eq]
     exact closedBall_subset_ball (by change R₀ / 3 < R₀; linarith)
   have hRle : R ≤ R₀ := by dsimp [R]; linarith
-  have hSmall : S ⊆ ball o R := (planarDyadicSquare_subset_closedBall o r).trans
-    (closedBall_subset_ball hTiny)
   have hSheet : S ⊆ V := hSmall.trans (ball_subset_ball hRle)
   have hNormBall : closedBall o χ.rOut ⊆ closedBall (0 : Plane) Q := by
     intro p hp
@@ -61,7 +54,7 @@ theorem exists_uniform_torusSquareRestrictionBound_of_planar_trace
     ((χ.contDiff (n := 1)).continuous_fderiv one_ne_zero)
   let C := 2 * max L 0
   have hC : 0 ≤ C := by dsimp [C]; positivity
-  obtain ⟨A, B, hA, hB, hCut⟩ := hTrace o r hr Q
+  obtain ⟨A, B, hA, hB, hCut⟩ := hTrace Q
   refine ⟨A, A * C + B, hA, add_nonneg (mul_nonneg hA hC) hB, fun u => ?_⟩
   obtain ⟨U, hUfin, hU⟩ := (torusAreaDensityPerimeter_ne_top_iff u.val.val).mp u.property
   let _ := hUfin
@@ -84,16 +77,13 @@ theorem exists_uniform_torusSquareRestrictionBound_of_planar_trace
     rw [hp, χ.zero_of_le_dist hFar, zero_mul]
   obtain ⟨Z, hZfin, hZ, hZmass⟩ := hCut v W hW hvRange hvSupport
   let _ := hZfin
-  have hZ' : HasPlanarDensityBoundary (densitySplice S hS 0 v) Z := by
-    rw [show densitySplice S hS 0 v = _ from densitySplice_planarDyadicSquare_eq_planarOpenBox o r v]
-    exact hZ
   have hvAgree : ∀ᵐ p ∂(volume : Measure Plane), p ∈ S → v p = f (π basis p) := by
     filter_upwards [hv] with p hp hMem
     have hχOne : χ p = 1 := χ.one_of_mem_closedBall (ball_subset_closedBall (hSmall hMem))
     rw [hp, hχOne, one_mul]
   have hProjected := torusAreaDensityPerimeter_restrict_le_of_planar S hS
     (measurableSet_image_torusProjection hS) ((hInj o).mono hSheet) hSupportBall
-    u.val.val v f hEq hvAgree Z hZ'
+    u.val.val v f hEq hvAgree Z hZ
   refine hProjected.trans ?_
   rw [← ENNReal.ofReal_toReal (measure_ne_top Z.variation univ)]
   apply ENNReal.ofReal_le_ofReal
@@ -104,5 +94,31 @@ theorem exists_uniform_torusSquareRestrictionBound_of_planar_trace
     _ ≤ A * (U.variation.real univ + C * ‖u.val.val‖) + B * ‖u.val.val‖ :=
       add_le_add (mul_le_mul_of_nonneg_left hWmass hA) (mul_le_mul_of_nonneg_left hVnorm hB)
     _ = _ := by ring
+
+/-- A fixed nonnegative planar box restriction bound gives fixed bounds
+for the projected squares of sufficiently small side on the torus. -/
+theorem exists_uniform_torusSquareRestrictionBound_of_planar_trace
+    (basis : LatticeBasis)
+    (hTrace : ∀ (o : Plane) (r : ℝ), 0 < r → ∀ Q : ℝ,
+      ∃ A B : ℝ, 0 ≤ A ∧ 0 ≤ B ∧
+        ∀ (v : Lp ℝ 1 (volume : Measure Plane)) (W : VectorMeasure Plane Plane),
+        ∀ [IsFiniteMeasure W.variation], HasPlanarDensityBoundary v W →
+          (∀ᵐ p ∂(volume : Measure Plane), 0 ≤ v p ∧ v p ≤ 1) →
+          (∀ᵐ p ∂(volume : Measure Plane), p ∉ closedBall (0 : Plane) Q → v p = 0) →
+          ∃ Z : VectorMeasure Plane Plane, IsFiniteMeasure Z.variation ∧
+            HasPlanarDensityBoundary (densitySplice (planarOpenBox (o 0) (o 0 + r) (o 1) (o 1 + r))
+              (measurableSet_planarOpenBox _ _ _ _) 0 v) Z ∧
+            Z.variation.real univ ≤ A * W.variation.real univ + B * ‖v‖) :
+    ∃ R > 0, ∀ (o : Plane) (r : ℝ), 0 < r → 2 * r < R →
+      HasTorusIndicatorRestrictionBound (π basis '' planarDyadicSquare o r)
+        (measurableSet_image_torusProjection (measurableSet_planarDyadicSquare _ _)) := by
+  obtain ⟨R, hR, hTransfer⟩ := exists_uniform_torusIndicatorRestrictionBound_of_planar_trace basis
+  refine ⟨R, hR, fun o r hr hSmall => ?_⟩
+  exact hTransfer o _ (measurableSet_planarDyadicSquare o r)
+    ((planarDyadicSquare_subset_closedBall o r).trans (closedBall_subset_ball hSmall)) (fun Q => by
+      obtain ⟨A, B, hA, hB, hCut⟩ := hTrace o r hr Q
+      refine ⟨A, B, hA, hB, fun v W _ hW hvRange hvSupport => ?_⟩
+      simpa only [densitySplice_planarDyadicSquare_eq_planarOpenBox o r v]
+        using hCut v W hW hvRange hvSupport)
 
 end MinMax.FlatTorus

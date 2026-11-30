@@ -261,6 +261,7 @@ import MinMax.FlatTorus.MassContinuousSweepoutLowerBounds
 import MinMax.FlatTorus.AffineInvariantMassPathDescent
 import MinMax.FlatTorus.AffineOrbitMassPath
 import MinMax.FlatTorus.AffineOrbitSquareMassPaths
+import MinMax.FlatTorus.OddAffineQuotientMassContraction
 import MinMax.FlatTorus.MassRefinementLowerBounds
 import MinMax.FlatTorus.IndicatorMassConcentration
 import MinMax.FlatTorus.TorusLoopFlatCompactness
