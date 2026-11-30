@@ -124,42 +124,42 @@ theorem ae_projectPlanarDensityL1_eq_on_cutoff_chart
   change χ x * f (x : Torus basis) = _
   rw [hOne x hx, one_mul]
 
-/-- A measurable bounded torus density has compactly supported planar
-representatives agreeing with it after periodization on an open cover. -/
-theorem exists_planar_density_cutoff_chart
-    (f : Torus basis → ℝ) (hf : Measurable f) (hBound : ∀ q, ‖f q‖ ≤ 1)
-    (x : Plane) (R : ℝ) (hR : 0 < R) :
-    ∃ (r : ℝ) (χ : ContDiffBump x) (v : Lp ℝ 1 (volume : Measure Plane)),
-      0 < r ∧ χ.rIn = r ∧ χ.rOut < R ∧
-      (∀ᵐ y ∂(volume : Measure Plane), v y = χ y * f (y : Torus basis)) ∧
-      (∀ᵐ y ∂(volume : Measure Plane), y ∉ closedBall (0 : Plane) (‖x‖ + χ.rOut) → v y = 0) ∧
-      (∀ᵐ y ∂(volume : Measure Plane), ‖v y‖ ≤ 1) ∧
-      (∀ᵐ y ∂latticeArea basis, y ∈ (fun z : Plane => (z : Torus basis)) '' ball x r →
-        projectPlanarDensityL1 basis v y = f y) := by
+/-- The torus projection is injective on balls of one fixed radius around
+every planar center. -/
+theorem exists_uniform_torusProjection_injOn_ball (basis : LatticeBasis) :
+    ∃ R : ℝ, 0 < R ∧ ∀ x : Plane,
+      InjOn (fun y : Plane => (y : Torus basis)) (ball x R) := by
   obtain ⟨δ, hδ, hLocal⟩ := exists_torusProjection_edist_eq_of_lt basis
-  let ρ := min δ R
-  have hρ : 0 < ρ := lt_min hδ hR
-  have hρδ : ρ ≤ δ := min_le_left _ _
-  have hρR : ρ ≤ R := min_le_right _ _
-  let r := ρ / 4
-  have hr : 0 < r := by dsimp [r]; positivity
-  let χ : ContDiffBump x := ⟨r, ρ / 3, hr, by dsimp [r]; linarith⟩
-  have hOut : χ.rOut < R := by change ρ / 3 < R; linarith
-  let S := ball x χ.rOut
-  have hPi : InjOn (fun y : Plane => (y : Torus basis)) S := by
-    intro y hy z hz he
-    have hy' : dist y x < ρ / 3 := hy
-    have hz' : dist z x < ρ / 3 := hz
-    have hT := dist_triangle y x z
-    rw [dist_comm x z] at hT
-    have hSmall : dist y z < δ := by linarith
-    have h := hLocal y z hSmall
-    change (y : Torus basis) = (z : Torus basis) at he
-    rw [he, edist_self] at h
-    exact edist_eq_zero.mp h.symm
+  refine ⟨δ / 3, by positivity, ?_⟩
+  intro x y hy z hz he
+  have hy' : dist y x < δ / 3 := hy
+  have hz' : dist z x < δ / 3 := hz
+  have hTriangle := dist_triangle y x z
+  rw [dist_comm x z] at hTriangle
+  have hSmall : dist y z < δ := by linarith
+  have h := hLocal y z hSmall
+  change (y : Torus basis) = (z : Torus basis) at he
+  rw [he, edist_self] at h
+  exact edist_eq_zero.mp h.symm
+
+/-- A prescribed smooth bump on an injective sheet gives a compactly
+supported planar representative of every bounded measurable torus density. -/
+theorem exists_planar_density_cutoff_chart_of_bump
+    (f : Torus basis → ℝ) (hf : Measurable f) (hBound : ∀ q, ‖f q‖ ≤ 1)
+    (x : Plane) (χ : ContDiffBump x)
+    (hPi : InjOn (fun y : Plane => (y : Torus basis)) (ball x χ.rOut)) :
+    ∃ v : Lp ℝ 1 (volume : Measure Plane),
+      (∀ᵐ y ∂(volume : Measure Plane), v y = χ y * f (y : Torus basis)) ∧
+      (∀ᵐ y ∂(volume : Measure Plane),
+        y ∉ closedBall (0 : Plane) (‖x‖ + χ.rOut) → v y = 0) ∧
+      (∀ᵐ y ∂(volume : Measure Plane), ‖v y‖ ≤ 1) ∧
+      (∀ᵐ y ∂latticeArea basis,
+        y ∈ (fun z : Plane => (z : Torus basis)) '' ball x χ.rIn →
+          projectPlanarDensityL1 basis v y = f y) := by
   let d (y : Plane) := χ y * f (y : Torus basis)
   have hdM : AEStronglyMeasurable d (volume : Measure Plane) :=
-    (χ.continuous.measurable.mul (hf.comp QuotientAddGroup.continuous_mk.measurable)).aestronglyMeasurable
+    (χ.continuous.measurable.mul
+      (hf.comp QuotientAddGroup.continuous_mk.measurable)).aestronglyMeasurable
   have hdNorm (y : Plane) : ‖d y‖ ≤ ‖χ y‖ := by
     rw [show d y = χ y * f (y : Torus basis) from rfl, norm_mul]
     exact mul_le_of_le_one_right (norm_nonneg _) (hBound _)
@@ -169,7 +169,7 @@ theorem exists_planar_density_cutoff_chart
   let hLp := memLp_one_iff_integrable.mpr hdI
   let v := hLp.toLp d
   have hv : (⇑v : Plane → ℝ) =ᵐ[volume] d := hLp.coeFn_toLp
-  refine ⟨r, χ, v, hr, rfl, hOut, hv, ?_, ?_, ?_⟩
+  refine ⟨v, hv, ?_, ?_, ?_⟩
   · filter_upwards [hv] with y hy hOutside
     have hFar : y ∉ ball x χ.rOut := by
       intro h
@@ -185,8 +185,36 @@ theorem exists_planar_density_cutoff_chart
   · filter_upwards [hv] with y hy
     rw [hy]
     exact (hdNorm y).trans (by rw [Real.norm_of_nonneg χ.nonneg]; exact χ.le_one)
-  · exact ae_projectPlanarDensityL1_eq_on_cutoff_chart f χ S (ball x r)
+  · exact ae_projectPlanarDensityL1_eq_on_cutoff_chart f χ (ball x χ.rOut) (ball x χ.rIn)
       (by rw [χ.support_eq]) (ball_subset_ball χ.rIn_lt_rOut.le)
       (fun y hy => χ.one_of_mem_closedBall (ball_subset_closedBall hy)) hPi v hv
+
+/-- A measurable bounded torus density has compactly supported planar
+representatives agreeing with it after periodization on an open cover. -/
+theorem exists_planar_density_cutoff_chart
+    (f : Torus basis → ℝ) (hf : Measurable f) (hBound : ∀ q, ‖f q‖ ≤ 1)
+    (x : Plane) (R : ℝ) (hR : 0 < R) :
+    ∃ (r : ℝ) (χ : ContDiffBump x) (v : Lp ℝ 1 (volume : Measure Plane)),
+      0 < r ∧ χ.rIn = r ∧ χ.rOut < R ∧
+      (∀ᵐ y ∂(volume : Measure Plane), v y = χ y * f (y : Torus basis)) ∧
+      (∀ᵐ y ∂(volume : Measure Plane), y ∉ closedBall (0 : Plane) (‖x‖ + χ.rOut) → v y = 0) ∧
+      (∀ᵐ y ∂(volume : Measure Plane), ‖v y‖ ≤ 1) ∧
+      (∀ᵐ y ∂latticeArea basis, y ∈ (fun z : Plane => (z : Torus basis)) '' ball x r →
+        projectPlanarDensityL1 basis v y = f y) := by
+  obtain ⟨δ, hδ, hInj⟩ := exists_uniform_torusProjection_injOn_ball basis
+  let ρ := min δ R
+  have hρ : 0 < ρ := lt_min hδ hR
+  have hρδ : ρ ≤ δ := min_le_left _ _
+  have hρR : ρ ≤ R := min_le_right _ _
+  let r := ρ / 4
+  have hr : 0 < r := by dsimp [r]; positivity
+  let χ : ContDiffBump x := ⟨r, ρ / 3, hr, by dsimp [r]; linarith⟩
+  have hOut : χ.rOut < R := by change ρ / 3 < R; linarith
+  have hPi : InjOn (fun y : Plane => (y : Torus basis)) (ball x χ.rOut) := by
+    apply (hInj x).mono
+    exact ball_subset_ball (by change ρ / 3 ≤ δ; linarith)
+  obtain ⟨v, hv, hCompact, hvNorm, hAgree⟩ :=
+    exists_planar_density_cutoff_chart_of_bump f hf hBound x χ hPi
+  exact ⟨r, χ, v, hr, rfl, hOut, hv, hCompact, hvNorm, hAgree⟩
 
 end MinMax.FlatTorus

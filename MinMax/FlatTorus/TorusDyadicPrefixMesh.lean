@@ -78,14 +78,19 @@ theorem torusFillingMassCost_dyadicPrefix_refine (u : IndicatorFilling (latticeA
   rw [hFilling]
   exact torusFillingMassCost_restrict_union u _ _ hS hT hDisj
 
-/-- For an indicator with finite boundary, a small chart provides all
-dyadic meshes and one vanishing mass error for their refinements. -/
-theorem exists_torusDyadicPrefix_mass_mesh
+/-- The prefix bounds on a fixed chart produce controlled dyadic meshes
+with a vanishing error at every refinement depth. -/
+theorem torusDyadicPrefix_mass_mesh_of_chart
     (u : IndicatorFilling (latticeArea basis))
     (U : VectorMeasure (Torus basis) Plane) [IsFiniteMeasure U.variation]
     (hU : ∀ ω : SmoothTorusOneForm basis, areaDensityBoundary ω.val ω.property u.val =
-      vectorMeasureOneFormEval U ω.val) (o : Plane) :
-    ∃ R : ℝ, 0 < R ∧ ∀ r : ℝ, 0 < r → 2 * r < R →
+      vectorMeasureOneFormEval U ω.val) (o : Plane) {R r : ℝ}
+    (hr : 0 < r) (hSmall : 2 * r < R) (hInj : InjOn (π basis) (ball o R))
+    (hBound : ∀ (c : Plane) {s : ℝ}, 0 < s → planarDyadicSquare c s ⊆ ball o R →
+      ∀ (n k : ℕ), k ≤ 4 ^ n →
+        torusAreaDensityPerimeter (torusDyadicPrefixFilling u c s n k).val ≤
+          U.variation (π basis '' planarDyadicPrefix c s n k) +
+            ENNReal.ofReal ((2 * planarBoxRestrictionConstant) * (3 * s))) :
       (∀ n k : ℕ, k ≤ 4 ^ n →
         (torusAreaDensityPerimeter (torusDyadicPrefixFilling u o r n k).val).toReal ≤
             U.variation.real (π basis '' planarDyadicSquare o r) +
@@ -95,8 +100,6 @@ theorem exists_torusDyadicPrefix_mass_mesh
         (torusFillingMassCost (torusDyadicPrefixFilling u o r (n + m) (4 ^ m * k + t))
           (torusDyadicPrefixFilling u o r n k)).toReal ≤ torusDyadicCellError U.variation o r n) ∧
       Tendsto (torusDyadicCellError U.variation o r) atTop (𝓝 0) := by
-  obtain ⟨R, hR, hInj, hBound⟩ := exists_torusDyadicPrefixPerimeter_chart u U hU o
-  refine ⟨R, hR, fun r hr hSmall => ?_⟩
   have hSquare : planarDyadicSquare o r ⊆ ball o R :=
     (planarDyadicSquare_subset_closedBall o r).trans (closedBall_subset_ball hSmall)
   have hConstant (s : ℝ) (hs : 0 ≤ s) : 0 ≤ (2 * planarBoxRestrictionConstant) * (3 * s) :=
@@ -126,5 +129,25 @@ theorem exists_torusDyadicPrefix_mass_mesh
       ENNReal.toReal_ofReal (hConstant _ hSide.le), Measure.real_def] using ENNReal.toReal_mono hFin h
   · let _ := nullSingletonClass_variation_of_areaIndicatorBoundary u U hU
     exact tendsto_torusDyadicCellError U.variation o hr.le
+
+/-- For an indicator with finite boundary, a small chart provides all
+dyadic meshes and one vanishing mass error for their refinements. -/
+theorem exists_torusDyadicPrefix_mass_mesh
+    (u : IndicatorFilling (latticeArea basis))
+    (U : VectorMeasure (Torus basis) Plane) [IsFiniteMeasure U.variation]
+    (hU : ∀ ω : SmoothTorusOneForm basis, areaDensityBoundary ω.val ω.property u.val =
+      vectorMeasureOneFormEval U ω.val) (o : Plane) :
+    ∃ R : ℝ, 0 < R ∧ ∀ r : ℝ, 0 < r → 2 * r < R →
+      (∀ n k : ℕ, k ≤ 4 ^ n →
+        (torusAreaDensityPerimeter (torusDyadicPrefixFilling u o r n k).val).toReal ≤
+            U.variation.real (π basis '' planarDyadicSquare o r) +
+              (2 * planarBoxRestrictionConstant) * (3 * r) ∧
+        torusAreaDensityPerimeter (torusDyadicPrefixFilling u o r n k).val ≠ ∞) ∧
+      (∀ n m k t : ℕ, k < 4 ^ n → t ≤ 4 ^ m →
+        (torusFillingMassCost (torusDyadicPrefixFilling u o r (n + m) (4 ^ m * k + t))
+          (torusDyadicPrefixFilling u o r n k)).toReal ≤ torusDyadicCellError U.variation o r n) ∧
+      Tendsto (torusDyadicCellError U.variation o r) atTop (𝓝 0) := by
+  obtain ⟨R, hR, hInj, hBound⟩ := exists_torusDyadicPrefixPerimeter_chart u U hU o
+  exact ⟨R, hR, fun _ hr hSmall => torusDyadicPrefix_mass_mesh_of_chart u U hU o hr hSmall hInj hBound⟩
 
 end MinMax.FlatTorus

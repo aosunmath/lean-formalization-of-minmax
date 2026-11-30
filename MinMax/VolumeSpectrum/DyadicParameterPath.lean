@@ -123,4 +123,29 @@ theorem exists_path_of_quaternary_meshes {Y : Type*} [MetricSpace Y] [CompleteSp
   let γ : Path y₀ y₁ := ⟨⟨f, hUniform.continuous⟩, hfZero, hfOne⟩
   exact ⟨γ, fun n t => hTail n t⟩
 
+/-- A closed constraint containing every admissible mesh vertex also contains
+the entire limiting path. -/
+theorem exists_path_of_quaternary_meshes_mem_closed {Y : Type*}
+    [MetricSpace Y] [CompleteSpace Y]
+    (g : ℕ → ℕ → Y) (E : ℕ → ℝ) (y₀ y₁ : Y)
+    (hE : Tendsto E atTop (𝓝 0))
+    (hAdjacent : ∀ n k, k < 4 ^ n → dist (g n k) (g n (k + 1)) ≤ E n)
+    (hRefine : ∀ n m t, dist (g n (quaternaryParameterIndex n t))
+      (g (n + m) (quaternaryParameterIndex (n + m) t)) ≤ E n)
+    (hZero : ∀ n, g n 0 = y₀) (hOne : ∀ n, g n (4 ^ n) = y₁)
+    (S : Set Y) (hS : IsClosed S)
+    (hVertex : ∀ n k, k ≤ 4 ^ n → g n k ∈ S) :
+    ∃ γ : Path y₀ y₁,
+      (∀ n t, dist (g n (quaternaryParameterIndex n t)) (γ t) ≤ E n) ∧
+      ∀ t, γ t ∈ S := by
+  obtain ⟨γ, hClose⟩ := exists_path_of_quaternary_meshes
+    g E y₀ y₁ hE hAdjacent hRefine hZero hOne
+  refine ⟨γ, hClose, fun t => ?_⟩
+  have hTend : Tendsto (fun n : ℕ => g n (quaternaryParameterIndex n t))
+      atTop (𝓝 (γ t)) := by
+    apply tendsto_iff_dist_tendsto_zero.mpr
+    exact squeeze_zero (fun _ => dist_nonneg) (fun n => hClose n t) hE
+  exact hS.mem_of_tendsto hTend (Eventually.of_forall fun n =>
+    hVertex n (quaternaryParameterIndex n t) (quaternaryParameterIndex_le n t))
+
 end MinMax

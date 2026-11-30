@@ -1,5 +1,5 @@
 import MinMax.FlatTorus.TorusDyadicPrefixMesh
-import MinMax.FlatTorus.TorusMassCompactness
+import MinMax.FlatTorus.MassContinuousSweepoutLowerBounds
 import MinMax.VolumeSpectrum.DyadicParameterPath
 
 /-!
@@ -16,27 +16,32 @@ open scoped unitInterval
 
 variable {basis : LatticeBasis}
 
-/-- Cutting out an indicator on a sufficiently small projected square can
-be performed by a mass-continuous path with a uniform perimeter bound. -/
-theorem exists_torusMass_path_of_dyadicSquare
+/-- A controlled dyadic prefix mesh gives a mass-continuous path with its
+perimeter and flat distance bounded by the corresponding vertex bounds. -/
+theorem torusMass_path_of_dyadicPrefix_mesh
     (u : IndicatorFilling (latticeArea basis))
-    (U : VectorMeasure (Torus basis) Plane) [IsFiniteMeasure U.variation]
-    (hU : ∀ ω : SmoothTorusOneForm basis, areaDensityBoundary ω.val ω.property u.val =
-      vectorMeasureOneFormEval U ω.val) (o : Plane) :
+    (U : VectorMeasure (Torus basis) Plane) (o : Plane) {r : ℝ} (hr : 0 < r)
+    (hMass : ∀ n k : ℕ, k ≤ 4 ^ n →
+      (torusAreaDensityPerimeter (torusDyadicPrefixFilling u o r n k).val).toReal ≤
+        U.variation.real ((fun p : Plane => (p : Torus basis)) '' planarDyadicSquare o r) +
+          (2 * planarBoxRestrictionConstant) * (3 * r) ∧
+      torusAreaDensityPerimeter (torusDyadicPrefixFilling u o r n k).val ≠ ⊤)
+    (hRefine : ∀ n m k t : ℕ, k < 4 ^ n → t ≤ 4 ^ m →
+      (torusFillingMassCost (torusDyadicPrefixFilling u o r (n + m) (4 ^ m * k + t))
+        (torusDyadicPrefixFilling u o r n k)).toReal ≤ torusDyadicCellError U.variation o r n)
+    (hError : Tendsto (torusDyadicCellError U.variation o r) atTop (𝓝 0)) :
     letI := torusIndicatorMassMetric (basis := basis)
-    ∃ R : ℝ, 0 < R ∧ ∀ r : ℝ, 0 < r → 2 * r < R →
       ∃ z : FinitePerimeterIndicatorClass basis,
         z.val = IndicatorFilling.project (latticeArea basis) (torusDyadicPrefixFilling u o r 0 1) ∧
         ∃ γ : Path (finitePerimeterIndicatorClass (emptyFinitePerimeterFilling basis)) z,
-          ∀ t, torusFinitePerimeterClassPerimeter (γ t) ≤
+          (∀ t, torusFinitePerimeterClassPerimeter (γ t) ≤
             U.variation.real ((fun p : Plane => (p : Torus basis)) '' planarDyadicSquare o r) +
-              (2 * planarBoxRestrictionConstant) * (3 * r) := by
+              (2 * planarBoxRestrictionConstant) * (3 * r)) ∧
+          ∀ t, torusIndicatorFlatDist (γ t).val
+            (finitePerimeterIndicatorClass (emptyFinitePerimeterFilling basis)).val ≤ ‖u.val‖ := by
   classical
   let _ := torusIndicatorMassMetric (basis := basis)
   let _ := completeSpace_torusIndicatorMassMetric (basis := basis)
-  obtain ⟨R, hR, hMesh⟩ := exists_torusDyadicPrefix_mass_mesh u U hU o
-  refine ⟨R, hR, fun r hr hSmall => ?_⟩
-  obtain ⟨hMass, hRefine, hError⟩ := hMesh r hr hSmall
   let E := torusDyadicCellError U.variation o r
   let M := U.variation.real ((fun p : Plane => (p : Torus basis)) '' planarDyadicSquare o r) +
     (2 * planarBoxRestrictionConstant) * (3 * r)
@@ -85,24 +90,73 @@ theorem exists_torusMass_path_of_dyadicSquare
       have hjEq : j = 4 ^ (n + m) := by omega
       rw [heq, hjEq, hOne n, hOne (n + m), dist_self]
       exact torusDyadicCellError_nonneg U.variation o hr.le n
-  obtain ⟨γ, hγ⟩ := exists_path_of_quaternary_meshes g E empty (g 0 1)
-    hError hAdj hRefine' hZero hOne
-  refine ⟨g 0 1, hVal 0 1 (by decide), γ, fun t => ?_⟩
-  have hBound (n : ℕ) : torusFinitePerimeterClassPerimeter (γ t) ≤ M + E n := by
-    let k := quaternaryParameterIndex n t
-    have hk : k ≤ 4 ^ n := quaternaryParameterIndex_le n t
-    have h := (abs_le.mp (abs_classPerimeter_sub_le_massDist (γ t) (g n k))).2
-    have hNear : torusIndicatorMassDist (γ t) (g n k) ≤ E n := by
-      change dist (γ t) (g n k) ≤ E n
-      rw [dist_comm]
-      exact hγ n t
-    have hg : torusFinitePerimeterClassPerimeter (g n k) ≤ M := by
-      unfold torusFinitePerimeterClassPerimeter
+  let _ := torusIndicatorFlatMetric (basis := basis)
+  let S := {a : FinitePerimeterIndicatorClass basis | torusFinitePerimeterClassPerimeter a ≤ M ∧
+    torusIndicatorFlatDist a.val empty.val ≤ ‖u.val‖}
+  have hClosed : IsClosed S :=
+    (isClosed_le lipschitzWith_torusFinitePerimeterClassPerimeter.continuous continuous_const).inter
+      (isClosed_le ((lipschitzWith_flatClass_of_torusMass (basis := basis)).continuous.dist
+        continuous_const) continuous_const)
+  have hVertex (n k : ℕ) (hk : k ≤ 4 ^ n) : g n k ∈ S := by
+    refine ⟨?_, ?_⟩
+    · unfold torusFinitePerimeterClassPerimeter
       rw [hVal n k hk, torusIndicatorClassPerimeter_project]
       exact (hMass n k hk).1
-    linarith
-  have hLim : Tendsto (fun n => M + E n) atTop (𝓝 M) := by
-    simpa only [add_zero] using hError.const_add M
-  exact ge_of_tendsto hLim (Eventually.of_forall hBound)
+    · change torusIndicatorFlatDist (g n k).val
+        (IndicatorFilling.project (latticeArea basis) (emptyFinitePerimeterFilling basis).val) ≤ ‖u.val‖
+      rw [hVal n k hk, torusIndicatorFlatDist_project]
+      refine (torusFillingFlatCost_comparison _ _).1.trans ((min_le_left _ _).trans ?_)
+      change ‖(torusDyadicPrefixFilling u o r n k).val - 0‖ ≤ ‖u.val‖
+      simpa only [torusDyadicPrefixFilling, torusRestrictedFilling, sub_zero] using norm_densitySplice_sub_left_le
+        ((fun p : Plane => (p : Torus basis)) '' planarDyadicPrefix o r n k)
+        (measurableSet_image_torusProjection (measurableSet_planarDyadicPrefix _ _ _ _)) 0 u.val
+  obtain ⟨γ, _, hγ⟩ := exists_path_of_quaternary_meshes_mem_closed g E empty (g 0 1)
+    hError hAdj hRefine' hZero hOne S hClosed hVertex
+  exact ⟨g 0 1, hVal 0 1 (by decide), γ, fun t => (hγ t).1, fun t => (hγ t).2⟩
+
+/-- At one square scale depending only on the lattice, the mass-path
+construction applies to every finite-perimeter torus indicator. -/
+theorem exists_uniform_torusMass_dyadicSquare_paths (basis : LatticeBasis) :
+    letI := torusIndicatorMassMetric (basis := basis)
+    ∃ R : ℝ, 0 < R ∧ ∀ r : ℝ, 0 < r → 2 * r < R →
+      ∀ (u : IndicatorFilling (latticeArea basis))
+        (U : VectorMeasure (Torus basis) Plane), ∀ [IsFiniteMeasure U.variation],
+        (∀ ω : SmoothTorusOneForm basis, areaDensityBoundary ω.val ω.property u.val =
+          vectorMeasureOneFormEval U ω.val) → ∀ o : Plane,
+      ∃ z : FinitePerimeterIndicatorClass basis,
+        z.val = IndicatorFilling.project (latticeArea basis) (torusDyadicPrefixFilling u o r 0 1) ∧
+        ∃ γ : Path (finitePerimeterIndicatorClass (emptyFinitePerimeterFilling basis)) z,
+          (∀ t, torusFinitePerimeterClassPerimeter (γ t) ≤
+            U.variation.real ((fun p : Plane => (p : Torus basis)) '' planarDyadicSquare o r) +
+              (2 * planarBoxRestrictionConstant) * (3 * r)) ∧
+          ∀ t, torusIndicatorFlatDist (γ t).val
+            (finitePerimeterIndicatorClass (emptyFinitePerimeterFilling basis)).val ≤ ‖u.val‖ := by
+  let _ := torusIndicatorMassMetric (basis := basis)
+  obtain ⟨R, hR, hChart⟩ := exists_uniform_torusDyadicPrefixPerimeter_chart basis
+  refine ⟨R, hR, fun r hr hSmall u U _ hU o => ?_⟩
+  obtain ⟨hInj, hBound⟩ := hChart u U hU o
+  obtain ⟨hMass, hRefine, hError⟩ := torusDyadicPrefix_mass_mesh_of_chart u U hU o hr hSmall hInj hBound
+  exact torusMass_path_of_dyadicPrefix_mesh u U o hr hMass hRefine hError
+
+/-- Cutting out an indicator on a sufficiently small projected square can
+be performed by a mass-continuous path with a uniform perimeter bound. -/
+theorem exists_torusMass_path_of_dyadicSquare
+    (u : IndicatorFilling (latticeArea basis))
+    (U : VectorMeasure (Torus basis) Plane) [IsFiniteMeasure U.variation]
+    (hU : ∀ ω : SmoothTorusOneForm basis, areaDensityBoundary ω.val ω.property u.val =
+      vectorMeasureOneFormEval U ω.val) (o : Plane) :
+    letI := torusIndicatorMassMetric (basis := basis)
+    ∃ R : ℝ, 0 < R ∧ ∀ r : ℝ, 0 < r → 2 * r < R →
+      ∃ z : FinitePerimeterIndicatorClass basis,
+        z.val = IndicatorFilling.project (latticeArea basis) (torusDyadicPrefixFilling u o r 0 1) ∧
+        ∃ γ : Path (finitePerimeterIndicatorClass (emptyFinitePerimeterFilling basis)) z,
+          (∀ t, torusFinitePerimeterClassPerimeter (γ t) ≤
+            U.variation.real ((fun p : Plane => (p : Torus basis)) '' planarDyadicSquare o r) +
+              (2 * planarBoxRestrictionConstant) * (3 * r)) ∧
+          ∀ t, torusIndicatorFlatDist (γ t).val
+            (finitePerimeterIndicatorClass (emptyFinitePerimeterFilling basis)).val ≤ ‖u.val‖ := by
+  let _ := torusIndicatorMassMetric (basis := basis)
+  obtain ⟨R, hR, hUniform⟩ := exists_uniform_torusMass_dyadicSquare_paths basis
+  exact ⟨R, hR, fun r hr hSmall => hUniform r hr hSmall u U hU o⟩
 
 end MinMax.FlatTorus

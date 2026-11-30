@@ -29,7 +29,8 @@ private theorem torusFillingSymmetricDifference_cancel_right
   rcases hf with hf | hf <;> rcases hg with hg | hg <;> rcases hh with hh | hh <;>
     norm_num [hf, hg, hh]
 
-private theorem torusFillingSymmetricDifference_involutive_right
+/-- Applying the same oriented modification twice recovers the original filling. -/
+theorem torusFillingSymmetricDifference_involutive_right
     (f g : IndicatorFilling (latticeArea basis)) :
     torusFillingSymmetricDifference (torusFillingSymmetricDifference f g) g = f := by
   apply Subtype.ext
@@ -67,6 +68,32 @@ noncomputable def torusMassSymmetricDifference (a b : FinitePerimeterIndicatorCl
   obtain ⟨f, rfl⟩ := Quotient.mk''_surjective a
   obtain ⟨g, rfl⟩ := Quotient.mk''_surjective b
   exact torusFillingMassCost_ne_top f g ha hb
+
+@[simp] theorem torusMassSymmetricDifference_project (f g : FinitePerimeterFilling basis) :
+    (torusMassSymmetricDifference (finitePerimeterIndicatorClass f)
+      (finitePerimeterIndicatorClass g)).val =
+      IndicatorFilling.project (latticeArea basis) (torusFillingSymmetricDifference f.val g.val) :=
+  rfl
+
+@[simp] theorem torusMassSymmetricDifference_empty_left (a : FinitePerimeterIndicatorClass basis) :
+    torusMassSymmetricDifference (finitePerimeterIndicatorClass (emptyFinitePerimeterFilling basis)) a = a := by
+  rcases a with ⟨a, ha⟩
+  obtain ⟨f, rfl⟩ := Quotient.mk''_surjective a
+  apply FinitePerimeterIndicatorClass.ext
+  apply congrArg (IndicatorFilling.project (latticeArea basis))
+  apply Subtype.ext
+  change densityParity (0 - f.val) = f.val
+  rw [zero_sub, densityParity_neg f.val (by
+    filter_upwards [f.property] with x hx
+    rcases hx with hx | hx
+    · exact ⟨0, by simpa using hx⟩
+    · exact ⟨1, by simpa using hx⟩)]
+  apply Lp.ext
+  filter_upwards [coeFn_densityParity f.val, f.property] with x hx hb
+  have hOne : densityParityValue 1 = 1 := by simpa using densityParityValue_intCast 1
+  rcases hb with hb | hb
+  · simp [hx, hb]
+  · rw [hx, hb, hOne]
 
 theorem torusMassSymmetricDifference_comm (a b : FinitePerimeterIndicatorClass basis) :
     torusMassSymmetricDifference a b = torusMassSymmetricDifference b a := by

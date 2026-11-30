@@ -124,6 +124,9 @@ import MinMax.FlatTorus.TorusDyadicPrefixPerimeter
 import MinMax.FlatTorus.TorusDyadicCellConcentration
 import MinMax.FlatTorus.TorusDyadicPrefixMesh
 import MinMax.FlatTorus.TorusDyadicPrefixPath
+import MinMax.FlatTorus.TorusSmallSquareCover
+import MinMax.FlatTorus.TorusMassPathGluing
+import MinMax.FlatTorus.TorusControlledMassInterpolation
 import MinMax.FlatTorus.QuotientMassMetric
 import MinMax.FlatTorus.TorusDensityPerimeter
 import MinMax.FlatTorus.TorusLocalPerimeter

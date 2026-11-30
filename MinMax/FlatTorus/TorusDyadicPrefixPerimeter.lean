@@ -85,6 +85,75 @@ theorem torusAreaDensityPerimeter_projectedDyadicPrefix_le
   have hVar := variation_apply_image_of_local_boundary_projection W U O hO hInj hEq S hS hSO
   exact hTor.trans (hMass.trans_eq (congrArg (· + _) hVar.symm))
 
+/-- An indicator has a Borel representative with values in `[0, 1]` everywhere. -/
+private theorem exists_bounded_torusIndicator_representative
+    (u : IndicatorFilling (latticeArea basis)) :
+    ∃ f : Torus basis → ℝ, Measurable f ∧ (∀ q, ‖f q‖ ≤ 1) ∧ u.val =ᵐ[latticeArea basis] f := by
+  classical
+  have hM : AEStronglyMeasurable u.val (latticeArea basis) := Lp.aestronglyMeasurable u.val
+  let g := hM.mk u.val
+  have hg : Measurable g := hM.stronglyMeasurable_mk.measurable
+  let f (q : Torus basis) : ℝ := if g q = 1 then 1 else 0
+  have hf : Measurable f := Measurable.ite (hg (measurableSet_singleton 1)) measurable_const measurable_const
+  have hfBound (q : Torus basis) : ‖f q‖ ≤ 1 := by
+    by_cases h : g q = 1 <;> simp [f, h]
+  have hAgree : u.val =ᵐ[latticeArea basis] f := by
+    filter_upwards [hM.ae_eq_mk, u.property] with q hq hBinary
+    change u.val q = g q at hq
+    rcases hBinary with h | h <;> simp [f, ← hq, h]
+  exact ⟨f, hf, hfBound, hAgree⟩
+
+private theorem torusDyadicPrefixPerimeter_chart_of_cutoff
+    (u : IndicatorFilling (latticeArea basis)) (U : VectorMeasure (Torus basis) Plane)
+    (x : Plane) (R : ℝ) (hInj : InjOn (π basis) (ball x R))
+    (f : Torus basis → ℝ) (hfBound : ∀ q, ‖f q‖ ≤ 1) (hAgree : u.val =ᵐ[latticeArea basis] f)
+    (χ : ContDiffBump x) (hIn : χ.rIn = R) (v : Lp ℝ 1 (volume : Measure Plane))
+    (hv : ∀ᵐ p ∂(volume : Measure Plane), v p = χ p * f (π basis p))
+    (W : VectorMeasure Plane Plane) [IsFiniteMeasure W.variation] (hW : HasPlanarDensityBoundary v W)
+    (hEq : U.restrict (π basis '' ball x R) = (W.restrict (ball x R)).map (π basis)) :
+    ∀ (o : Plane) {r : ℝ}, 0 < r → planarDyadicSquare o r ⊆ ball x R →
+      ∀ (n k : ℕ), k ≤ 4 ^ n →
+        let A := π basis '' planarDyadicPrefix o r n k
+        torusAreaDensityPerimeter (torusRestrictedFilling u A
+          (measurableSet_image_torusProjection (measurableSet_planarDyadicPrefix _ _ _ _))).val ≤
+          U.variation A + ENNReal.ofReal ((2 * planarBoxRestrictionConstant) * (3 * r)) := by
+  have hvBound : ∀ᵐ p ∂(volume : Measure Plane), |v p| ≤ 1 := by
+    filter_upwards [hv] with p hp
+    rw [hp, abs_mul, abs_of_nonneg χ.nonneg]
+    have h := hfBound (π basis p)
+    rw [Real.norm_eq_abs] at h
+    exact (mul_le_mul_of_nonneg_left h χ.nonneg).trans (by simpa using χ.le_one (x := p))
+  have hvAgree : ∀ᵐ p ∂(volume : Measure Plane), p ∈ ball x R → v p = f (π basis p) := by
+    filter_upwards [hv] with p hp hMem
+    have hχ : χ p = 1 := χ.one_of_mem_closedBall (by
+      rw [hIn]
+      exact ball_subset_closedBall hMem)
+    rw [hp, hχ, one_mul]
+  intro o r hr hSquare n k hk
+  exact torusAreaDensityPerimeter_projectedDyadicPrefix_le (ball x R) measurableSet_ball hInj
+    u.val f hAgree v hvAgree hvBound W hW U hEq o hr hSquare n k hk
+
+/-- One chart radius works for the dyadic prefix estimates at every center
+and for every finite-perimeter indicator. -/
+theorem exists_uniform_torusDyadicPrefixPerimeter_chart (basis : LatticeBasis) :
+    ∃ R : ℝ, 0 < R ∧ ∀ (u : IndicatorFilling (latticeArea basis))
+      (U : VectorMeasure (Torus basis) Plane), ∀ [IsFiniteMeasure U.variation],
+      (∀ ω : SmoothTorusOneForm basis, areaDensityBoundary ω.val ω.property u.val =
+        vectorMeasureOneFormEval U ω.val) → ∀ x : Plane,
+      InjOn (π basis) (ball x R) ∧
+        ∀ (o : Plane) {r : ℝ}, 0 < r → planarDyadicSquare o r ⊆ ball x R →
+          ∀ (n k : ℕ), k ≤ 4 ^ n →
+            let A := π basis '' planarDyadicPrefix o r n k
+            torusAreaDensityPerimeter (torusRestrictedFilling u A
+              (measurableSet_image_torusProjection (measurableSet_planarDyadicPrefix _ _ _ _))).val ≤
+              U.variation A + ENNReal.ofReal ((2 * planarBoxRestrictionConstant) * (3 * r)) := by
+  obtain ⟨R, hR, hChart⟩ := exists_uniform_exact_local_planar_boundary_of_torus_density basis
+  refine ⟨R, hR, fun u U _ hU x => ?_⟩
+  obtain ⟨f, hf, hfBound, hAgree⟩ := exists_bounded_torusIndicator_representative u
+  obtain ⟨χ, v, W, hIn, hInj, hv, hWfin, hW, hEq⟩ := hChart x u.val f hf hfBound hAgree U hU
+  let _ := hWfin
+  exact ⟨hInj, torusDyadicPrefixPerimeter_chart_of_cutoff u U x R hInj f hfBound hAgree χ hIn v hv W hW hEq⟩
+
 /-- Every torus indicator with a finite distributional boundary admits a
 chart in which the projected prefix estimate holds for all contained squares. -/
 theorem exists_torusDyadicPrefixPerimeter_chart
@@ -99,35 +168,7 @@ theorem exists_torusDyadicPrefixPerimeter_chart
           torusAreaDensityPerimeter (torusRestrictedFilling u A
             (measurableSet_image_torusProjection (measurableSet_planarDyadicPrefix _ _ _ _))).val ≤
             U.variation A + ENNReal.ofReal ((2 * planarBoxRestrictionConstant) * (3 * r)) := by
-  classical
-  have hM : AEStronglyMeasurable u.val (latticeArea basis) := Lp.aestronglyMeasurable u.val
-  let g := hM.mk u.val
-  have hg : Measurable g := hM.stronglyMeasurable_mk.measurable
-  let f (q : Torus basis) : ℝ := if g q = 1 then 1 else 0
-  have hf : Measurable f := Measurable.ite (hg (measurableSet_singleton 1)) measurable_const measurable_const
-  have hfBound (q : Torus basis) : ‖f q‖ ≤ 1 := by
-    by_cases h : g q = 1 <;> simp [f, h]
-  have hAgree : u.val =ᵐ[latticeArea basis] f := by
-    filter_upwards [hM.ae_eq_mk, u.property] with q hq hBinary
-    change u.val q = g q at hq
-    rcases hBinary with h | h <;> simp [f, ← hq, h]
-  obtain ⟨R, χ, v, W, hR, hIn, hInj, hv, hWfin, hW, hEq⟩ :=
-    exists_exact_local_planar_boundary_of_torus_density u.val f hf hfBound hAgree U hU x
-  let _ := hWfin
-  have hvBound : ∀ᵐ p ∂(volume : Measure Plane), |v p| ≤ 1 := by
-    filter_upwards [hv] with p hp
-    rw [hp, abs_mul, abs_of_nonneg χ.nonneg]
-    have h := hfBound (π basis p)
-    rw [Real.norm_eq_abs] at h
-    exact (mul_le_mul_of_nonneg_left h χ.nonneg).trans (by simpa using χ.le_one (x := p))
-  have hvAgree : ∀ᵐ p ∂(volume : Measure Plane), p ∈ ball x R → v p = f (π basis p) := by
-    filter_upwards [hv] with p hp hMem
-    have hχ : χ p = 1 := χ.one_of_mem_closedBall (by
-      rw [hIn]
-      exact ball_subset_closedBall hMem)
-    rw [hp, hχ, one_mul]
-  refine ⟨R, hR, hInj, fun o r hr hSquare n k hk => ?_⟩
-  exact torusAreaDensityPerimeter_projectedDyadicPrefix_le (ball x R) measurableSet_ball hInj
-    u.val f hAgree v hvAgree hvBound W hW U hEq o hr hSquare n k hk
+  obtain ⟨R, hR, hChart⟩ := exists_uniform_torusDyadicPrefixPerimeter_chart basis
+  exact ⟨R, hR, hChart u U hU x⟩
 
 end MinMax.FlatTorus

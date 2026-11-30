@@ -21,8 +21,9 @@ variable {basis : LatticeBasis}
 /-- A finite partition with controlled interfaces gives a chain of
 indicator fillings. The chain stays below the larger endpoint perimeter
 plus the total interface cost. Each jump has bounded symmetric-difference
-perimeter. If all partial splices preserve a property, every stage has it. -/
-theorem indicatorCellSpliceChain_of_preserved
+perimeter and agrees almost everywhere outside a single cell. If all
+partial splices preserve a property, every stage has it. -/
+theorem indicatorCellSpliceChain_of_preserved_localized
     {I : Type*} [DecidableEq I] (s : Finset I) (A : I → Set (Torus basis))
     (hMeas : ∀ i, MeasurableSet (A i)) (hDisj : Set.PairwiseDisjoint (↑s : Set I) A)
     (hCover : (⋃ i ∈ s, A i) = univ)
@@ -44,7 +45,8 @@ theorem indicatorCellSpliceChain_of_preserved
     Relation.ReflTransGen (fun p q : IndicatorFilling (latticeArea basis) =>
       torusAreaDensityPerimeter p.val ≤ m ∧ torusAreaDensityPerimeter q.val ≤ m ∧
         torusAreaDensityPerimeter (densityParity (q.val - p.val)) ≤ e ∧
-        ‖p.val - f.val‖ ≤ ‖g.val - f.val‖ ∧ ‖q.val - f.val‖ ≤ ‖g.val - f.val‖ ∧ P p ∧ P q) f g := by
+        ‖p.val - f.val‖ ≤ ‖g.val - f.val‖ ∧ ‖q.val - f.val‖ ≤ ‖g.val - f.val‖ ∧ P p ∧ P q ∧
+        ∃ i ∈ s, ∀ᵐ x ∂latticeArea basis, x ∉ A i → p.val x = q.val x) f g := by
   classical
   dsimp only
   let μ := latticeArea basis
@@ -139,16 +141,12 @@ theorem indicatorCellSpliceChain_of_preserved
     torusAreaDensityPerimeter q.val ≤
       ENNReal.ofReal (max (U.variation.real univ) (V.variation.real univ) + 2 * ∑ i ∈ s, J i) ∧
     torusAreaDensityPerimeter (densityParity (q.val - p.val)) ≤ ENNReal.ofReal (δ + 2 * ∑ j ∈ s, J j) ∧
-    ‖p.val - f.val‖ ≤ ‖g.val - f.val‖ ∧ ‖q.val - f.val‖ ≤ ‖g.val - f.val‖ ∧ P p ∧ P q
+    ‖p.val - f.val‖ ≤ ‖g.val - f.val‖ ∧ ‖q.val - f.val‖ ≤ ‖g.val - f.val‖ ∧ P p ∧ P q ∧
+    ∃ i ∈ s, ∀ᵐ x ∂latticeArea basis, x ∉ A i → p.val x = q.val x
   have hOneStep : CellInsertion s (fun T => (∑ i ∈ T, d i) ≤ max 0 (∑ i ∈ s, d i)) ≤
       (admissible on sp) := by
     intro T T' h
     obtain ⟨i, hi, hiT, rfl, hT, hT', hp, hp'⟩ := h
-    refine ⟨hSpMass T hT hp, hSpMass (insert i T) hT' hp', ?_,
-      norm_densitySplice_sub_left_le (cut T) (hCutMeas T) f.val g.val,
-      norm_densitySplice_sub_left_le (cut (insert i T)) (hCutMeas (insert i T)) f.val g.val,
-      hPreserved T hT (hCutMeas T) (sp T) rfl,
-      hPreserved (insert i T) hT' (hCutMeas (insert i T)) (sp (insert i T)) rfl⟩
     have hIns : cut (insert i T) = cut T ∪ A i := by simp [cut, Finset.set_biUnion_insert, union_comm]
     have hDis : Disjoint (cut T) (A i) := by
       apply disjoint_left.mpr
@@ -162,12 +160,51 @@ theorem indicatorCellSpliceChain_of_preserved
         ((hCutMeas T).union (hMeas i)) f.val g.val from
           densitySplice_congr_set hIns (hCutMeas (insert i T)) _ f.val g.val]
       exact densitySplice_union_sub_of_disjoint (cut T) (A i) (hCutMeas T) (hMeas i) hDis f.val g.val
-    change torusAreaDensityPerimeter (densityParity ((sp (insert i T)).val - (sp T).val)) ≤ _
-    rw [hDifference, densityParity_densitySplice, densityParity_zero]
-    exact hSmall i hi
+    refine ⟨hSpMass T hT hp, hSpMass (insert i T) hT' hp', ?_,
+      norm_densitySplice_sub_left_le (cut T) (hCutMeas T) f.val g.val,
+      norm_densitySplice_sub_left_le (cut (insert i T)) (hCutMeas (insert i T)) f.val g.val,
+      hPreserved T hT (hCutMeas T) (sp T) rfl,
+      hPreserved (insert i T) hT' (hCutMeas (insert i T)) (sp (insert i T)) rfl, i, hi, ?_⟩
+    · rw [hDifference, densityParity_densitySplice, densityParity_zero]
+      exact hSmall i hi
+    · have hAe := Lp.coeFn_sub (sp (insert i T)).val (sp T).val
+      rw [hDifference] at hAe
+      filter_upwards [hAe, ae_densitySplice_zero_eq_indicator (A i) (hMeas i) (g.val - f.val)] with x hx hd hOut
+      rw [Pi.sub_apply, hd, indicator_of_notMem hOut] at hx
+      exact (sub_eq_zero.mp hx.symm).symm
   have h := Relation.ReflTransGen.lift sp hOneStep ∅ s (cellInsertion_partialSum_le s d)
   change Relation.ReflTransGen admissible (sp ∅) (sp s) at h
   rwa [hSpEmpty, hSpFull] at h
+
+/-- Forgetting the cell witness retains the perimeter, distance, and
+preservation estimates for a finite splice chain. -/
+theorem indicatorCellSpliceChain_of_preserved
+    {I : Type*} [DecidableEq I] (s : Finset I) (A : I → Set (Torus basis))
+    (hMeas : ∀ i, MeasurableSet (A i)) (hDisj : Set.PairwiseDisjoint (↑s : Set I) A)
+    (hCover : (⋃ i ∈ s, A i) = univ)
+    (f g : IndicatorFilling (latticeArea basis)) (U V : VectorMeasure (Torus basis) Plane)
+    [IsFiniteMeasure U.variation] [IsFiniteMeasure V.variation]
+    (hU : ∀ ω : SmoothTorusOneForm basis, areaDensityBoundary ω.val ω.property f.val =
+      vectorMeasureOneFormEval U ω.val)
+    (hV : ∀ ω : SmoothTorusOneForm basis, areaDensityBoundary ω.val ω.property g.val =
+      vectorMeasureOneFormEval V ω.val)
+    (J : I → ℝ) (hJ : ∀ i ∈ s, 0 ≤ J i)
+    (hCut : ∀ i ∈ s, HasTorusSpliceCutoffs (fun x => |g.val x - f.val x|) (A i) (J i))
+    {δ : ℝ} (hLocal : ∀ i ∈ s, U.variation.real (A i) + V.variation.real (A i) ≤ δ)
+    (P : IndicatorFilling (latticeArea basis) → Prop)
+    (hPreserved : ∀ (T : Finset I), T ⊆ s →
+      ∀ (hT : MeasurableSet (⋃ i ∈ T, A i)) (p : IndicatorFilling (latticeArea basis)),
+        p.val = densitySplice (⋃ i ∈ T, A i) hT f.val g.val → P p) :
+    let m := ENNReal.ofReal (max (U.variation.real univ) (V.variation.real univ) + 2 * ∑ i ∈ s, J i)
+    let e := ENNReal.ofReal (δ + 2 * ∑ i ∈ s, J i)
+    Relation.ReflTransGen (fun p q : IndicatorFilling (latticeArea basis) =>
+      torusAreaDensityPerimeter p.val ≤ m ∧ torusAreaDensityPerimeter q.val ≤ m ∧
+        torusAreaDensityPerimeter (densityParity (q.val - p.val)) ≤ e ∧
+        ‖p.val - f.val‖ ≤ ‖g.val - f.val‖ ∧ ‖q.val - f.val‖ ≤ ‖g.val - f.val‖ ∧ P p ∧ P q) f g := by
+  exact Relation.ReflTransGen.mono
+    (fun _ _ ⟨hp, hq, hJump, hNear, hNear', hpP, hqP, _⟩ => ⟨hp, hq, hJump, hNear, hNear', hpP, hqP⟩) f g
+    (indicatorCellSpliceChain_of_preserved_localized s A hMeas hDisj hCover f g U V hU hV J hJ hCut
+      hLocal P hPreserved)
 
 /-- A finite partition with controlled interfaces gives a chain of
 indicator fillings. The chain stays below the larger endpoint perimeter

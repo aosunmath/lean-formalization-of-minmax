@@ -12,14 +12,14 @@ small symmetric-difference perimeter at each step.
 
 namespace MinMax.FlatTorus
 
-open MeasureTheory Metric Set
+open Filter MeasureTheory Metric Set
 open scoped ENNReal
 
 variable {basis : LatticeBasis}
 
 /-- A cut cover with uniformly controlled interface costs gives small
 splice steps and preserves any property shared by its partial splices. -/
-theorem exists_indicatorSpliceChain_of_small_mismatch_of_cutCover
+theorem exists_indicatorSpliceChain_of_small_mismatch_of_cutCover_localized
     (R : Torus basis → Set (Torus basis)) (Inv : Set (Torus basis) → Prop)
     (hDiff : ∀ S T, Inv S → Inv T → Inv (S \ T))
     (hUnion : ∀ {I : Type} (T : Finset I) (A : I → Set (Torus basis)),
@@ -32,7 +32,7 @@ theorem exists_indicatorSpliceChain_of_small_mismatch_of_cutCover
         (∀ x ∈ s, A x ⊆ R x ∧ MeasurableSet (A x) ∧ HasTorusSpliceCutoffs w (A x) (C x * B) ∧
           Inv (A x)) ∧ (⋃ x ∈ s, A x) = univ)
     (P : IndicatorFilling (latticeArea basis) → Prop) {ε : ℝ} (hε : 0 < ε) :
-    ∃ η : ℝ, 0 < η ∧
+    ∃ η : ℝ, 0 < η ∧ η ≤ ε ∧
       ∀ (f g : IndicatorFilling (latticeArea basis)) (U V : VectorMeasure (Torus basis) Plane)
         [IsFiniteMeasure U.variation] [IsFiniteMeasure V.variation],
       (∀ ω : SmoothTorusOneForm basis, areaDensityBoundary ω.val ω.property f.val =
@@ -50,7 +50,8 @@ theorem exists_indicatorSpliceChain_of_small_mismatch_of_cutCover
         torusAreaDensityPerimeter q.val ≤ ENNReal.ofReal
           (max (U.variation.real univ) (V.variation.real univ) + ε) ∧
         torusAreaDensityPerimeter (densityParity (q.val - p.val)) ≤ ENNReal.ofReal ε ∧
-        ‖p.val - f.val‖ < η ∧ ‖q.val - f.val‖ < η ∧ P p ∧ P q) f g := by
+        ‖p.val - f.val‖ < η ∧ ‖q.val - f.val‖ < η ∧ P p ∧ P q ∧
+        ∃ x, ∀ᵐ y ∂latticeArea basis, y ∉ R x → p.val y = q.val y) f g := by
   classical
   obtain ⟨s, C, hC, hSelect⟩ := hCutCover
   let d := s.equivFin.symm
@@ -69,7 +70,8 @@ theorem exists_indicatorSpliceChain_of_small_mismatch_of_cutCover
     calc
       _ = (2 * K * ε) / (4 * (1 + K)) := by dsimp [B]; ring
       _ ≤ _ := (div_le_iff₀ hp).mpr (by nlinarith only [hε])
-  refine ⟨B / 2, half_pos hB, ?_⟩
+  have hBLe : B ≤ ε := div_le_self hε.le (by linarith)
+  refine ⟨B / 2, half_pos hB, (half_le_self hB.le).trans hBLe, ?_⟩
   intro f g U V hUfin hVfin hU hV hPreserved hUBall hVBall hMismatch
   let μ := latticeArea basis
   let w (y : Torus basis) := |g.val y - f.val y|
@@ -122,7 +124,7 @@ theorem exists_indicatorSpliceChain_of_small_mismatch_of_cutCover
     change U.variation.real (S i) ≤ ε / 4 at hU
     change V.variation.real (S i) ≤ ε / 4 at hV
     linarith only [hU, hV]
-  have hPath := indicatorCellSpliceChain_of_preserved Finset.univ S hS
+  have hPath := indicatorCellSpliceChain_of_preserved_localized Finset.univ S hS
     (fun i _ j _ hij => disjoint_disjointed F hij) hAll f g U V hU hV J
     (fun i _ => mul_nonneg (hk i) hB.le) (fun i _ => hSCut i)
     (fun i _ => hLocal i) P (fun T _ hT p hp => hPreserved _ hT
@@ -133,16 +135,97 @@ theorem exists_indicatorSpliceChain_of_small_mismatch_of_cutCover
     rw [L1.norm_eq_integral_norm, integral_congr_ae ((Lp.coeFn_sub g.val f.val).mono fun x hx => by
       rw [hx, Pi.sub_apply, Real.norm_eq_abs])]
     exact hMismatch
-  refine Relation.ReflTransGen.mono (fun p q ⟨hp, hq, hpq, hpNear, hqNear, hpP, hqP⟩ => ?_) f g hPath
+  refine Relation.ReflTransGen.mono (fun p q ⟨hp, hq, hpq, hpNear, hqNear, hpP, hqP, i, _, hi⟩ => ?_) f g hPath
   have hM := ENNReal.ofReal_le_ofReal (show
       max (U.variation.real univ) (V.variation.real univ) + 2 * ∑ i : Fin s.card, J i ≤
         max (U.variation.real univ) (V.variation.real univ) + ε by linarith)
   exact ⟨hp.trans hM, hq.trans hM, hpq.trans (ENNReal.ofReal_le_ofReal (by linarith)),
-    hpNear.trans_lt hNorm, hqNear.trans_lt hNorm, hpP, hqP⟩
+    hpNear.trans_lt hNorm, hqNear.trans_lt hNorm, hpP, hqP, x i,
+    hi.mono fun _ hy hOut => hy (fun hm => hOut (hSubset i hm))⟩
 
 /-- At a fixed no-concentration scale, sufficient `L¹` closeness gives
 a finite chain of small jumps whose perimeters exceed the larger
 endpoint perimeter by at most the prescribed tolerance. -/
+theorem exists_indicatorSpliceChain_of_small_mismatch_localized {r ε : ℝ} (hr : 0 < r) (hε : 0 < ε) :
+    ∃ η : ℝ, 0 < η ∧ η ≤ ε ∧
+      ∀ (f g : IndicatorFilling (latticeArea basis)) (U V : VectorMeasure (Torus basis) Plane)
+        [IsFiniteMeasure U.variation] [IsFiniteMeasure V.variation],
+      (∀ ω : SmoothTorusOneForm basis, areaDensityBoundary ω.val ω.property f.val =
+        vectorMeasureOneFormEval U ω.val) →
+      (∀ ω : SmoothTorusOneForm basis, areaDensityBoundary ω.val ω.property g.val =
+        vectorMeasureOneFormEval V ω.val) →
+      (∀ x, U.variation (ball x r) ≤ ENNReal.ofReal (ε / 4)) →
+      (∀ x, V.variation (ball x r) ≤ ENNReal.ofReal (ε / 4)) →
+      (∫ x, |g.val x - f.val x| ∂latticeArea basis) < η →
+      Relation.ReflTransGen (fun p q : IndicatorFilling (latticeArea basis) =>
+        torusAreaDensityPerimeter p.val ≤ ENNReal.ofReal
+          (max (U.variation.real univ) (V.variation.real univ) + ε) ∧
+        torusAreaDensityPerimeter q.val ≤ ENNReal.ofReal
+          (max (U.variation.real univ) (V.variation.real univ) + ε) ∧
+        torusAreaDensityPerimeter (densityParity (q.val - p.val)) ≤ ENNReal.ofReal ε ∧
+        ‖p.val - f.val‖ < η ∧ ‖q.val - f.val‖ < η ∧
+        ∃ x, ∀ᵐ y ∂latticeArea basis, y ∉ ball x r → p.val y = q.val y) f g := by
+  have hCover : ∃ (s : Finset (Torus basis)) (C : Torus basis → ℝ),
+      (∀ x ∈ s, 0 ≤ C x) ∧
+      ∀ (w : Torus basis → ℝ) (_ : Integrable w (latticeArea basis)) (_ : ∀ x, 0 ≤ w x)
+        (B : ℝ) (_ : 0 < B) (_ : (∫ x, w x ∂latticeArea basis) < B / 2),
+      ∃ A : Torus basis → Set (Torus basis),
+        (∀ x ∈ s, A x ⊆ ball x r ∧ MeasurableSet (A x) ∧ HasTorusSpliceCutoffs w (A x) (C x * B) ∧
+          True) ∧ (⋃ x ∈ s, A x) = univ := by
+    obtain ⟨s, C, hC, hChoose⟩ := exists_finite_torusCutCover (basis := basis) hr
+    refine ⟨s, C, hC, fun w hw hw₀ B hB hMass => ?_⟩
+    obtain ⟨A, hA, hAll⟩ := hChoose w hw hw₀ B hB hMass
+    exact ⟨A, fun x hx => ⟨(hA x hx).2.1, (hA x hx).2.2.1, (hA x hx).2.2.2, trivial⟩, hAll⟩
+  obtain ⟨η, hη, hηLe, h⟩ := exists_indicatorSpliceChain_of_small_mismatch_of_cutCover_localized
+    (fun x => ball x r) (fun _ => True) (fun _ _ _ _ => trivial) (fun _ _ _ => trivial)
+    hCover (fun _ => True) hε
+  refine ⟨η, hη, hηLe, fun f g U V hUfin hVfin hU hV hUBall hVBall hMismatch => ?_⟩
+  exact Relation.ReflTransGen.mono
+    (fun _ _ ⟨hp, hq, hJump, hNear, hNear', _, _, hSupport⟩ => ⟨hp, hq, hJump, hNear, hNear', hSupport⟩) f g
+    (h f g U V hU hV (fun _ _ _ _ _ => trivial) hUBall hVBall hMismatch)
+
+/-- The perimeter and proximity estimates from a controlled cut cover. -/
+theorem exists_indicatorSpliceChain_of_small_mismatch_of_cutCover
+    (R : Torus basis → Set (Torus basis)) (Inv : Set (Torus basis) → Prop)
+    (hDiff : ∀ S T, Inv S → Inv T → Inv (S \ T))
+    (hUnion : ∀ {I : Type} (T : Finset I) (A : I → Set (Torus basis)),
+      (∀ i ∈ T, Inv (A i)) → Inv (⋃ i ∈ T, A i))
+    (hCutCover : ∃ (s : Finset (Torus basis)) (C : Torus basis → ℝ),
+      (∀ x ∈ s, 0 ≤ C x) ∧
+      ∀ (w : Torus basis → ℝ) (_ : Integrable w (latticeArea basis)) (_ : ∀ x, 0 ≤ w x)
+        (B : ℝ) (_ : 0 < B) (_ : (∫ x, w x ∂latticeArea basis) < B / 2),
+      ∃ A : Torus basis → Set (Torus basis),
+        (∀ x ∈ s, A x ⊆ R x ∧ MeasurableSet (A x) ∧ HasTorusSpliceCutoffs w (A x) (C x * B) ∧
+          Inv (A x)) ∧ (⋃ x ∈ s, A x) = univ)
+    (P : IndicatorFilling (latticeArea basis) → Prop) {ε : ℝ} (hε : 0 < ε) :
+    ∃ η : ℝ, 0 < η ∧
+      ∀ (f g : IndicatorFilling (latticeArea basis)) (U V : VectorMeasure (Torus basis) Plane)
+        [IsFiniteMeasure U.variation] [IsFiniteMeasure V.variation],
+      (∀ ω : SmoothTorusOneForm basis, areaDensityBoundary ω.val ω.property f.val =
+        vectorMeasureOneFormEval U ω.val) →
+      (∀ ω : SmoothTorusOneForm basis, areaDensityBoundary ω.val ω.property g.val =
+        vectorMeasureOneFormEval V ω.val) →
+      (∀ S (hS : MeasurableSet S), Inv S → ∀ p : IndicatorFilling (latticeArea basis),
+        p.val = densitySplice S hS f.val g.val → P p) →
+      (∀ x, U.variation (R x) ≤ ENNReal.ofReal (ε / 4)) →
+      (∀ x, V.variation (R x) ≤ ENNReal.ofReal (ε / 4)) →
+      (∫ x, |g.val x - f.val x| ∂latticeArea basis) < η →
+      Relation.ReflTransGen (fun p q : IndicatorFilling (latticeArea basis) =>
+        torusAreaDensityPerimeter p.val ≤ ENNReal.ofReal
+          (max (U.variation.real univ) (V.variation.real univ) + ε) ∧
+        torusAreaDensityPerimeter q.val ≤ ENNReal.ofReal
+          (max (U.variation.real univ) (V.variation.real univ) + ε) ∧
+        torusAreaDensityPerimeter (densityParity (q.val - p.val)) ≤ ENNReal.ofReal ε ∧
+        ‖p.val - f.val‖ < η ∧ ‖q.val - f.val‖ < η ∧ P p ∧ P q) f g := by
+  obtain ⟨η, hη, _, h⟩ := exists_indicatorSpliceChain_of_small_mismatch_of_cutCover_localized
+    R Inv hDiff hUnion hCutCover P hε
+  refine ⟨η, hη, fun f g U V hUfin hVfin hU hV hP hUBall hVBall hMismatch => ?_⟩
+  exact Relation.ReflTransGen.mono
+    (fun _ _ ⟨hp, hq, hJump, hNear, hNear', hpP, hqP, _⟩ => ⟨hp, hq, hJump, hNear, hNear', hpP, hqP⟩) f g
+    (h f g U V hU hV hP hUBall hVBall hMismatch)
+
+/-- At a fixed no-concentration scale, nearby fillings have a discrete chain
+with controlled perimeter and `L¹` distance. -/
 theorem exists_indicatorSpliceChain_of_small_mismatch {r ε : ℝ} (hr : 0 < r) (hε : 0 < ε) :
     ∃ η : ℝ, 0 < η ∧
       ∀ (f g : IndicatorFilling (latticeArea basis)) (U V : VectorMeasure (Torus basis) Plane)
@@ -161,23 +244,10 @@ theorem exists_indicatorSpliceChain_of_small_mismatch {r ε : ℝ} (hr : 0 < r) 
           (max (U.variation.real univ) (V.variation.real univ) + ε) ∧
         torusAreaDensityPerimeter (densityParity (q.val - p.val)) ≤ ENNReal.ofReal ε ∧
         ‖p.val - f.val‖ < η ∧ ‖q.val - f.val‖ < η) f g := by
-  have hCover : ∃ (s : Finset (Torus basis)) (C : Torus basis → ℝ),
-      (∀ x ∈ s, 0 ≤ C x) ∧
-      ∀ (w : Torus basis → ℝ) (_ : Integrable w (latticeArea basis)) (_ : ∀ x, 0 ≤ w x)
-        (B : ℝ) (_ : 0 < B) (_ : (∫ x, w x ∂latticeArea basis) < B / 2),
-      ∃ A : Torus basis → Set (Torus basis),
-        (∀ x ∈ s, A x ⊆ ball x r ∧ MeasurableSet (A x) ∧ HasTorusSpliceCutoffs w (A x) (C x * B) ∧
-          True) ∧ (⋃ x ∈ s, A x) = univ := by
-    obtain ⟨s, C, hC, hChoose⟩ := exists_finite_torusCutCover (basis := basis) hr
-    refine ⟨s, C, hC, fun w hw hw₀ B hB hMass => ?_⟩
-    obtain ⟨A, hA, hAll⟩ := hChoose w hw hw₀ B hB hMass
-    exact ⟨A, fun x hx => ⟨(hA x hx).2.1, (hA x hx).2.2.1, (hA x hx).2.2.2, trivial⟩, hAll⟩
-  obtain ⟨η, hη, h⟩ := exists_indicatorSpliceChain_of_small_mismatch_of_cutCover
-    (fun x => ball x r) (fun _ => True) (fun _ _ _ _ => trivial) (fun _ _ _ => trivial)
-    hCover (fun _ => True) hε
+  obtain ⟨η, hη, _, h⟩ := exists_indicatorSpliceChain_of_small_mismatch_localized (basis := basis) hr hε
   refine ⟨η, hη, fun f g U V hUfin hVfin hU hV hUBall hVBall hMismatch => ?_⟩
   exact Relation.ReflTransGen.mono
-    (fun _ _ ⟨hp, hq, hJump, hNear, hNear', _, _⟩ => ⟨hp, hq, hJump, hNear, hNear'⟩) f g
-    (h f g U V hU hV (fun _ _ _ _ _ => trivial) hUBall hVBall hMismatch)
+    (fun _ _ ⟨hp, hq, hJump, hNear, hNear', _⟩ => ⟨hp, hq, hJump, hNear, hNear'⟩) f g
+    (h f g U V hU hV hUBall hVBall hMismatch)
 
 end MinMax.FlatTorus
