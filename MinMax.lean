@@ -55,6 +55,7 @@ import MinMax.FlatTorus.PlanarDyadicSquares
 import MinMax.FlatTorus.PlanarDyadicCells
 import MinMax.FlatTorus.PlanarBoxRestriction
 import MinMax.FlatTorus.PlanarBoxTraceStability
+import MinMax.FlatTorus.PlanarHalfspaceTrace
 import MinMax.FlatTorus.PlanarDisjointRestrictions
 import MinMax.FlatTorus.PlanarDyadicPrefixPerimeter
 import MinMax.FlatTorus.PlanarDyadicPrefixBoxBound
@@ -272,6 +273,8 @@ import MinMax.FlatTorus.LocalSingularLines
 import MinMax.FlatTorus.AffineOrbitFundamentalDomain
 import MinMax.FlatTorus.AffineRegularSquare
 import MinMax.FlatTorus.PlanarLinearOrbitSector
+import MinMax.FlatTorus.PlanarInvariantBox
+import MinMax.FlatTorus.AffineLocalOrbitSector
 import MinMax.FlatTorus.ReflectionOrbitGeometry
 import MinMax.FlatTorus.ReflectionFixedLoci
 import MinMax.FlatTorus.ReflectionQuotientTopology
