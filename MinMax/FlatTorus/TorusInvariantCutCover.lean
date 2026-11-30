@@ -1,5 +1,6 @@
 import MinMax.FlatTorus.AffinePerimeterSymmetry
 import MinMax.FlatTorus.TorusCutCover
+import MinMax.FlatTorus.TorusLevelNullCuts
 
 /-!
 # Invariant cut regions for a finite affine quotient
@@ -63,9 +64,11 @@ private theorem exists_invariant_cutoff {K U : Set (Torus basis)}
       exact hp ((hUInv g p).mp (hψSupp (subset_tsupport _ hh)))
     simp [hEval, h]
 
-/-- At a fixed quotient radius, there is a finite cover by invariant cuts,
-with a uniform bound on their weighted interface costs. -/
-theorem exists_finite_invariant_torusCutCover {r : ℝ} (hr : 0 < r) :
+/-- The invariant cut cover can also avoid the frontier masses of any
+countable family of finite measures. -/
+theorem exists_finite_invariant_torusCutCover_null_frontiers
+    {J : Type*} [Countable J] (ν : J → Measure (Torus basis)) [∀ j, IsFiniteMeasure (ν j)]
+    {r : ℝ} (hr : 0 < r) :
     letI := A.torusMulAction
     letI := A.orbitMetric
     ∃ (s : Finset (Torus basis)) (C : Torus basis → ℝ),
@@ -76,7 +79,8 @@ theorem exists_finite_invariant_torusCutCover {r : ℝ} (hr : 0 < r) :
         (∀ x ∈ s, ball x (r / 2) ⊆ S x ∧
           S x ⊆ torusOrbitProjection G basis ⁻¹' ball (torusOrbitProjection G basis x) r ∧
           MeasurableSet (S x) ∧ HasTorusSpliceCutoffs w (S x) (C x * B) ∧
-          ∀ (g : G) (p : Torus basis), g • p ∈ S x ↔ p ∈ S x) ∧
+          (∀ (g : G) (p : Torus basis), g • p ∈ S x ↔ p ∈ S x) ∧
+          (∀ j, (ν j) (frontier (S x)) = 0)) ∧
         (⋃ x ∈ s, S x) = univ := by
   classical
   let _ := A.torusMulAction
@@ -109,10 +113,10 @@ theorem exists_finite_invariant_torusCutCover {r : ℝ} (hr : 0 < r) :
       change π (g • p) ∈ ball (π x) r ↔ π p ∈ ball (π x) r
       rw [hAction])
   choose ψ hψ hψInv hψOne hψZero using hPre
-  choose C hC hCutConstant using fun x => exists_torus_middleLevelCut_constant (ψ x) (hψ x)
+  choose C hC hCutConstant using fun x => exists_torus_middleLevelCut_constant_null_frontiers ν (ψ x) (hψ x)
   refine ⟨s, C, fun x _ => hC x, ?_⟩
   intro w hw hw₀ B hB hMass
-  choose t ht hCut using fun x => hCutConstant x w hw hw₀ B hB hMass
+  choose t ht hNull hCut using fun x => hCutConstant x w hw hw₀ B hB hMass
   let S (x : Torus basis) := {p | t x < ψ x p}
   have hInner (x : Torus basis) : ball x (r / 2) ⊆ S x := by
     intro p hp
@@ -120,7 +124,7 @@ theorem exists_finite_invariant_torusCutCover {r : ℝ} (hr : 0 < r) :
     rw [hψOne x p (hBall x hp)]
     exact (ht x).2.trans_lt (by norm_num)
   refine ⟨S, fun x _ => ⟨hInner x, ?_, measurableSet_lt measurable_const (ψ x).continuous.measurable,
-    hCut x, fun g p => by change t x < ψ x (g • p) ↔ t x < ψ x p; rw [hψInv]⟩,
+    hCut x, (fun g p => by change t x < ψ x (g • p) ↔ t x < ψ x p; rw [hψInv]), hNull x⟩,
     eq_univ_of_univ_subset ?_⟩
   · intro p hp
     change p ∈ U x
@@ -132,5 +136,32 @@ theorem exists_finite_invariant_torusCutCover {r : ℝ} (hr : 0 < r) :
     obtain ⟨x, hx⟩ := mem_iUnion.mp (hs hp)
     obtain ⟨hxs, hxp⟩ := mem_iUnion.mp hx
     exact mem_iUnion.mpr ⟨x, mem_iUnion.mpr ⟨hxs, hInner x hxp⟩⟩
+
+/-- At a fixed quotient radius, there is a finite cover by invariant cuts,
+with a uniform bound on their weighted interface costs. -/
+theorem exists_finite_invariant_torusCutCover {r : ℝ} (hr : 0 < r) :
+    letI := A.torusMulAction
+    letI := A.orbitMetric
+    ∃ (s : Finset (Torus basis)) (C : Torus basis → ℝ),
+      (∀ x ∈ s, 0 ≤ C x) ∧
+      ∀ (w : Torus basis → ℝ) (_ : Integrable w (latticeArea basis)) (_ : ∀ x, 0 ≤ w x)
+        (B : ℝ) (_ : 0 < B) (_ : (∫ x, w x ∂latticeArea basis) < B / 2),
+      ∃ S : Torus basis → Set (Torus basis),
+        (∀ x ∈ s, ball x (r / 2) ⊆ S x ∧
+          S x ⊆ torusOrbitProjection G basis ⁻¹' ball (torusOrbitProjection G basis x) r ∧
+          MeasurableSet (S x) ∧ HasTorusSpliceCutoffs w (S x) (C x * B) ∧
+          ∀ (g : G) (p : Torus basis), g • p ∈ S x ↔ p ∈ S x) ∧
+        (⋃ x ∈ s, S x) = univ := by
+  let _ := A.torusMulAction
+  let _ := A.orbitMetric
+  let ν : Unit → Measure (Torus basis) := fun _ => 0
+  let _ (j : Unit) : IsFiniteMeasure (ν j) :=
+    inferInstanceAs (IsFiniteMeasure (0 : Measure (Torus basis)))
+  obtain ⟨s, C, hC, hCut⟩ := A.exists_finite_invariant_torusCutCover_null_frontiers ν hr
+  refine ⟨s, C, hC, fun w hw hw₀ B hB hMass => ?_⟩
+  obtain ⟨S, hS, hAll⟩ := hCut w hw hw₀ B hB hMass
+  refine ⟨S, fun x hx => ?_, hAll⟩
+  obtain ⟨hInner, hOuter, hMeas, hWeight, hInv, _⟩ := hS x hx
+  exact ⟨hInner, hOuter, hMeas, hWeight, hInv⟩
 
 end MinMax.FlatTorus.AffineTorusAction

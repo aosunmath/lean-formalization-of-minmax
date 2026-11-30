@@ -68,6 +68,25 @@ private theorem integrable_weight_mul_norm_testDerivative (hw : Integrable w (la
   integral_mul_continuousMap_integrable hw
     ⟨_, (continuous_testDerivative (show ContDiff ℝ 1 (fun p : Plane => χ (p : Torus basis)) from hχ)).norm⟩
 
+/-- A cutoff estimate for an integrable weight also works for any
+almost-everywhere smaller integrable weight. -/
+theorem mono_weight {v : Torus basis → ℝ}
+    (hv : Integrable v (latticeArea basis)) (hw : Integrable w (latticeArea basis))
+    (hvw : ∀ᵐ x ∂latticeArea basis, v x ≤ w x)
+    (h : HasTorusSpliceCutoffs w S C) : HasTorusSpliceCutoffs v S C := by
+  obtain ⟨χ, hχ, hRange, hLim, hCost⟩ := h
+  refine ⟨χ, hχ, hRange, hLim, fun n => ?_⟩
+  refine (integral_mono_ae (integrable_weight_mul_norm_testDerivative hv (χ n) (hχ n))
+    (integrable_weight_mul_norm_testDerivative hw (χ n) (hχ n)) ?_).trans (hCost n)
+  exact hvw.mono fun x hx => mul_le_mul_of_nonneg_right hx (norm_nonneg _)
+
+theorem mul_weight (h : HasTorusSpliceCutoffs w S C) {d : ℝ} (hd : 0 ≤ d) :
+    HasTorusSpliceCutoffs (fun x => d * w x) S (d * C) := by
+  obtain ⟨χ, hχ, hRange, hLim, hCost⟩ := h
+  refine ⟨χ, hχ, hRange, hLim, fun n => ?_⟩
+  simp_rw [mul_assoc, integral_const_mul]
+  exact mul_le_mul_of_nonneg_left (hCost n) hd
+
 /-- The cutoffs for an intersection are products of the two sequences.
 The sum of the two weighted-gradient bounds is admissible. -/
 theorem inter (hw : Integrable w (latticeArea basis)) (hw₀ : ∀ x, 0 ≤ w x)

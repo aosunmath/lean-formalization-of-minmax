@@ -11,7 +11,7 @@ open Filter MeasureTheory Set
 
 variable {X : Type*} [MeasurableSpace X] {μ : Measure X}
 
-private theorem coeFn_densitySplice_ite (S : Set X) (hS : MeasurableSet S) (u v : Lp ℝ 1 μ)
+theorem coeFn_densitySplice_ite (S : Set X) (hS : MeasurableSet S) (u v : Lp ℝ 1 μ)
     [DecidablePred (· ∈ S)] :
     densitySplice S hS u v =ᵐ[μ] fun x => if x ∈ S then v x else u x := by
   filter_upwards [coeFn_densitySplice S hS u v] with x hx
@@ -51,6 +51,14 @@ theorem densitySplice_congr_set {S T : Set X} (h : S = T) (hS : MeasurableSet S)
     densitySplice S hS u v = densitySplice T hT u v := by
   cases h
   rfl
+
+theorem densitySplice_compl (S : Set X) (hS : MeasurableSet S) (u v : Lp ℝ 1 μ) :
+    densitySplice Sᶜ hS.compl u v = densitySplice S hS v u := by
+  classical
+  apply Lp.ext
+  filter_upwards [coeFn_densitySplice_ite Sᶜ hS.compl u v, coeFn_densitySplice_ite S hS v u]
+    with x hx hx'
+  by_cases h : x ∈ S <;> simp [hx, hx', h]
 
 /-- Each splice stays within the original mismatch distance of the first density. -/
 theorem norm_densitySplice_sub_left_le (S : Set X) (hS : MeasurableSet S) (u v : Lp ℝ 1 μ) :
