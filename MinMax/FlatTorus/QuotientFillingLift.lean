@@ -75,22 +75,29 @@ theorem dist_liftTorusOrbitFilling (f g : IndicatorFilling (torusOrbitArea G bas
   rw [eLpNorm_congr_ae h, eLpNorm_comp_measurePreserving hm measurePreserving_torusOrbitProjection_scaled,
     eLpNorm_one_smul_measure, ENNReal.toReal_mul, ENNReal.toReal_natCast]
 
-theorem continuous_liftTorusOrbitFilling :
-    Continuous (liftTorusOrbitFilling (G := G) (basis := basis)) := by
-  apply LipschitzWith.continuous (K := (Nat.card G : ℝ≥0))
+/-- Pullback is Lipschitz with the group order as Lipschitz constant. -/
+theorem lipschitzWith_liftTorusOrbitFilling :
+    LipschitzWith (Nat.card G : ℝ≥0) (liftTorusOrbitFilling (G := G) (basis := basis)) := by
   apply LipschitzWith.of_dist_le_mul
   intro f g
   simpa only [NNReal.coe_natCast] using (dist_liftTorusOrbitFilling f g).le
 
+theorem continuous_liftTorusOrbitFilling :
+    Continuous (liftTorusOrbitFilling (G := G) (basis := basis)) :=
+  lipschitzWith_liftTorusOrbitFilling.continuous
+
+/-- Pullback cannot decrease the distance between oriented indicators. -/
+theorem antilipschitzWith_liftTorusOrbitFilling :
+    AntilipschitzWith 1 (liftTorusOrbitFilling (G := G) (basis := basis)) := by
+  apply AntilipschitzWith.of_le_mul_dist
+  intro f g
+  rw [NNReal.coe_one, one_mul, dist_liftTorusOrbitFilling]
+  have hDegree : (1 : ℝ) ≤ Nat.card G := by exact_mod_cast Nat.card_pos (α := G)
+  exact le_mul_of_one_le_left dist_nonneg hDegree
+
 theorem isEmbedding_liftTorusOrbitFilling :
-    IsEmbedding (liftTorusOrbitFilling (G := G) (basis := basis)) := by
-  have h : AntilipschitzWith 1 (liftTorusOrbitFilling (G := G) (basis := basis)) := by
-    apply AntilipschitzWith.of_le_mul_dist
-    intro f g
-    rw [NNReal.coe_one, one_mul, dist_liftTorusOrbitFilling]
-    have hDegree : (1 : ℝ) ≤ Nat.card G := by exact_mod_cast Nat.card_pos (α := G)
-    exact le_mul_of_one_le_left dist_nonneg hDegree
-  exact h.isEmbedding continuous_liftTorusOrbitFilling
+    IsEmbedding (liftTorusOrbitFilling (G := G) (basis := basis)) :=
+  antilipschitzWith_liftTorusOrbitFilling.isEmbedding continuous_liftTorusOrbitFilling
 
 theorem liftTorusOrbitFilling_injective : Injective (liftTorusOrbitFilling (G := G) (basis := basis)) :=
   isEmbedding_liftTorusOrbitFilling.injective

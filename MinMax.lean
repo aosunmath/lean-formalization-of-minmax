@@ -121,10 +121,12 @@ import MinMax.FlatTorus.TorusLocalBoundaryLift
 import MinMax.FlatTorus.TorusExactLocalBoundary
 import MinMax.FlatTorus.TorusBoundarySheetMeasure
 import MinMax.FlatTorus.TorusIndicatorPerimeter
+import MinMax.FlatTorus.TorusIndicatorCompactness
 import MinMax.FlatTorus.TorusIndicatorIntersection
 import MinMax.FlatTorus.TorusFinitePerimeterPaths
 import MinMax.FlatTorus.AffineNonconstantFourier
 import MinMax.FlatTorus.QuotientFinitePerimeterPaths
+import MinMax.FlatTorus.QuotientIndicatorCompactness
 import MinMax.FlatTorus.QuotientPerimeterBounds
 import MinMax.FlatTorus.MirrorPerimeter
 import MinMax.FlatTorus.FourierPolynomial

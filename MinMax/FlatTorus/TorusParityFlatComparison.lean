@@ -58,7 +58,8 @@ private theorem areaProbabilityDensity_complement_ae (f : IndicatorFilling (latt
     coeFn_areaProbabilityDensity (IndicatorFilling.complement (latticeArea basis) f).val, h] with q hf hc hComp
   exact hc.trans (hComp.trans (congrArg (1 - ·) hf.symm))
 
-private theorem torusVariationBound_areaProbabilityDensity {u : Lp ℝ 1 (latticeArea basis)}
+/-- Renormalizing a torus density divides its variation bound by the cell area. -/
+theorem torusVariationBound_areaProbabilityDensity {u : Lp ℝ 1 (latticeArea basis)}
     (U : VectorMeasure (Torus basis) Plane) [IsFiniteMeasure U.variation]
     (hU : ∀ ω : SmoothTorusOneForm basis,
       areaDensityBoundary ω.val ω.property u = vectorMeasureOneFormEval U ω.val) :
