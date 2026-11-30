@@ -129,6 +129,7 @@ import MinMax.FlatTorus.TorusMassPathGluing
 import MinMax.FlatTorus.TorusControlledMassInterpolation
 import MinMax.FlatTorus.TorusIntervalInterpolation
 import MinMax.FlatTorus.TorusGraphInterpolation
+import MinMax.FlatTorus.TorusLocalMassOrientation
 import MinMax.FlatTorus.QuotientMassMetric
 import MinMax.FlatTorus.TorusDensityPerimeter
 import MinMax.FlatTorus.TorusLocalPerimeter
@@ -178,6 +179,7 @@ import MinMax.FlatTorus.Winding
 import MinMax.VolumeSpectrum.LipschitzArcLength
 import MinMax.VolumeSpectrum.SimpleArcMeasure
 import MinMax.FlatTorus.TorusLoopCurrent
+import MinMax.FlatTorus.TorusDyadicLoopFlatApproximation
 import MinMax.FlatTorus.LipschitzPathGraphCover
 import MinMax.FlatTorus.PlanePathGraphCarriers
 import MinMax.FlatTorus.ProjectedDerivativeVariation
@@ -288,5 +290,6 @@ import MinMax.VolumeSpectrum.QuaternaryPrefixes
 import MinMax.VolumeSpectrum.DyadicParameterPath
 import MinMax.VolumeSpectrum.DyadicParameterFamilies
 import MinMax.VolumeSpectrum.IntervalPathGluing
+import MinMax.VolumeSpectrum.BallConeExtension
 import MinMax.VolumeSpectrum.CoverPowerOverBase
 import MinMax.VolumeSpectrum.IndicatorCoverProximity
