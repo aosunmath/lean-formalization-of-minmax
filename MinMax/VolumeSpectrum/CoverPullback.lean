@@ -195,6 +195,23 @@ theorem detectsCoverPower_project {n : ℕ} (hDetect : DetectsCoverPower hq n b)
     (congrArg (a + ·) (ZMod.neg_eq_self_mod_two a)).symm.trans (add_neg_cancel a)
   rw [← hdiff, ← htφ, add_assoc, hz, add_zero]
 
+omit g hg in
+/-- Detection by the pulled-back double cover implies detection by the original map. -/
+theorem detectsCoverPower_of_project {n : ℕ}
+    (hDetect : DetectsCoverPower (isAddQuotientCoveringMap_project b hq) n (ContinuousMap.id W)) :
+    DetectsCoverPower hq n b := by
+  intro g hg
+  let s := sectionFromOriginal b hq g hg
+  let hs := project_sectionFromOriginal b hq g hg
+  obtain ⟨hCocycle, hNonzero⟩ := hDetect s hs
+  have he : (fun σ : C(Simplex (n + 1), W) => edgePower (isAddQuotientCoveringMap_project b hq)
+      s hs ((ContinuousMap.id W).comp σ)) = (fun σ => edgePower hq g hg (b.comp σ)) := by
+    funext σ
+    rw [ContinuousMap.id_comp]
+    exact edgePower_project b hq g hg σ
+  rw [he] at hCocycle hNonzero
+  exact ⟨hCocycle, hNonzero⟩
+
 end DoubleCover
 
 end MinMax.CoverPullback

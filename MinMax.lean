@@ -67,6 +67,7 @@ import MinMax.FlatTorus.TorusCellSplice
 import MinMax.FlatTorus.TorusDiscreteInterpolation
 import MinMax.FlatTorus.TorusFlatDiscreteInterpolation
 import MinMax.FlatTorus.TorusSweepoutDiscretization
+import MinMax.FlatTorus.QuotientSweepoutDiscretization
 import MinMax.FlatTorus.QuotientDiscreteInterpolation
 import MinMax.FlatTorus.QuotientFlatDiscreteInterpolation
 import MinMax.FlatTorus.PlanarPuncturePerimeter
@@ -94,6 +95,7 @@ import MinMax.FlatTorus.FourierPerimeterSupport
 import MinMax.FlatTorus.QuotientFilling
 import MinMax.FlatTorus.QuotientFillingLift
 import MinMax.FlatTorus.QuotientIndicatorFlatMetric
+import MinMax.FlatTorus.FlatSweepoutDetection
 import MinMax.FlatTorus.QuotientFillingDescent
 import MinMax.FlatTorus.AffineInvariantBoundary
 import MinMax.FlatTorus.AffineMirrorTest
@@ -101,6 +103,7 @@ import MinMax.FlatTorus.AffineBoundarySingularSets
 import MinMax.FlatTorus.QuotientBoundaryMeasure
 import MinMax.FlatTorus.QuotientRegularPerimeterLift
 import MinMax.FlatTorus.QuotientPerimeterPlanarSheets
+import MinMax.FlatTorus.QuotientRelativePerimeterUniqueness
 import MinMax.FlatTorus.QuotientBoundaryCarrier
 import MinMax.FlatTorus.QuotientBoundaryConcentration
 import MinMax.FlatTorus.QuotientDensityLiftObstruction
@@ -242,7 +245,13 @@ import MinMax.FlatTorus.SquareAffineQuotient
 import MinMax.FlatTorus.TriangularRotationQuotient
 import MinMax.FlatTorus.RotationPointGroupTopology
 import MinMax.FlatTorus.ReversingPointGroupTopology
+import MinMax.FlatTorus.CenteredHalfTurnShift
+import MinMax.FlatTorus.CenteredHalfTurnAffineQuotient
+import MinMax.FlatTorus.HalfTurnAffineQuotients
+import MinMax.FlatTorus.HalfTurnPointGroupTopology
 import MinMax.FlatTorus.OrbifoldAngles
 import MinMax.VolumeSpectrum.LipschitzZeroSets
 import MinMax.VolumeSpectrum.CoverPowerVanishing
 import MinMax.VolumeSpectrum.CoverPullback
+import MinMax.VolumeSpectrum.CoverPowerOverBase
+import MinMax.VolumeSpectrum.IndicatorCoverProximity

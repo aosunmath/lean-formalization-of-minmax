@@ -314,14 +314,13 @@ private theorem exists_centeredReflection_fixedPoint (g : G) (hG : ∀ k : G, k 
       simpa [Complex.add_im] using (show b / 2 = 1 / 2 * b by ring)
 
 set_option maxHeartbeats 1200000 in
-/-- The quotient by a two-element reversing group is an annulus, a
-Klein bottle, or a Möbius band. -/
-theorem twoElementReversingQuotient_topology (g : G) (hG : ∀ k : G, k = 1 ∨ k = g)
+/-- Reflection coordinates give either the rectangular or centered rectangular period lattice. -/
+theorem exists_rectangular_or_centered_reflection_periods (g : G)
     (hg : LinearMap.det (A.linear g).toLinearMap < 0) :
-    letI := A.torusMulAction
-    Nonempty (TorusOrbit G basis ≃ₜ UnitAddCircle × Icc (0 : ℝ) (1 / 2)) ∨
-      Nonempty (TorusOrbit G basis ≃ₜ KleinBottle) ∨ Nonempty (TorusOrbit G basis ≃ₜ MobiusBand) := by
-  let _ := A.torusMulAction
+    ∃ (c : Plane ≃ₗᵢ[ℝ] ℂ) (a b : ℝ),
+      (∀ p, c (A.linear g p) = conj (c p)) ∧ a ≠ 0 ∧ b ≠ 0 ∧
+      ((∀ p : Plane, p ∈ lattice basis ↔ ∃ m n : ℤ, (c p).re = (m : ℝ) * a ∧ (c p).im = (n : ℝ) * b) ∨
+       IsCenteredRectangularLattice basis c a b) := by
   obtain ⟨c, a, b, hc, ha, hb, hLat⟩ := A.exists_rectangular_or_centered_reflection_lattice g hg
   let grid (η : ℝ) := range fun mn : ℤ × ℤ =>
     complexAxis c 1 (((mn.1 : ℝ) + η) * a) + complexAxis c Complex.I (((mn.2 : ℝ) + η) * b)
@@ -338,27 +337,40 @@ theorem twoElementReversingQuotient_topology (g : G) (hG : ∀ k : G, k = 1 ∨ 
       change c (complexAxis c 1 (((m : ℝ) + η) * a) + complexAxis c Complex.I (((n : ℝ) + η) * b)) = c p
       rw [complexAxis_pair_coordinates, ← hm, ← hn, Complex.re_add_im]
   change (lattice basis : Set Plane) = grid 0 ∨ (lattice basis : Set Plane) = grid 0 ∪ grid (1 / 2) at hLat
+  refine ⟨c, a, b, hc, ha, hb, ?_⟩
   rcases hLat with he | he
-  · have hL (p : Plane) : p ∈ lattice basis ↔ ∃ m n : ℤ, (c p).re = (m : ℝ) * a ∧ (c p).im = (n : ℝ) * b := by
-      change p ∈ (lattice basis : Set Plane) ↔ _
-      rw [he, hGrid]
-      simp only [add_zero]
-    rcases A.rectangularReflectionQuotient_annulus_or_kleinBottle g hG c hc ha hb hL with h | h
+  · left
+    intro p
+    change p ∈ (lattice basis : Set Plane) ↔ _
+    rw [he, hGrid]
+    simp only [add_zero]
+  · right
+    intro p
+    change p ∈ (lattice basis : Set Plane) ↔ _
+    rw [he, mem_union, hGrid, hGrid]
+    constructor
+    · rintro (h | h)
+      · exact ⟨0, Or.inl rfl, h⟩
+      · exact ⟨1 / 2, Or.inr rfl, h⟩
+    · rintro ⟨η, hη, h⟩
+      rcases hη with rfl | rfl
+      · exact Or.inl h
+      · exact Or.inr h
+
+set_option maxHeartbeats 1200000 in
+/-- The quotient by a two-element reversing group is an annulus, a
+Klein bottle, or a Möbius band. -/
+theorem twoElementReversingQuotient_topology (g : G) (hG : ∀ k : G, k = 1 ∨ k = g)
+    (hg : LinearMap.det (A.linear g).toLinearMap < 0) :
+    letI := A.torusMulAction
+    Nonempty (TorusOrbit G basis ≃ₜ UnitAddCircle × Icc (0 : ℝ) (1 / 2)) ∨
+      Nonempty (TorusOrbit G basis ≃ₜ KleinBottle) ∨ Nonempty (TorusOrbit G basis ≃ₜ MobiusBand) := by
+  let _ := A.torusMulAction
+  obtain ⟨c, a, b, hc, ha, hb, hL | hL⟩ := A.exists_rectangular_or_centered_reflection_periods g hg
+  · rcases A.rectangularReflectionQuotient_annulus_or_kleinBottle g hG c hc ha hb hL with h | h
     · exact Or.inl h
     · exact Or.inr (Or.inl h)
-  · have hL : IsCenteredRectangularLattice basis c a b := by
-      intro p
-      change p ∈ (lattice basis : Set Plane) ↔ _
-      rw [he, mem_union, hGrid, hGrid]
-      constructor
-      · rintro (h | h)
-        · exact ⟨0, Or.inl rfl, h⟩
-        · exact ⟨1 / 2, Or.inr rfl, h⟩
-      · rintro ⟨η, hη, h⟩
-        rcases hη with rfl | rfl
-        · exact Or.inl h
-        · exact Or.inr h
-    obtain ⟨x, hx⟩ := A.exists_centeredReflection_fixedPoint g hG c hc hb hL
+  · obtain ⟨x, hx⟩ := A.exists_centeredReflection_fixedPoint g hG c hc hb hL
     exact Or.inr (Or.inr (A.exists_centeredReflectionQuotientHomeomorphMobiusBand g hG c hc ha hb hL x hx))
 
 end AffineTorusAction

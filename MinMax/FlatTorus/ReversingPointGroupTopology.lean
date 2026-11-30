@@ -17,6 +17,25 @@ open Metric Set
 
 variable {G : Type*} [Group G] [Finite G] {basis : LatticeBasis} (A : AffineTorusAction G basis)
 
+/-- A generator of the rotation subgroup, regarded as an element of the full point group. -/
+theorem exists_pointGroup_rotation_generator :
+    ∃ r : A.linear.range, 0 < LinearMap.det r.val.toLinearMap ∧
+      orderOf r.val = Nat.card (rotationSubgroup A.linear.range) ∧
+      ∀ k : A.linear.range, 0 < LinearMap.det k.val.toLinearMap → k ∈ Subgroup.zpowers r := by
+  let H := A.linear.range
+  let K := rotationSubgroup H
+  let _ : IsCyclic K := A.finite_linear_pointGroup_rotations.1
+  obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := K)
+  let i : K →* H := Subgroup.inclusion (show K ≤ H from inf_le_left)
+  let r := i g
+  have hr : 0 < LinearMap.det r.val.toLinearMap := (mem_rotationSubgroup_iff.mp g.property).2
+  have hOrder : orderOf r.val = Nat.card K :=
+    (orderOf_injective K.subtype Subtype.val_injective g).trans (orderOf_eq_card_of_forall_mem_zpowers hg)
+  refine ⟨r, hr, hOrder, fun k hk => ?_⟩
+  let k' : K := ⟨k.val, mem_rotationSubgroup_iff.mpr ⟨k.property, hk⟩⟩
+  have hMem : k ∈ (Subgroup.zpowers g).map i := ⟨k', hg k', Subtype.ext rfl⟩
+  rwa [MonoidHom.map_zpowers] at hMem
+
 /-- A reversing point group with trivial rotation subgroup gives an
 annulus, a Klein bottle, or a Möbius band after removing translations. -/
 theorem reversingPointGroup_surface_of_rotationCard_one {b : LatticeBasis}
@@ -60,20 +79,7 @@ theorem reversingPointGroup_surface_of_rotationCard_three_four_six {b : LatticeB
     letI := A.torusMulAction
     Nonempty (TorusOrbit G basis ≃ₜ closedBall (0 : ℂ) 1) := by
   let _ := A.torusMulAction
-  let H := A.linear.range
-  let K := rotationSubgroup H
-  let _ : IsCyclic K := A.finite_linear_pointGroup_rotations.1
-  obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := K)
-  let i : K →* H := Subgroup.inclusion (show K ≤ H from inf_le_left)
-  let r := i g
-  have hr : 0 < LinearMap.det r.val.toLinearMap := (mem_rotationSubgroup_iff.mp g.property).2
-  have hOrder : orderOf r.val = Nat.card K :=
-    (orderOf_injective K.subtype Subtype.val_injective g).trans (orderOf_eq_card_of_forall_mem_zpowers hg)
-  have hGen (k : H) (hk : 0 < LinearMap.det k.val.toLinearMap) : k ∈ Subgroup.zpowers r := by
-    let k' : K := ⟨k.val, mem_rotationSubgroup_iff.mpr ⟨k.property, hk⟩⟩
-    have hMem : k ∈ (Subgroup.zpowers g).map i := ⟨k', hg k', Subtype.ext rfl⟩
-    rwa [MonoidHom.map_zpowers] at hMem
-  change Nat.card K ∈ ({3, 4, 6} : Finset ℕ) at hCard
+  obtain ⟨r, hr, hOrder, hGen⟩ := A.exists_pointGroup_rotation_generator
   simp only [Finset.mem_insert, Finset.mem_singleton] at hCard
   rcases hCard with h | h | h
   · exact A.threeRotationPointGroupDihedralQuotient_topology hb r s hr (hOrder.trans h) hs hGen

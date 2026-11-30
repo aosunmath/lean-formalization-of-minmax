@@ -38,6 +38,20 @@ namespace AffineTorusAction
 
 variable {G : Type*} [Group G] [Finite G] (A : AffineTorusAction G basis)
 
+/-- The lifted quotient projection maps a planar ball onto the quotient ball. -/
+theorem image_ball_lifted_torusOrbitProjection (x : Plane) (r : ℝ) :
+    letI := A.torusMulAction
+    letI := A.orbitMetric
+    let P (p : Plane) := torusOrbitProjection G basis (p : Torus basis)
+    P '' ball x r = ball (P x) r := by
+  let _ := A.torusMulAction
+  let _ := A.orbitMetric
+  let q := torusOrbitProjection G basis
+  let π (p : Plane) := (p : Torus basis)
+  change (q ∘ π) '' ball x r = ball (q (π x)) r
+  rw [image_comp q π, show π '' ball x r = ball (π x) r from image_ball_torusProjection x r]
+  exact image_ball_orbitQuotientProjection G (Torus basis) A.isometry_smul (π x) r
+
 set_option maxHeartbeats 1300000 in
 /-- At a regular quotient point, the normalized boundary measure is the
 variation of a planar distributional boundary on a single chart. -/
@@ -55,6 +69,7 @@ theorem exists_quotientBoundaryMeasure_apply_eq_planar_of_trivial_stabilizer
     let π (p : Plane) := (p : Torus basis)
     ∃ (r : ℝ) (v : Lp ℝ 1 (volume : Measure Plane)) (W : VectorMeasure Plane Plane),
       0 < r ∧ IsFiniteMeasure W.variation ∧ HasPlanarDensityBoundary v W ∧
+      InjOn (q ∘ π) (ball x r) ∧
       (∀ᵐ p ∂(volume : Measure Plane), p ∈ ball x r → v p = F (π p)) ∧
       ∀ s : Set (TorusOrbit G basis), MeasurableSet s → s ⊆ ball (q (π x)) r →
         A.quotientBoundaryMeasure U s = W.variation ((q ∘ π) ⁻¹' s ∩ ball x r) := by
@@ -69,7 +84,14 @@ theorem exists_quotientBoundaryMeasure_apply_eq_planar_of_trivial_stabilizer
   have hr : 0 < r := lt_min hR hρ
   have hrR : r ≤ R := min_le_left _ _
   have hrρ : r ≤ ρ := min_le_right _ _
-  refine ⟨r, v, W, hr, hW, hBoundary, ?_, ?_⟩
+  have hπBall (p : Plane) (hp : p ∈ ball x r) : π p ∈ ball (π x) R := by
+    apply ball_subset_ball hrR
+    rw [← image_ball_torusProjection]
+    exact mem_image_of_mem π hp
+  refine ⟨r, v, W, hr, hW, hBoundary, ?_, ?_, ?_⟩
+  · intro p hp p' hp' he
+    apply hPi (ball_subset_ball hrρ hp) (ball_subset_ball hrρ hp')
+    exact congrArg Subtype.val (hIso.injective (a₁ := ⟨π p, hπBall p hp⟩) (a₂ := ⟨π p', hπBall p' hp'⟩) he)
   · filter_upwards [hv] with p hp hpr
     have hp' : p ∈ closedBall x χ.rIn := by
       rw [hIn]
