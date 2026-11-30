@@ -23,6 +23,28 @@ theorem isClosed_range_liftTorusOrbitFilling :
   exact antilipschitzWith_liftTorusOrbitFilling.isClosed_range
     lipschitzWith_liftTorusOrbitFilling.uniformContinuous
 
+/-- Lifted quotient complement classes form a closed subset of the torus
+complement classes in the flat topology. -/
+theorem isClosed_range_liftTorusOrbitFillingClass :
+    IsClosed (range (liftTorusOrbitFillingClass (G := G) (basis := basis))) := by
+  let μ := latticeArea basis
+  let L := liftTorusOrbitFillingClass (G := G) (basis := basis)
+  change IsClosed (range L)
+  apply isQuotientMap_quotient_mk'.isCoinducing.isClosed_preimage.mp
+  change IsClosed (IndicatorFilling.project μ ⁻¹' range L)
+  have hEq : IndicatorFilling.project μ ⁻¹' range L =
+      range (liftTorusOrbitFilling (G := G) (basis := basis)) := by
+    ext F
+    constructor
+    · rintro ⟨c, hc⟩
+      obtain ⟨f, hf, _⟩ := existsUnique_liftTorusOrbitFilling_of_project_eq c F hc.symm
+      exact ⟨f, hf.2⟩
+    · rintro ⟨f, rfl⟩
+      exact ⟨IndicatorFilling.project (torusOrbitArea G basis) f,
+        liftTorusOrbitFillingClass_project f⟩
+  rw [hEq]
+  exact isClosed_range_liftTorusOrbitFilling
+
 /-- Bounded lifted perimeter gives compactness in the quotient's L¹ filling
 space. -/
 theorem isCompact_quotientIndicatorFillings_liftedPerimeter_le {B : ℝ} (hB : 0 ≤ B) :

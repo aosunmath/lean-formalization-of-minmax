@@ -59,6 +59,7 @@ import MinMax.FlatTorus.DensitySplice
 import MinMax.FlatTorus.TorusSplicePerimeter
 import MinMax.FlatTorus.TorusSpliceCutoffs
 import MinMax.FlatTorus.TorusLevelSplice
+import MinMax.FlatTorus.TorusRegularCutStability
 import MinMax.FlatTorus.TorusCutCover
 import MinMax.FlatTorus.TorusInvariantCutCover
 import MinMax.FlatTorus.CellReplacementOrder
@@ -255,5 +256,6 @@ import MinMax.FlatTorus.OrbifoldAngles
 import MinMax.VolumeSpectrum.LipschitzZeroSets
 import MinMax.VolumeSpectrum.CoverPowerVanishing
 import MinMax.VolumeSpectrum.CoverPullback
+import MinMax.VolumeSpectrum.DiscreteRefinementLimit
 import MinMax.VolumeSpectrum.CoverPowerOverBase
 import MinMax.VolumeSpectrum.IndicatorCoverProximity

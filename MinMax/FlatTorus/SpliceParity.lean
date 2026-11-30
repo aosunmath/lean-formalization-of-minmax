@@ -51,6 +51,20 @@ theorem norm_densitySplice_sub_left_le (S : Set X) (hS : MeasurableSet S) (u v :
   rw [hx, hDiff, Pi.sub_apply, Pi.sub_apply, hSp]
   by_cases h : x ∈ S <;> simp [h]
 
+/-- Subtraction commutes with splicing along the same cut. -/
+theorem densitySplice_sub_densitySplice (S : Set X) (hS : MeasurableSet S)
+    (a b c d : Lp ℝ 1 μ) :
+    densitySplice S hS a b - densitySplice S hS c d =
+      densitySplice S hS (a - c) (b - d) := by
+  classical
+  apply Lp.ext
+  filter_upwards [Lp.coeFn_sub (densitySplice S hS a b) (densitySplice S hS c d),
+    coeFn_densitySplice_ite S hS a b, coeFn_densitySplice_ite S hS c d,
+    coeFn_densitySplice_ite S hS (a - c) (b - d), Lp.coeFn_sub a c, Lp.coeFn_sub b d]
+    with x hOut hLeft hRight hIn hAC hBD
+  rw [hOut, Pi.sub_apply, hLeft, hRight, hIn, hAC, hBD]
+  by_cases h : x ∈ S <;> simp only [h, ite_true, ite_false, Pi.sub_apply]
+
 /-- Enlarging a cut region by a disjoint cell changes the density by
 the original difference restricted to the new cell. -/
 theorem densitySplice_union_sub_of_disjoint (S T : Set X) (hS : MeasurableSet S)

@@ -69,6 +69,73 @@ private theorem abs_spliceCurlTerm_le (χ : C(Torus basis, ℝ)) (ω : Continuou
   rw [← Real.norm_eq_abs]
   exact norm_covector_wedge_le_two_mul _ _ (hω x)
 
+/-- If a test form bounds the cutoff gradient through its oriented wedge
+with the cutoff derivative, the interface cost is bounded by the variation
+and the L¹ norm of a nonnegative density. -/
+theorem integral_mul_cutoffGradient_le_of_wedge
+    (u : Lp ℝ 1 (latticeArea basis)) (hu : ∀ᵐ x ∂latticeArea basis, 0 ≤ u x)
+    (U : VectorMeasure (Torus basis) Plane) [IsFiniteMeasure U.variation]
+    (hU : ∀ ω : SmoothTorusOneForm basis, areaDensityBoundary ω.val ω.property u =
+      vectorMeasureOneFormEval U ω.val)
+    (χ : C(Torus basis, ℝ)) (hχ : χ ∈ differentiableTestAlgebra basis)
+    (hRange : ∀ x, ‖χ x‖ ≤ 1) (η : SmoothTorusOneForm basis)
+    {K M : ℝ} (hK : 0 ≤ K)
+    (hM : ∀ x, |exteriorDerivativeCoefficient η.val x| ≤ M)
+    (hWedge : ∀ x, ‖testDerivative χ x‖ ≤ K *
+      (testDerivative χ x (coordinateVector 0) * η.val x (coordinateVector 1) -
+        testDerivative χ x (coordinateVector 1) * η.val x (coordinateVector 0))) :
+    (∫ x, u x * ‖testDerivative χ x‖ ∂latticeArea basis) ≤
+      K * (‖η.val‖ * U.variation.real univ + M * ‖u‖) := by
+  let μ := latticeArea basis
+  let Q := weightTorusOneForm χ hχ η
+  let D : C(Torus basis, ℝ) := ⟨exteriorDerivativeCoefficient η.val,
+    LatticePolygon.continuous_exteriorDerivativeCoefficient η.val η.property⟩
+  let W : C(Torus basis, ℝ) := ⟨spliceCurlTerm χ η.val, continuous_spliceCurlTerm χ hχ η.val⟩
+  let G : C(Torus basis, ℝ) := ⟨fun x => ‖testDerivative χ x‖,
+    (continuous_testDerivative
+      (show ContDiff ℝ 1 (fun p : Plane => χ (p : Torus basis)) from hχ)).norm⟩
+  have hInt := L1.integrable_coeFn u
+  have hIW : Integrable (fun x => u x * W x) μ :=
+    integral_mul_continuousMap_integrable hInt W
+  have hID : Integrable (fun x => u x * (χ * D) x) μ :=
+    integral_mul_continuousMap_integrable hInt (χ * D)
+  have hEq : (∫ x, u x * W x ∂μ) =
+      vectorMeasureOneFormEval U Q.val - ∫ x, u x * (χ * D) x ∂μ := by
+    rw [← hU Q, areaDensityBoundary_apply, eq_sub_iff_add_eq, ← integral_add hIW hID]
+    apply integral_congr_ae
+    filter_upwards with x
+    rw [exteriorDerivativeCoefficient_weightTorusOneForm χ hχ η]
+    change u x * W x + u x * (χ x * D x) = u x * (χ x * D x + W x)
+    ring
+  have hEval : |vectorMeasureOneFormEval U Q.val| ≤ ‖η.val‖ * U.variation.real univ := by
+    apply abs_vectorMeasureOneFormEval_le U Q.val.continuous.measurable
+    intro x
+    change ‖χ x • η.val x‖ ≤ ‖η.val‖
+    rw [norm_smul]
+    exact (mul_le_of_le_one_left (norm_nonneg _) (hRange x)).trans (η.val.norm_coe_le_norm x)
+  have hError : |(∫ x, u x * (χ * D) x ∂μ)| ≤ M * ‖u‖ := by
+    refine abs_integral_le_integral_abs.trans ?_
+    rw [L1.norm_eq_integral_norm, ← integral_const_mul]
+    apply integral_mono_ae hID.abs (hInt.norm.const_mul M)
+    filter_upwards with x
+    change |u x * (χ x * D x)| ≤ M * ‖u x‖
+    rw [abs_mul, abs_mul, Real.norm_eq_abs, mul_comm M]
+    exact mul_le_mul_of_nonneg_left
+      ((mul_le_of_le_one_left (abs_nonneg _) (hRange x)).trans (hM x)) (abs_nonneg _)
+  calc
+    _ ≤ K * ∫ x, u x * W x ∂μ := by
+      rw [← integral_const_mul]
+      apply integral_mono_ae (integral_mul_continuousMap_integrable hInt G) (hIW.const_mul K)
+      filter_upwards [hu] with x hux
+      rw [mul_left_comm K]
+      exact mul_le_mul_of_nonneg_left (hWedge x) hux
+    _ ≤ _ := by
+      apply mul_le_mul_of_nonneg_left _ hK
+      rw [hEq]
+      exact (sub_le_sub (le_abs_self _) (neg_abs_le _)).trans (by
+        rw [sub_neg_eq_add]
+        exact add_le_add hEval hError)
+
 set_option maxHeartbeats 900000 in
 /-- Smooth transitions with bounded weighted gradients give a sharp
 regional perimeter bound for the hard splice, plus the transition cost. -/
