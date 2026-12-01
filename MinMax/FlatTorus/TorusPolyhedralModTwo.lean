@@ -35,15 +35,10 @@ theorem torusPolyhedralParity_eq_iff_even_polyhedral_boundary (u v : torusPolyhe
     have hu := ae_integer_of_mem_torusPolyhedralDensities u.property
     have hv := ae_integer_of_mem_torusPolyhedralDensities v.property
     obtain ⟨w, hw, hB⟩ := (densityParityFilling_project_eq_iff_even_areaDensityBoundary _ _ hu hv).mp h
-    obtain ⟨k, hk, _⟩ := exists_integerConstant_of_same_areaDensityBoundary (ae_integerDensity_sub hu hv)
-      (ae_integerDensity_add hw hw) (fun ω => by rw [map_sub, map_add, hB, two_mul])
-    have hwTwo : (2 : ℝ) • w ∈ torusPolyhedralDensities basis := by
-      have hwEq : (2 : ℝ) • w = (u.val - v.val) - Lp.const 1 (latticeArea basis) (k : ℝ) := by
-        rw [two_smul, ← hk]
-        abel
-      rw [hwEq]
-      exact sub_mem (sub_mem u.property v.property) (torusPolyhedralDensities_const_int k)
-    let W : torusPolyhedralDensities basis := ⟨w, mem_torusPolyhedralDensities_of_two_smul_mem hw hwTwo⟩
+    have hwPoly := mem_torusPolyhedralDensities_of_double_boundary_eq (u - v) hw (fun ω => by
+      change areaDensityBoundary ω.val ω.property (u.val - v.val) = _
+      rw [map_sub, hB])
+    let W : torusPolyhedralDensities basis := ⟨w, hwPoly⟩
     refine ⟨W, ?_⟩
     rw [← map_sub]
     apply (existsUnique_torusPolyhedralBoundary (u - v)).unique (torusPolyhedralBoundary_apply (u - v))

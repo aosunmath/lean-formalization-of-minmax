@@ -245,8 +245,13 @@ import MinMax.FlatTorus.TorusFundamentalRefinement
 import MinMax.FlatTorus.TorusPolyhedralSaturation
 import MinMax.FlatTorus.TorusPolyhedralModTwo
 import MinMax.FlatTorus.TorusPolyhedralMass
+import MinMax.FlatTorus.TorusOrientedPolyhedralFlatCost
+import MinMax.FlatTorus.TorusOrientedPolyhedralCompletion
 import MinMax.FlatTorus.TorusPolyhedralSubdivisions
 import MinMax.FlatTorus.TorusPolyhedralIntersections
+import MinMax.FlatTorus.TorusPolyhedralBoundaryProperties
+import MinMax.FlatTorus.TorusPolyhedralAmbientParity
+import MinMax.FlatTorus.AffinePolyhedralDensities
 import MinMax.FlatTorus.LipschitzPathGraphCover
 import MinMax.FlatTorus.PlanePathGraphCarriers
 import MinMax.FlatTorus.ProjectedDerivativeVariation

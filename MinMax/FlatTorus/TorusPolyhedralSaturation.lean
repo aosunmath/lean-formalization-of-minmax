@@ -112,4 +112,20 @@ theorem mem_torusPolyhedralDensities_of_two_smul_mem {u : Lp ℝ 1 (latticeArea 
   rw [hEq]
   exact w.property
 
+/-- An integer-valued density whose doubled boundary equals that of a
+polyhedral density is itself polyhedral. -/
+theorem mem_torusPolyhedralDensities_of_double_boundary_eq (u : torusPolyhedralDensities basis)
+    {w : Lp ℝ 1 (latticeArea basis)} (hw : ∀ᵐ q ∂latticeArea basis, ∃ k : ℤ, w q = k)
+    (h : ∀ ω : SmoothTorusOneForm basis, areaDensityBoundary ω.val ω.property u.val =
+      2 * areaDensityBoundary ω.val ω.property w) : w ∈ torusPolyhedralDensities basis := by
+  obtain ⟨k, hk, _⟩ := exists_integerConstant_of_same_areaDensityBoundary
+    (ae_integer_of_mem_torusPolyhedralDensities u.property) (ae_integerDensity_add hw hw)
+    (fun ω => by rw [map_add, h, two_mul])
+  apply mem_torusPolyhedralDensities_of_two_smul_mem hw
+  have he : (2 : ℝ) • w = u.val - Lp.const 1 (latticeArea basis) (k : ℝ) := by
+    rw [two_smul, ← hk]
+    abel
+  rw [he]
+  exact sub_mem u.property (torusPolyhedralDensities_const_int k)
+
 end MinMax.FlatTorus
