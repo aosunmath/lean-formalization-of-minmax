@@ -124,6 +124,8 @@ import MinMax.FlatTorus.PlanarTriangleCoordinates
 import MinMax.FlatTorus.PlanarTriangleSubdivision
 import MinMax.FlatTorus.PlanarTriangleArrangement
 import MinMax.FlatTorus.PlanarTriangleHalfspaces
+import MinMax.FlatTorus.PlanarIntegerParitySegmentJump
+import MinMax.FlatTorus.PlanarAffineParitySegmentJump
 import MinMax.FlatTorus.PlanarPolygonApproximation
 import MinMax.FlatTorus.PlanarFourierSweep
 import MinMax.FlatTorus.PlanarLipschitzEnergy
@@ -252,6 +254,9 @@ import MinMax.FlatTorus.TorusPolyhedralIntersections
 import MinMax.FlatTorus.TorusPolyhedralBoundaryProperties
 import MinMax.FlatTorus.TorusPolyhedralAmbientParity
 import MinMax.FlatTorus.AffinePolyhedralDensities
+import MinMax.FlatTorus.TorusFlatAreaIntegerCoarea
+import MinMax.FlatTorus.AffinePolyhedralApproximation
+import MinMax.FlatTorus.QuotientPolyhedralApproximation
 import MinMax.FlatTorus.LipschitzPathGraphCover
 import MinMax.FlatTorus.PlanePathGraphCarriers
 import MinMax.FlatTorus.ProjectedDerivativeVariation
