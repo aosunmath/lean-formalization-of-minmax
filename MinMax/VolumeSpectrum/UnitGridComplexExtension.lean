@@ -47,6 +47,13 @@ theorem isClosed_skeleton (n : ℕ) : IsClosed (K.skeleton n) := by
     fun _ hf => hf.1).fintype
   exact isClosed_iUnion_of_finite fun f => f.val.isClosed_carrier
 
+theorem isCompact_skeleton (n : ℕ) : IsCompact (K.skeleton n) := by
+  classical
+  let _ : Fintype {f : UnitGridFace ι // f ∈ K.faces ∧ f.active.card ≤ n} :=
+    (K.finite_faces.subset (t := {f : UnitGridFace ι | f ∈ K.faces ∧ f.active.card ≤ n})
+    fun _ hf => hf.1).fintype
+  exact isCompact_iUnion fun f => f.val.isCompact_carrier
+
 private theorem skeleton_succ (n : ℕ) : K.skeleton (n + 1) =
     K.skeleton n ∪ ⋃ f : {f : UnitGridFace ι // f ∈ K.faces ∧ f.active.card = n + 1}, f.val.carrier := by
   ext x
@@ -79,7 +86,7 @@ set_option maxHeartbeats 1800000 in
 sufficiently close incident anchors, there is a continuous map on the
 requested skeleton that fixes its prescribed vertex values and has the
 prescribed distance and perimeter bounds on each face. -/
-theorem exists_continuous_extension_of_small_grid_steps
+theorem exists_continuous_extension_of_small_grid_steps_uniform
     {Y : Type*} [PseudoMetricSpace Y] (perimeter : Y → ℝ)
     (hExtend : ∀ (d : ℕ) {ε : ℝ}, 0 < ε →
       ∃ δ > 0, ∀ (a : Y) (b : C(sphere (0 : Fin (d + 1) → ℝ) 1, Y)),
@@ -89,7 +96,7 @@ theorem exists_continuous_extension_of_small_grid_steps
           (∀ t : sphere (0 : Fin (d + 1) → ℝ) 1, p ⟨t.val, sphere_subset_closedBall t.property⟩ = b t) ∧
           ∀ t, dist a (p t) ≤ ε ∧ perimeter (p t) ≤ perimeter a + ε)
     (n : ℕ) {ε : ℝ} (hε : 0 < ε) :
-    ∃ δ > 0, ∀ a : UnitGridFace ι → Y,
+    ∃ δ > 0, ∀ (K : UnitGridComplex ι) (a : UnitGridFace ι → Y),
       (∀ f ∈ K.faces, ∀ i ∈ f.active, ∀ upper : Bool,
         dist (a f) (a (f.fixCoordinate i upper)) ≤ δ) →
       ∃ F : C(K.skeleton n, Y),
@@ -101,7 +108,7 @@ theorem exists_continuous_extension_of_small_grid_steps
   classical
   induction n generalizing ε with
   | zero =>
-    refine ⟨1, zero_lt_one, fun a _ => ?_⟩
+    refine ⟨1, zero_lt_one, fun K a _ => ?_⟩
     let I := {f : UnitGridFace ι // f ∈ K.faces ∧ f.active.card ≤ 0}
     let _ : Fintype I := (K.finite_faces.subset fun _ (hf : _ ∧ _) => hf.1).fintype
     let b (f : I) : C(f.val.carrier, Y) := ContinuousMap.const _ (a f.val)
@@ -123,15 +130,17 @@ theorem exists_continuous_extension_of_small_grid_steps
     exact ⟨(congrArg (dist (a f)) hEq).trans_le (by simpa using hε.le),
       (congrArg perimeter hEq).trans_le (le_add_of_nonneg_right hε.le)⟩
   | succ n ih =>
-    let I := {f : UnitGridFace ι // f ∈ K.faces ∧ f.active.card = n + 1}
-    let _ : Fintype I := (K.finite_faces.subset fun _ (hf : _ ∧ _) => hf.1).fintype
-    obtain ⟨τ, hτ, hPaste⟩ := UnitGridFace.exists_paste_finite_grid_faces_of_extension
-      (fun f : I => f.val) (fun f => f.property.2) Subtype.val_injective perimeter ε (hExtend n hε)
+    obtain ⟨τ, hτ, hExtend'⟩ := hExtend n hε
     let e := min ε (τ / 2)
     have he : 0 < e := lt_min hε (half_pos hτ)
     obtain ⟨σ, hσ, hRec⟩ := ih he
-    refine ⟨min σ (τ / 2), lt_min hσ (half_pos hτ), fun a hStep => ?_⟩
-    obtain ⟨b, hVertex, hb⟩ := hRec a fun f hf i hi upper =>
+    refine ⟨min σ (τ / 2), lt_min hσ (half_pos hτ), fun K a hStep => ?_⟩
+    let I := {f : UnitGridFace ι // f ∈ K.faces ∧ f.active.card = n + 1}
+    let _ : Fintype I := (K.finite_faces.subset fun _ (hf : _ ∧ _) => hf.1).fintype
+    have hPaste := UnitGridFace.exists_paste_finite_grid_faces_of_fixed_extension
+      (fun f : I => f.val) (fun f => f.property.2) Subtype.val_injective perimeter ε hExtend'
+      (S := K.skeleton n)
+    obtain ⟨b, hVertex, hb⟩ := hRec K a fun f hf i hi upper =>
       (hStep f hf i hi upper).trans (min_le_left _ _)
     have hBoundary (f : I) : f.val.boundary ⊆ K.skeleton n :=
       K.boundary_subset_skeleton f.property.1 f.property.2
@@ -177,6 +186,30 @@ theorem exists_continuous_extension_of_small_grid_steps
         exact ⟨(hb f hf hle x).1.trans (min_le_left _ _),
           (hb f hf hle x).2.trans (add_le_add le_rfl (min_le_left _ _))⟩
       · exact hFaces ⟨f, hf, by omega⟩ x
+
+/-- Continuous extension on a fixed finite grid complex. -/
+theorem exists_continuous_extension_of_small_grid_steps
+    {Y : Type*} [PseudoMetricSpace Y] (perimeter : Y → ℝ)
+    (hExtend : ∀ (d : ℕ) {ε : ℝ}, 0 < ε →
+      ∃ δ > 0, ∀ (a : Y) (b : C(sphere (0 : Fin (d + 1) → ℝ) 1, Y)),
+        (∀ t, dist a (b t) ≤ δ) →
+        ∃ p : C(closedBall (0 : Fin (d + 1) → ℝ) 1, Y),
+          p ⟨0, mem_closedBall_self zero_le_one⟩ = a ∧
+          (∀ t : sphere (0 : Fin (d + 1) → ℝ) 1, p ⟨t.val, sphere_subset_closedBall t.property⟩ = b t) ∧
+          ∀ t, dist a (p t) ≤ ε ∧ perimeter (p t) ≤ perimeter a + ε)
+    (n : ℕ) {ε : ℝ} (hε : 0 < ε) :
+    ∃ δ > 0, ∀ a : UnitGridFace ι → Y,
+      (∀ f ∈ K.faces, ∀ i ∈ f.active, ∀ upper : Bool,
+        dist (a f) (a (f.fixCoordinate i upper)) ≤ δ) →
+      ∃ F : C(K.skeleton n, Y),
+        (∀ f (hf : f ∈ K.faces) (hDim : f.active.card = 0) (x : f.carrier),
+          F ⟨x.val, K.carrier_subset_skeleton hf (hDim.trans_le (Nat.zero_le n)) x.property⟩ = a f) ∧
+        ∀ f (hf : f ∈ K.faces) (hDim : f.active.card ≤ n) (x : f.carrier),
+          dist (a f) (F ⟨x.val, K.carrier_subset_skeleton hf hDim x.property⟩) ≤ ε ∧
+          perimeter (F ⟨x.val, K.carrier_subset_skeleton hf hDim x.property⟩) ≤ perimeter (a f) + ε := by
+  obtain ⟨δ, hδ, hRealize⟩ :=
+    exists_continuous_extension_of_small_grid_steps_uniform (ι := ι) perimeter hExtend n hε
+  exact ⟨δ, hδ, hRealize K⟩
 
 end UnitGridComplex
 

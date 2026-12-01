@@ -95,6 +95,55 @@ theorem exists_quotientMass_graph_approximation
   exact A.exists_quotientMass_interval_approximation hEffective (f ∘ e)
     (hf.comp e.continuous) (U ∘ e) (fun t => hU (e t)) hConc (fun t => hM (e t)) hτ
 
+/-- Mass approximations preserving flat distance and perimeter up to
+arbitrarily small error give the polygon lower bound for the input family. -/
+theorem quotientPolygonWidth_le_of_mass_approximations
+    [CompactSpace X] [T2Space X] [PseudoMetrizableSpace X] :
+    letI := A.torusMulAction
+    letI := A.frequencyMulAction
+    letI := quotientIndicatorMassMetric (G := G) (basis := basis)
+    ∀ (b : C(X, IndicatorFilling.ComplementQuotient (torusOrbitArea G basis))) (M : ℝ),
+      (∀ τ : ℝ, 0 < τ → ∃ a : C(X, FinitePerimeterQuotientIndicatorClass G basis),
+        ∀ x, quotientLiftedIndicatorFlatDist (a x).val (b x) ≤ τ ∧
+          quotientMassPerimeter (a x) ≤ M + τ) →
+      ∀ (hμ : torusOrbitArea G basis univ ≠ 0) (n : ℕ),
+      DetectsCoverPower (IndicatorFilling.isAddQuotientCoveringMap_project (torusOrbitArea G basis) hμ) n b →
+      quotientPolygonWidth A.frequencyPhase (n + 1) ≤ ENNReal.ofReal M := by
+  let _ := A.torusMulAction
+  let _ := A.frequencyMulAction
+  let _ := quotientIndicatorMassMetric (G := G) (basis := basis)
+  intro b M hMassApprox hμ n hDetect
+  let ρ := (torusOrbitArea G basis).real univ / 2 / max 1 (torusFillingPoincareConstant basis)
+  have hρ : 0 < ρ := div_pos (half_pos (ENNReal.toReal_pos hμ (measure_ne_top _ _)))
+    (zero_lt_one.trans_le (le_max_left _ _))
+  let W := quotientPolygonWidth A.frequencyPhase (n + 1)
+  have hApprox (δ : ℝ) (hδ : 0 < δ) : W ≠ ∞ ∧ W.toReal ≤ M + δ := by
+    let τ := min δ ρ / 2
+    have hτ : 0 < τ := half_pos (lt_min hδ hρ)
+    have hτρ : τ < ρ := (half_lt_self (lt_min hδ hρ)).trans_le (min_le_right _ _)
+    have hτδ : τ ≤ δ := (half_le_self (lt_min hδ hρ).le).trans (min_le_left _ _)
+    obtain ⟨a, ha⟩ := hMassApprox τ hτ
+    have hDetect' := (detectsCoverPower_iff_of_small_quotientFlatDist (quotientMassClassToFlat.comp a) b hμ n
+      (fun x => (ha x).1.trans_lt hτρ)).mpr hDetect
+    obtain ⟨x, hx⟩ := A.exists_quotientPolygonWidth_le_of_massContinuous_detection n hμ a hDetect'
+    let per := torusIndicatorClassPerimeter (liftTorusOrbitFillingClass (a x).val)
+    have hFin : per / (Nat.card G : ℝ≥0∞) ≠ ∞ :=
+      ENNReal.div_ne_top (a x).property (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
+    have hReal : (per / (Nat.card G : ℝ≥0∞)).toReal = quotientMassPerimeter (a x) := by
+      rw [ENNReal.toReal_div, ENNReal.toReal_natCast]
+      rfl
+    refine ⟨ne_top_of_le_ne_top hFin hx, ?_⟩
+    exact ((ENNReal.toReal_mono hFin hx).trans_eq hReal).trans ((ha x).2.trans (add_le_add le_rfl hτδ))
+  have hW : W ≠ ∞ := (hApprox 1 one_pos).1
+  have hWReal : W.toReal ≤ M := by
+    by_contra! h
+    have hδ := half_pos (sub_pos.mpr h)
+    have hm := (hApprox ((W.toReal - M) / 2) hδ).2
+    linarith only [h, hm]
+  rw [show quotientPolygonWidth A.frequencyPhase (n + 1) = W from rfl, ← ENNReal.ofReal_toReal hW]
+  exact ENNReal.ofReal_le_ofReal hWReal
+
+
 /-- A detecting flat-continuous quotient graph family with no concentration
 obeys the polygon lower bound at its original normalized perimeter. -/
 theorem quotientPolygonWidth_le_of_flatContinuous_graph_detection
@@ -125,35 +174,10 @@ theorem quotientPolygonWidth_le_of_flatContinuous_graph_detection
   intro f hf U _ hU hSmall M hM hμ n hDetect
   let b : C(X, IndicatorFilling.ComplementQuotient (torusOrbitArea G basis)) :=
     ⟨fun t => (A.quotientMassClass (f t)).val, hf⟩
-  let ρ := (torusOrbitArea G basis).real univ / 2 / max 1 (torusFillingPoincareConstant basis)
-  have hρ : 0 < ρ := div_pos (half_pos (ENNReal.toReal_pos hμ (measure_ne_top _ _)))
-    (zero_lt_one.trans_le (le_max_left _ _))
-  let W := quotientPolygonWidth A.frequencyPhase (n + 1)
-  have hApprox (δ : ℝ) (hδ : 0 < δ) : W ≠ ∞ ∧ W.toReal ≤ M + δ := by
-    let τ := min δ ρ / 2
-    have hτ : 0 < τ := half_pos (lt_min hδ hρ)
-    have hτρ : τ < ρ := (half_lt_self (lt_min hδ hρ)).trans_le (min_le_right _ _)
-    have hτδ : τ ≤ δ := (half_le_self (lt_min hδ hρ).le).trans (min_le_left _ _)
-    obtain ⟨a, _, ha⟩ := A.exists_quotientMass_graph_approximation hEffective q hq hOverlap
-      f hf U hU hSmall hM hτ
-    have hDetect' := (detectsCoverPower_iff_of_small_quotientFlatDist (quotientMassClassToFlat.comp a) b hμ n
-      (fun x => (ha x).1.trans_lt hτρ)).mpr hDetect
-    obtain ⟨x, hx⟩ := A.exists_quotientPolygonWidth_le_of_massContinuous_detection n hμ a hDetect'
-    let per := torusIndicatorClassPerimeter (liftTorusOrbitFillingClass (a x).val)
-    have hFin : per / (Nat.card G : ℝ≥0∞) ≠ ∞ :=
-      ENNReal.div_ne_top (a x).property (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
-    have hReal : (per / (Nat.card G : ℝ≥0∞)).toReal = quotientMassPerimeter (a x) := by
-      rw [ENNReal.toReal_div, ENNReal.toReal_natCast]
-      rfl
-    refine ⟨ne_top_of_le_ne_top hFin hx, ?_⟩
-    exact ((ENNReal.toReal_mono hFin hx).trans_eq hReal).trans ((ha x).2.trans (add_le_add le_rfl hτδ))
-  have hW : W ≠ ∞ := (hApprox 1 one_pos).1
-  have hWReal : W.toReal ≤ M := by
-    by_contra! h
-    have hδ := half_pos (sub_pos.mpr h)
-    have hm := (hApprox ((W.toReal - M) / 2) hδ).2
-    linarith only [h, hm]
-  rw [show quotientPolygonWidth A.frequencyPhase (n + 1) = W from rfl, ← ENNReal.ofReal_toReal hW]
-  exact ENNReal.ofReal_le_ofReal hWReal
+  refine A.quotientPolygonWidth_le_of_mass_approximations b M ?_ hμ n hDetect
+  intro τ hτ
+  obtain ⟨a, _, ha⟩ := A.exists_quotientMass_graph_approximation hEffective q hq hOverlap
+    f hf U hU hSmall hM hτ
+  exact ⟨a, ha⟩
 
 end MinMax.FlatTorus.AffineTorusAction

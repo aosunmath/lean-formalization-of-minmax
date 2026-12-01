@@ -91,6 +91,9 @@ import MinMax.FlatTorus.QuotientUniformSpliceStages
 import MinMax.FlatTorus.QuotientCubicalCellRefinement
 import MinMax.FlatTorus.QuotientUniformCubicalRefinement
 import MinMax.FlatTorus.QuotientCubicalLayer
+import MinMax.FlatTorus.QuotientCubicalDiscretization
+import MinMax.FlatTorus.QuotientCubicalApproximation
+import MinMax.FlatTorus.QuotientCubicalSweepouts
 import MinMax.FlatTorus.QuotientGridMassExtension
 import MinMax.FlatTorus.QuotientControlledMassInterpolation
 import MinMax.FlatTorus.QuotientGraphInterpolation
@@ -348,6 +351,7 @@ import MinMax.VolumeSpectrum.ParameterCube
 import MinMax.VolumeSpectrum.UnitGridFaces
 import MinMax.VolumeSpectrum.UnitGridCellAttachment
 import MinMax.VolumeSpectrum.UnitGridComplexExtension
+import MinMax.VolumeSpectrum.UnitGridComplexSubdivision
 import MinMax.VolumeSpectrum.CubicalCollarDiscretization
 import MinMax.VolumeSpectrum.CubicalCellRefinement
 import MinMax.VolumeSpectrum.CubicalRefinementAgreement

@@ -33,6 +33,20 @@ theorem hasQuotientBoundaryBounds_mono {r : ℝ} {B B' η η' : ℝ≥0∞}
   rintro c ⟨f, hf, U, hFin, hU, hMass, hLocal⟩
   exact ⟨f, hf, U, hFin, hU, hMass.trans hB, fun q => (hLocal q).trans hη⟩
 
+/-- A bound on lifted boundary mass gives the normalized quotient perimeter bound. -/
+theorem quotientMassPerimeter_le_of_hasQuotientBoundaryBounds {r : ℝ} {B : ℝ≥0} {η : ℝ≥0∞} :
+    letI := A.torusMulAction
+    ∀ c, A.HasQuotientBoundaryBounds r B η c →
+      quotientMassPerimeter c ≤ (B : ℝ) / (Nat.card G : ℝ) := by
+  let _ := A.torusMulAction
+  rintro c ⟨f, rfl, U, hFin, hU, hMass, _⟩
+  unfold quotientMassPerimeter torusFinitePerimeterClassPerimeter
+  change (torusIndicatorClassPerimeter (liftTorusOrbitFillingClass
+    (IndicatorFilling.project (torusOrbitArea G basis) f.val))).toReal / (Nat.card G : ℝ) ≤ _
+  rw [liftTorusOrbitFillingClass_project, torusIndicatorClassPerimeter_project,
+    torusAreaDensityPerimeter_eq_variation_univ _ U hU]
+  exact div_le_div_of_nonneg_right (ENNReal.toReal_mono ENNReal.coe_ne_top hMass) (Nat.cast_nonneg _)
+
 set_option maxHeartbeats 2000000 in
 /-- A whole layer of cells admits a common quotient refinement if each
 coarse boundary is sufficiently flat-close to its candidate anchor.

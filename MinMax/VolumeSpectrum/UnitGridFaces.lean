@@ -44,6 +44,34 @@ theorem isClosed_carrier : IsClosed f.carrier := by
   exact isClosed_iInter fun i => (isClosed_le continuous_const (continuous_apply i)).inter
     (isClosed_le (continuous_apply i) continuous_const)
 
+theorem isCompact_carrier : IsCompact f.carrier := by
+  have h : f.carrier = pi univ (fun i => Icc (f.lower i : ℝ)
+      ((f.lower i : ℝ) + (if i ∈ f.active then 1 else 0))) := by
+    ext x
+    simp [carrier, forall_and, Pi.le_def]
+  rw [h]
+  exact isCompact_univ_pi fun _ => isCompact_Icc
+
+theorem lower_mem_carrier : (fun i => (f.lower i : ℝ)) ∈ f.carrier := by
+  intro i
+  refine ⟨le_rfl, le_add_of_nonneg_right ?_⟩
+  split <;> norm_num
+
+/-- After division by a positive scale, every point of a face lies
+within one mesh unit of its lower vertex in the sup metric. -/
+theorem dist_div_lower_le [Fintype ι] {s : ℝ} (hs : 0 < s)
+    {x : ι → ℝ} (hx : x ∈ f.carrier) :
+    dist (fun i => x i / s) (fun i => (f.lower i : ℝ) / s) ≤ 1 / s := by
+  apply (dist_pi_le_iff (div_nonneg zero_le_one hs.le)).mpr
+  intro i
+  rw [Real.dist_eq, ← sub_div, abs_div, abs_of_pos hs]
+  apply div_le_div_of_nonneg_right _ hs.le
+  have hi := hx i
+  rw [abs_of_nonneg (sub_nonneg.mpr hi.1)]
+  have hUpper : x i ≤ (f.lower i : ℝ) + 1 :=
+    hi.2.trans (by split <;> linarith)
+  linarith
+
 theorem coordinate_eq_of_not_active {x : ι → ℝ} (hx : x ∈ f.carrier)
     {i : ι} (hi : i ∉ f.active) : x i = (f.lower i : ℝ) := by
   have h := hx i

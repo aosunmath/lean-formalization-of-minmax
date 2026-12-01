@@ -16,6 +16,38 @@ open scoped ENNReal
 
 variable {G : Type*} [Group G] [Finite G] {basis : LatticeBasis} (A : AffineTorusAction G basis)
 
+/-- Uniform absence of concentration for normalized quotient boundary
+measures gives uniformly small lifted mass on preimages of quotient balls. -/
+theorem exists_lifted_ball_bound_of_quotient_noConcentration {X : Type*}
+    (U : X → VectorMeasure (Torus basis) Plane) :
+    letI := A.torusMulAction
+    letI := A.orbitMetric
+    let q := torusOrbitProjection G basis
+    (∀ ε : ℝ, 0 < ε → ∃ r > 0,
+      ∀ x y, A.quotientBoundaryMeasure (U x) (ball y r) ≤ ENNReal.ofReal ε) →
+    ∀ ε : ℝ, 0 < ε → ∃ r > 0, ∀ x p,
+      (U x).variation (q ⁻¹' ball (q p) r) ≤ ENNReal.ofReal ε := by
+  let _ := A.torusMulAction
+  let _ := A.orbitMetric
+  intro q hConc ε hε
+  let d : ℝ := Nat.card G
+  have hd : 0 < d := by
+    dsimp [d]
+    exact_mod_cast Nat.card_pos (α := G)
+  have hDeg : (Nat.card G : ℝ≥0∞) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
+  obtain ⟨r, hr, hBound⟩ := hConc (ε / d) (div_pos hε hd)
+  refine ⟨r, hr, fun x p => ?_⟩
+  have h : (Nat.card G : ℝ≥0∞) * A.quotientBoundaryMeasure (U x) (ball (q p) r) ≤
+      (Nat.card G : ℝ≥0∞) * ENNReal.ofReal (ε / d) := by
+    gcongr
+    exact hBound x (q p)
+  rw [A.quotientBoundaryMeasure_apply (U x) _ measurableSet_ball,
+    ENNReal.mul_div_cancel hDeg (ENNReal.natCast_ne_top _),
+    ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg _)] at h
+  convert h using 2
+  change ε = d * (ε / d)
+  field_simp [hd.ne']
+
 /-- A compact flat-continuous quotient family with uniform absence of mass
 concentration has a uniform parameter scale for the discrete splice chains.
 The perimeter and jump estimates are in the torus normalization. -/
@@ -43,26 +75,9 @@ theorem exists_uniform_quotient_parameter_spliceChains_bounded
   dsimp only
   let _ := A.torusMulAction
   let _ := A.orbitMetric
-  let q := torusOrbitProjection G basis
   intro f hCont U hFin hU hConc M ε hM hε
-  let d : ℝ := Nat.card G
-  have hd : 0 < d := by
-    dsimp [d]
-    exact_mod_cast Nat.card_pos (α := G)
-  have hDeg : (Nat.card G : ℝ≥0∞) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
-  obtain ⟨r, hr, hBound⟩ := hConc (ε / (4 * d)) (by positivity)
-  have hLiftBound (x : X) (p : Torus basis) :
-      (U x).variation (q ⁻¹' ball (q p) r) ≤ ENNReal.ofReal (ε / 4) := by
-    have h : (Nat.card G : ℝ≥0∞) * A.quotientBoundaryMeasure (U x) (ball (q p) r) ≤
-        (Nat.card G : ℝ≥0∞) * ENNReal.ofReal (ε / (4 * d)) := by
-      gcongr
-      exact hBound x (q p)
-    rw [A.quotientBoundaryMeasure_apply (U x) _ measurableSet_ball,
-      ENNReal.mul_div_cancel hDeg (ENNReal.natCast_ne_top _),
-      ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg _)] at h
-    convert h using 2
-    change ε / 4 = d * (ε / (4 * d))
-    field_simp [hd.ne']
+  obtain ⟨r, hr, hLiftBound⟩ := A.exists_lifted_ball_bound_of_quotient_noConcentration U hConc
+    (ε / 4) (by positivity)
   obtain ⟨η, R, hη, hR, hRLe, hInterp⟩ :=
     A.exists_quotientIndicatorSpliceChain_of_small_liftedFlatDist_bounded hr hε
   let _ := quotientLiftedIndicatorFlatMetric (G := G) (basis := basis)
