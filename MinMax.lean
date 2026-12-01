@@ -27,6 +27,8 @@ import MinMax.FlatTorus.HomologyStrata
 import MinMax.FlatTorus.TorusObstruction
 import MinMax.FlatTorus.QuotientObstruction
 import MinMax.VolumeSpectrum.ProjectiveObstruction
+import MinMax.VolumeSpectrum.CoverPowerParameterHomeomorph
+import MinMax.VolumeSpectrum.FiniteLevelSetLayers
 import MinMax.VolumeSpectrum.FillingSection
 import MinMax.FlatTorus.AreaPhase
 import MinMax.FlatTorus.TorusAreaTrace
@@ -94,6 +96,10 @@ import MinMax.FlatTorus.QuotientCubicalLayer
 import MinMax.FlatTorus.QuotientCubicalDiscretization
 import MinMax.FlatTorus.QuotientCubicalApproximation
 import MinMax.FlatTorus.QuotientCubicalSweepouts
+import MinMax.FlatTorus.QuotientClassBoundaryMeasure
+import MinMax.FlatTorus.QuotientFourierDensitySweepout
+import MinMax.FlatTorus.QuotientDensitySpectrum
+import MinMax.FlatTorus.TrivialAffineSpectrum
 import MinMax.FlatTorus.QuotientGridMassExtension
 import MinMax.FlatTorus.QuotientControlledMassInterpolation
 import MinMax.FlatTorus.QuotientGraphInterpolation

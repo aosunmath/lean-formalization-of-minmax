@@ -1,5 +1,6 @@
 import MinMax.FlatTorus.LoopFamilyFilling
 import MinMax.FlatTorus.Systole
+import MinMax.FlatTorus.TorusLatticeReference
 
 /-!
 # Finite truncations of summable torus loop families
@@ -143,5 +144,68 @@ theorem finiteSubfamily_totalLength (D : SupportedLoopFamily H) (s : Finset D.In
     (D.finiteSubfamily s).totalLength = ∑ j ∈ s, D.length j := by
   change (∑' j : {j : D.Index // j ∈ s}, D.length j) = ∑ j ∈ s, D.length j
   exact s.tsum_subtype _
+
+set_option maxHeartbeats 1300000 in
+/-- Once a truncation retains every loop of nonzero winding, its omitted
+loops bound an integer density with a quadratic bound in the omitted length. -/
+theorem exists_tail_integerDensity {D : SupportedLoopFamily H}
+    {U : VectorMeasure (Torus basis) Plane} (hD : D.Represents U) (s : Finset D.Index)
+    (hs : ∀ j, D.loopMeasure j univ ≠ 0 → j ∈ s) :
+    ∃ u : Lp ℝ 1 (latticeArea basis), (∀ᵐ q ∂latticeArea basis, ∃ k : ℤ, u q = k) ∧
+      ‖u‖ ≤ (D.totalLength - ∑ j ∈ s, D.length j)^2 / (4 * Real.pi) ∧
+      ∀ (ω : ContinuousOneForm basis) (hω : ContDiff ℝ 1 (fun p : Plane => ω (p : Torus basis))),
+        areaDensityBoundary ω hω u = vectorMeasureOneFormEval (U - ∑ j ∈ s, D.loopMeasure j) ω := by
+  classical
+  let E : SupportedLoopFamily H := {
+    Index := {j : D.Index // j ∉ s}
+    countable := inferInstance
+    base := fun j => D.base j
+    loop := fun j => D.loop j
+    lipschitzBound := fun j => D.lipschitzBound j
+    lipschitz := fun j => D.lipschitz j
+    simple := fun j => D.simple j
+    supported := fun j => D.supported j
+    summableLength := D.summableLength.subtype _ }
+  have hMeasure (j : E.Index) : E.loopMeasure j = D.loopMeasure j := by
+    apply torusPathVectorMeasure_eq_of_same_source
+  have hRest : E.Represents (U - ∑ j ∈ s, D.loopMeasure j) := by
+    intro B hB
+    simp only [hMeasure, sub_apply, D.finset_sum_loopMeasure_apply]
+    exact s.hasSum_iff_compl.mp (hD B hB)
+  have hClosed (j : E.Index) :
+      liftTorusPath basis (E.initialLift j) (E.loop j) (E.initialLift_coe j) 0 =
+      liftTorusPath basis (E.initialLift j) (E.loop j) (E.initialLift_coe j) 1 := by
+    have hw : E.loopMeasure j univ = 0 := by
+      rw [hMeasure]
+      by_contra h
+      exact j.property (hs j h)
+    unfold loopMeasure at hw
+    rw [torusPathVectorMeasure_univ _ _ _ (E.lipschitz j)] at hw
+    rw [liftTorusPath_zero]
+    exact (sub_eq_zero.mp hw).symm
+  let v (j : E.Index) := projectedLoopFilling (E.initialLift j) (E.loop j) (E.initialLift_coe j)
+    (E.lipschitz j) (hClosed j)
+  have hSpec (j : E.Index) := projectedLoopFilling_spec (E.initialLift j) (E.loop j)
+    (E.initialLift_coe j) (E.lipschitz j) (hClosed j)
+  have hv : Summable (fun j => ‖v j‖) :=
+    Summable.of_nonneg_of_le (fun _ => norm_nonneg _) (fun j => (hSpec j).2.1)
+      (E.summable_sq_length.div_const _)
+  have hSum : HasSum v (∑' j, v j) := (Summable.of_norm hv).hasSum
+  have hLength : E.totalLength = D.totalLength - ∑ j ∈ s, D.length j := by
+    have h := D.summableLength.sum_add_tsum_subtype_compl s
+    change (∑ j ∈ s, D.length j) + E.totalLength = D.totalLength at h
+    linarith only [h]
+  refine ⟨∑' j, v j, ae_integer_of_hasSum_L1 (fun j => (hSpec j).1) hSum, ?_, ?_⟩
+  · rw [← hLength]
+    exact E.norm_tsum_le_of_component_filling_bounds _ fun j => (hSpec j).2.1
+  · intro ω hω
+    have hVar : Summable fun j => (E.loopMeasure j).variation.real univ := by
+      simpa only [Measure.real_def, E.variation_loopMeasure_univ] using E.summableLength
+    have hEval := hasSum_vectorMeasureOneFormEval E.loopMeasure _ E.variation_loopMeasure_lt_top hVar hRest
+      ω.continuous.measurable ω.norm_coe_le_norm
+    have hTerm (j : E.Index) : areaDensityBoundary ω hω (v j) =
+        vectorMeasureOneFormEval (E.loopMeasure j) ω := by
+      exact (hSpec j).2.2 ω hω
+    exact (hSum.mapL (areaDensityBoundary ω hω)).unique (by simpa only [hTerm] using hEval)
 
 end MinMax.FlatTorus.SupportedLoopFamily
