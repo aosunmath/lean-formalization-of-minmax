@@ -231,6 +231,9 @@ import MinMax.FlatTorus.TorusPolyhedralFlatDistance
 import MinMax.FlatTorus.TorusPolyhedralFlatCompletion
 import MinMax.FlatTorus.TorusPolyhedralSegments
 import MinMax.FlatTorus.TorusPolyhedralBoundaryMap
+import MinMax.FlatTorus.TorusPolyhedralBoundaryKernel
+import MinMax.FlatTorus.TorusPolyhedralModTwo
+import MinMax.FlatTorus.TorusPolyhedralSubdivisions
 import MinMax.FlatTorus.LipschitzPathGraphCover
 import MinMax.FlatTorus.PlanePathGraphCarriers
 import MinMax.FlatTorus.ProjectedDerivativeVariation
