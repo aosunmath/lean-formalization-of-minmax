@@ -23,7 +23,7 @@ set_option maxHeartbeats 2200000 in
 in `L¹` to a common invariant anchor admits simultaneous splice stages
 along a subsequence. The stages preserve the local variation bounds up
 to the anchor's variation and the prescribed error. -/
-theorem exists_simultaneous_splice_stages_of_l1_tendsto
+theorem exists_simultaneous_splice_stages_of_l1_tendsto_at_centers
     {J : Type*} [Fintype J]
     (f₀ : ℕ → J → IndicatorFilling (latticeArea basis)) (a : IndicatorFilling (latticeArea basis))
     (U₀ : ℕ → J → VectorMeasure (Torus basis) Plane) (V : VectorMeasure (Torus basis) Plane)
@@ -38,11 +38,12 @@ theorem exists_simultaneous_splice_stages_of_l1_tendsto
     letI := A.torusMulAction
     letI := A.orbitMetric
     let π := torusOrbitProjection G basis
+    let N := (torusCutCoverCenters basis hr).card
     (∀ n j (g : G), ∀ᵐ x ∂latticeArea basis, (f₀ n j).val (g⁻¹ • x) = (f₀ n j).val x) →
     (∀ g : G, ∀ᵐ x ∂latticeArea basis, a.val (g⁻¹ • x) = a.val x) →
     (∀ n j x, (U₀ n j).variation.real (π ⁻¹' ball (π x) r) +
       V.variation.real (π ⁻¹' ball (π x) r) ≤ η) →
-    ∃ k : ℕ → ℕ, StrictMono k ∧ ∃ N > 0,
+    ∃ k : ℕ → ℕ, StrictMono k ∧
       ∃ p : ℕ → Finset (Fin N) → J → IndicatorFilling (latticeArea basis),
         (∀ n j, p n ∅ j = f₀ (k n) j ∧ p n Finset.univ j = a) ∧
         (∀ n T j (g : G), ∀ᵐ x ∂latticeArea basis, (p n T j).val (g⁻¹ • x) = (p n T j).val x) ∧
@@ -60,7 +61,8 @@ theorem exists_simultaneous_splice_stages_of_l1_tendsto
   classical
   let _ := A.torusMulAction
   let _ := A.orbitMetric
-  intro π hfInv₀ haInv hLocal₀
+  intro π N hfInv₀ haInv hLocal₀
+  have hN : 0 < N := torusCutCoverCenters_card_pos basis hr
   obtain ⟨ν, s, hs, hWeak⟩ := exists_subseq_torusVectorMeasure_variations_weak_finite
     (fun j n => U₀ n j) (fun j n => hMass n j)
   let f (n : ℕ) (j : J) := f₀ (s n) j
@@ -92,8 +94,8 @@ theorem exists_simultaneous_splice_stages_of_l1_tendsto
     · exact inferInstanceAs (IsFiniteMeasure (U z.1 z.2).variation)
     · exact inferInstanceAs (IsFiniteMeasure (ν j : Measure (Torus basis)))
     · exact inferInstanceAs (IsFiniteMeasure V.variation)
-  obtain ⟨k₀, hk₀, N, hN, o, S, C, hS, hSep, hCover, hNull, hCut⟩ :=
-    A.exists_common_invariant_torusCutPartition_of_l1 μ f a hNear hr
+  obtain ⟨k₀, hk₀, o, S, C, hS, hSep, hCover, hNull, hCut⟩ :=
+    A.exists_common_invariant_torusCutPartition_of_l1_at_centers μ f a hNear hr
   let D (i : Fin N) := ε / (2 * (N : ℝ))
   have hNR : 0 < (N : ℝ) := by exact_mod_cast hN
   have hD (i : Fin N) : 0 < D i := div_pos hε (by positivity)
@@ -143,7 +145,7 @@ theorem exists_simultaneous_splice_stages_of_l1_tendsto
       (measureReal_mono (hS i).2.1 (measure_ne_top _ _))).trans (hLocal₀ (s (k n)) j (o i)))
     (hn₀ (n + n₀) (Nat.le_add_left _ _)).2
   choose p hEnd hVal hPer hVert hHorz hNorm using hStages
-  refine ⟨s ∘ k, hs.comp hk, N, hN, p, hEnd, ?_, ?_, ?_, ?_, hNorm, ?_⟩
+  refine ⟨s ∘ k, hs.comp hk, p, hEnd, ?_, ?_, ?_, ?_, hNorm, ?_⟩
   · intro n T j g
     have hInv (x : Torus basis) : g⁻¹ • x ∈ ⋃ i ∈ T, S i ↔ x ∈ ⋃ i ∈ T, S i := by
       simp only [mem_iUnion]
@@ -176,5 +178,48 @@ theorem exists_simultaneous_splice_stages_of_l1_tendsto
     refine ⟨W, hWfin, fun ω => by rw [hVal]; exact hW ω, fun E => (hWV E).trans ?_⟩
     have hSum := Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ T) (fun i _ _ => hc n i)
     exact add_le_add le_rfl (ENNReal.ofReal_le_ofReal (by linarith only [hSum, hError n, hε]))
+
+/-- Simultaneous splice stages along a subsequence of families tending
+in `L¹` to a common invariant anchor. -/
+theorem exists_simultaneous_splice_stages_of_l1_tendsto
+    {J : Type*} [Fintype J]
+    (f₀ : ℕ → J → IndicatorFilling (latticeArea basis)) (a : IndicatorFilling (latticeArea basis))
+    (U₀ : ℕ → J → VectorMeasure (Torus basis) Plane) (V : VectorMeasure (Torus basis) Plane)
+    [∀ n j, IsFiniteMeasure (U₀ n j).variation] [IsFiniteMeasure V.variation]
+    (hNear₀ : ∀ j, Tendsto (fun n => ‖(f₀ n j).val - a.val‖) atTop (𝓝 0))
+    (hU₀ : ∀ n j (ω : SmoothTorusOneForm basis), areaDensityBoundary ω.val ω.property (f₀ n j).val =
+      vectorMeasureOneFormEval (U₀ n j) ω.val)
+    (hV : ∀ ω : SmoothTorusOneForm basis, areaDensityBoundary ω.val ω.property a.val =
+      vectorMeasureOneFormEval V ω.val) {B : ℝ≥0}
+    (hMass : ∀ n j, (U₀ n j).variation univ ≤ (B : ℝ≥0∞)) {r ε η : ℝ}
+    (hr : 0 < r) (hε : 0 < ε) :
+    letI := A.torusMulAction
+    letI := A.orbitMetric
+    let π := torusOrbitProjection G basis
+    (∀ n j (g : G), ∀ᵐ x ∂latticeArea basis, (f₀ n j).val (g⁻¹ • x) = (f₀ n j).val x) →
+    (∀ g : G, ∀ᵐ x ∂latticeArea basis, a.val (g⁻¹ • x) = a.val x) →
+    (∀ n j x, (U₀ n j).variation.real (π ⁻¹' ball (π x) r) +
+      V.variation.real (π ⁻¹' ball (π x) r) ≤ η) →
+    ∃ k : ℕ → ℕ, StrictMono k ∧ ∃ N > 0,
+      ∃ p : ℕ → Finset (Fin N) → J → IndicatorFilling (latticeArea basis),
+        (∀ n j, p n ∅ j = f₀ (k n) j ∧ p n Finset.univ j = a) ∧
+        (∀ n T j (g : G), ∀ᵐ x ∂latticeArea basis, (p n T j).val (g⁻¹ • x) = (p n T j).val x) ∧
+        (∀ n T j, torusAreaDensityPerimeter (p n T j).val ≤
+          ENNReal.ofReal ((U₀ (k n) j).variation.real univ + ε)) ∧
+        (∀ n T i, i ∉ T → ∀ j, torusFillingMassCost (p n T j) (p n (insert i T) j) ≤
+          ENNReal.ofReal (η + ε)) ∧
+        (∀ n T j l, torusFillingMassCost (p n T j) (p n T l) ≤
+          ENNReal.ofReal ((torusFillingMassCost (f₀ (k n) j) (f₀ (k n) l)).toReal + ε)) ∧
+        (∀ n T j, ‖(p n T j).val - a.val‖ ≤ ‖(f₀ (k n) j).val - a.val‖) ∧
+        ∀ n T j, ∃ W : VectorMeasure (Torus basis) Plane, IsFiniteMeasure W.variation ∧
+          (∀ ω : SmoothTorusOneForm basis, areaDensityBoundary ω.val ω.property (p n T j).val =
+            vectorMeasureOneFormEval W ω.val) ∧
+          ∀ E, W.variation E ≤ (U₀ (k n) j).variation E + V.variation E + ENNReal.ofReal ε := by
+  let _ := A.torusMulAction
+  let _ := A.orbitMetric
+  intro π hf ha hLocal
+  obtain ⟨k, hk, p, hStage⟩ := A.exists_simultaneous_splice_stages_of_l1_tendsto_at_centers
+    f₀ a U₀ V hNear₀ hU₀ hV hMass hr hε hf ha hLocal
+  exact ⟨k, hk, _, torusCutCoverCenters_card_pos basis hr, p, hStage⟩
 
 end MinMax.FlatTorus.AffineTorusAction

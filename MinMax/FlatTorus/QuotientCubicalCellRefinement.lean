@@ -208,10 +208,7 @@ theorem exists_uniform_quotient_cubical_refinement_in_l1_ball
   let _ := IndicatorFilling.l1ClassMetric (torusOrbitArea G basis)
   intro π m hV
   let J := {z : Vertex d // OnBoundary L z}
-  have hFinite : ({z : Vertex d | OnBoundary L z}).Finite :=
-    (Set.Finite.pi' (fun _ : Fin (d + 1) => Set.finite_Icc (-L) L)).subset
-      (fun x hx i => abs_le.mp (hx.1 i))
-  let _ : Fintype J := hFinite.fintype
+  let _ : Fintype J := (finite_setOf_onBoundary d L).fintype
   obtain ⟨ρ, hρ, K, _, hStage⟩ := A.exists_uniform_quotientSpliceStages_near_anchor
     (J := J) a V B hr hε η.coe_nonneg hV
   let M : ℤ := max 8 (2 * (K : ℤ) + 2)

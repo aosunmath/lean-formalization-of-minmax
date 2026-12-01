@@ -1,10 +1,18 @@
 import MinMax.VolumeSpectrum.CubicalCollarDiscretization
+import Mathlib.Data.Fintype.Pi
+import Mathlib.Data.Int.Interval
 
 /-! # Refinement of a whole cubical cell from simultaneous stages -/
 
 namespace MinMax.CubicalCollar
 
 open Finset
+
+/-- The boundary of an integer cube has finitely many lattice vertices. -/
+theorem finite_setOf_onBoundary (d : ℕ) (L : ℤ) :
+    ({z : Vertex d | OnBoundary L z} : Set (Vertex d)).Finite :=
+  (Set.Finite.pi' (fun _ : Fin (d + 1) => Set.finite_Icc (-L) L)).subset
+    (fun _ hx i => abs_le.mp (hx.1 i))
 
 /-- The integer supremum radius of a centered lattice vertex. -/
 def vertexRadius {d : ℕ} (x : Vertex d) : ℤ :=
