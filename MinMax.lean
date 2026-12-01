@@ -223,6 +223,10 @@ import MinMax.VolumeSpectrum.LipschitzArcLength
 import MinMax.VolumeSpectrum.SimpleArcMeasure
 import MinMax.FlatTorus.TorusLoopCurrent
 import MinMax.FlatTorus.TorusDyadicLoopFlatApproximation
+import MinMax.FlatTorus.TorusPolygonalCycleApproximation
+import MinMax.FlatTorus.TorusPolyhedralDensities
+import MinMax.FlatTorus.TorusPolyhedralParityApproximation
+import MinMax.FlatTorus.TorusPolyhedralFlatDistance
 import MinMax.FlatTorus.LipschitzPathGraphCover
 import MinMax.FlatTorus.PlanePathGraphCarriers
 import MinMax.FlatTorus.ProjectedDerivativeVariation
@@ -358,6 +362,7 @@ import MinMax.VolumeSpectrum.UnitGridFaces
 import MinMax.VolumeSpectrum.UnitGridCellAttachment
 import MinMax.VolumeSpectrum.UnitGridComplexExtension
 import MinMax.VolumeSpectrum.UnitGridComplexSubdivision
+import MinMax.VolumeSpectrum.CubicalSimplexRealization
 import MinMax.VolumeSpectrum.CubicalCollarDiscretization
 import MinMax.VolumeSpectrum.CubicalCellRefinement
 import MinMax.VolumeSpectrum.CubicalRefinementAgreement

@@ -159,6 +159,25 @@ private theorem planeTriangleSweepEval_eq_setIntegral (a t z : Plane) {φ : Plan
       simpa only [smul_eq_mul, mul_zero, mul_one, f] using
         intervalIntegral.smul_integral_comp_mul_left (a := (0 : ℝ)) (b := 1) f r
 
+/-- The signed area of an oriented triangle has an integrable integer
+density and evaluates continuous functions by the triangle parameter map. -/
+theorem exists_integral_planar_triangle_density (a t z : Plane) :
+    ∃ u : Lp ℝ 1 (volume : Measure Plane),
+      (∀ᵐ x ∂(volume : Measure Plane), ∃ n : ℤ, u x = n) ∧
+      ‖u‖ = |parallelogramDet t z| / 2 ∧
+      ∀ φ : Plane → ℝ, Continuous φ → (∫ x, u x * φ x) = planeTriangleSweepEval a t z φ := by
+  obtain ⟨f, _, hfi, _, hz, _, hMass, _, hEval⟩ :=
+    exists_supported_planarDensity_of_affine_image a t z triangleParameters measurableSet_triangleParameters
+      ((isCompact_Icc.prod isCompact_Icc).isBounded.subset triangleParameters_subset)
+  let hf := (memLp_one_iff_integrable).mpr hfi
+  let u := hf.toLp f
+  have hu : (u : Plane → ℝ) =ᵐ[volume] f := hf.coeFn_toLp
+  refine ⟨u, hu.mono (fun x hx => hx ▸ hz x), ?_, fun φ hφ => ?_⟩
+  · rw [L1.norm_eq_integral_norm, integral_congr_ae (hu.mono fun x hx => congrArg norm hx),
+      hMass, volume_triangleParameters, mul_one_div]
+  · rw [integral_congr_ae (hu.mono fun x hx => congrArg (· * φ x) hx), hEval,
+      ← planeTriangleSweepEval_eq_setIntegral a t z hφ]
+
 /-- The triangle density is carried by every convex set containing its
 three ordered vertices. -/
 theorem exists_supported_integral_planar_triangle_filling (a t z : Plane) :
