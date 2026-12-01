@@ -174,6 +174,14 @@ private theorem ae_all_lattice_translates (F : Torus basis → Plane) (hF : Meas
   have htranslate := (measurePreserving_add_left (volume : Measure Plane) (z : Plane)).quasiMeasurePreserving
   exact (htranslate.comp (hmp.quasiMeasurePreserving.mono_right Measure.restrict_le_self.absolutelyContinuous)).ae hp
 
+/-- A plane property holding almost everywhere also holds on every lattice
+translate of almost every fundamental-domain lift. -/
+theorem ae_torusFractionalLift_all_lattice_translates {p : Plane → Prop}
+    (hp : ∀ᵐ x ∂(volume : Measure Plane), p x) :
+    ∀ᵐ q ∂latticeArea basis, ∀ z : lattice basis, p ((z : Plane) + torusFractionalLift basis q) :=
+  ae_all_lattice_translates basis (torusFractionalLift basis) (measurable_torusFractionalLift basis)
+    (torusFractionalLift_mem_fundamentalDomain basis) (coe_torusFractionalLift basis) hp
+
 /-- Periodize a plane density by summing its lattice translates. -/
 noncomputable def projectPlanarDensity (f : Plane → ℝ) : Torus basis → ℝ :=
   QuotientAddGroup.automorphize f
@@ -321,20 +329,26 @@ theorem integrable_projectPlanarDensity {f : Plane → ℝ} (hf : Measurable f) 
   integrable_projectPlanarDensity_of_integrable basis hf
     ((memLp_one_iff_integrable).mp (hfc.memLp_of_bound hf.aestronglyMeasurable C (Eventually.of_forall hC)))
 
+/-- A compactly supported planar density periodizes by one finite sum
+over the whole torus when evaluated at fundamental-domain lifts. -/
+theorem exists_finset_projectPlanarDensity_eq_sum {f : Plane → ℝ} (hf : HasCompactSupport f) :
+    ∃ s : Finset (lattice basis), ∀ q : Torus basis,
+      projectPlanarDensity basis f q = ∑ z ∈ s, f ((z : Plane) + torusFractionalLift basis q) := by
+  classical
+  obtain ⟨s, hs⟩ := exists_finset_support_translates basis hf
+  refine ⟨s, fun q => ?_⟩
+  conv_lhs => rw [← coe_torusFractionalLift basis q, projectPlanarDensity_coe basis]
+  exact tsum_eq_sum (fun z hz => hs _ (torusFractionalLift_mem_fundamentalDomain basis q) z hz)
+
 /-- Periodization of an integer-valued compactly supported planar
 density gives an integer-valued torus density. -/
 theorem projectPlanarDensity_integer {f : Plane → ℝ} (hf : HasCompactSupport f)
     (hInt : ∀ x, ∃ n : ℤ, f x = n) (q : Torus basis) : ∃ n : ℤ, projectPlanarDensity basis f q = n := by
   classical
-  obtain ⟨s, hs⟩ := exists_finset_support_translates basis hf
-  obtain ⟨F, _, hF, hq⟩ := exists_measurable_fundamentalDomain_section basis
+  obtain ⟨s, hs⟩ := exists_finset_projectPlanarDensity_eq_sum basis hf
   choose n hn using hInt
-  refine ⟨∑ z ∈ s, n ((z : Plane) + F q), ?_⟩
-  calc
-    projectPlanarDensity basis f q = ∑ z ∈ s, f ((z : Plane) + F q) := by
-      conv_lhs => rw [← hq q, projectPlanarDensity_coe basis]
-      exact tsum_eq_sum (fun z hz => hs (F q) (hF q) z hz)
-    _ = _ := by simp only [hn, Int.cast_sum]
+  exact ⟨∑ z ∈ s, n ((z : Plane) + torusFractionalLift basis q), by
+    rw [hs q]; simp only [hn, Int.cast_sum]⟩
 
 /-- Integrating the periodization against a torus test pulls back the test
 to the plane. This identity uses the unnormalized flat area. -/

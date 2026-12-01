@@ -99,6 +99,7 @@ import MinMax.FlatTorus.QuotientCubicalSweepouts
 import MinMax.FlatTorus.QuotientClassBoundaryMeasure
 import MinMax.FlatTorus.QuotientFourierDensitySweepout
 import MinMax.FlatTorus.QuotientDensitySpectrum
+import MinMax.FlatTorus.DensitySpectrumFormula
 import MinMax.FlatTorus.QuotientPolygonCompetitors
 import MinMax.FlatTorus.TrivialAffineSpectrum
 import MinMax.FlatTorus.QuotientGridMassExtension
@@ -119,6 +120,10 @@ import MinMax.FlatTorus.AffineCanonicalFilling
 import MinMax.FlatTorus.AffineSupportedLoops
 import MinMax.FlatTorus.AffineInessentialCarriers
 import MinMax.FlatTorus.PlanarTriangleFilling
+import MinMax.FlatTorus.PlanarTriangleCoordinates
+import MinMax.FlatTorus.PlanarTriangleSubdivision
+import MinMax.FlatTorus.PlanarTriangleArrangement
+import MinMax.FlatTorus.PlanarTriangleHalfspaces
 import MinMax.FlatTorus.PlanarPolygonApproximation
 import MinMax.FlatTorus.PlanarFourierSweep
 import MinMax.FlatTorus.PlanarLipschitzEnergy
@@ -232,6 +237,12 @@ import MinMax.FlatTorus.TorusPolyhedralFlatCompletion
 import MinMax.FlatTorus.TorusPolyhedralSegments
 import MinMax.FlatTorus.TorusPolyhedralBoundaryMap
 import MinMax.FlatTorus.TorusPolyhedralBoundaryKernel
+import MinMax.FlatTorus.TorusPolyhedralCoordinates
+import MinMax.FlatTorus.TorusPolyhedralHalfspaces
+import MinMax.FlatTorus.TorusFundamentalTriangles
+import MinMax.FlatTorus.TorusFundamentalTriangleDensities
+import MinMax.FlatTorus.TorusFundamentalRefinement
+import MinMax.FlatTorus.TorusPolyhedralSaturation
 import MinMax.FlatTorus.TorusPolyhedralModTwo
 import MinMax.FlatTorus.TorusPolyhedralSubdivisions
 import MinMax.FlatTorus.LipschitzPathGraphCover
@@ -370,6 +381,7 @@ import MinMax.VolumeSpectrum.UnitGridCellAttachment
 import MinMax.VolumeSpectrum.UnitGridComplexExtension
 import MinMax.VolumeSpectrum.UnitGridComplexSubdivision
 import MinMax.VolumeSpectrum.CubicalSimplexRealization
+import MinMax.VolumeSpectrum.ProjectiveSignedSimplexRealization
 import MinMax.VolumeSpectrum.CubicalCollarDiscretization
 import MinMax.VolumeSpectrum.CubicalCellRefinement
 import MinMax.VolumeSpectrum.CubicalRefinementAgreement

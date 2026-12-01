@@ -149,6 +149,35 @@ theorem sum_length_containing (h : ι → ℝ≥0) (i : ι) :
     ENNReal.toReal_ofReal (Finset.sum_nonneg fun S _ => length_nonneg h S)] using
     (congrArg ENNReal.toReal hm).symm
 
+/-- The cardinality-weighted sum of all layer lengths is the total height. -/
+theorem sum_card_mul_length (h : ι → ℝ≥0) :
+    ∑ S : Finset ι, (S.card : ℝ) * length h S = ∑ i, (h i : ℝ) := by
+  classical
+  calc
+    ∑ S : Finset ι, (S.card : ℝ) * length h S =
+        ∑ S : Finset ι, ∑ i ∈ S, length h S := by
+      apply Finset.sum_congr rfl
+      intro S _
+      simp
+    _ = ∑ i, ∑ S : Finset ι, if i ∈ S then length h S else 0 := by
+      simp_rw [show ∀ S : Finset ι, (∑ i ∈ S, length h S) =
+          ∑ i : ι, if i ∈ S then length h S else 0 by
+        intro S
+        rw [← Finset.sum_filter]
+        apply Finset.sum_congr
+        · ext i
+          simp
+        · simp]
+      exact Finset.sum_comm
+    _ = ∑ i, ∑ S ∈ ((Finset.univ : Finset (Finset ι)).filter (i ∈ ·)), length h S := by
+      apply Finset.sum_congr rfl
+      intro i _
+      rw [Finset.sum_filter]
+    _ = ∑ i, (h i : ℝ) := by
+      apply Finset.sum_congr rfl
+      intro i _
+      exact sum_length_containing h i
+
 /-- Summing the weights of a nested family over the sets containing each
 coordinate recovers exactly those weights as the lengths of the layers. -/
 theorem length_of_chain_weights (F : Finset (Finset ι))

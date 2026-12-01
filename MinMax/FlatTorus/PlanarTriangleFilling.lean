@@ -97,7 +97,8 @@ theorem planeTriangleSweepEval_exteriorDerivative (a t z : Plane)
   simp only [h₁, h₂, h₃, add_sub_cancel_left, h₄]
   ring
 
-private def triangleParameters : Set (ℝ × ℝ) :=
+/-- The reference triangle with its bottom edge omitted. -/
+def triangleParameters : Set (ℝ × ℝ) :=
   {p | p.1 ∈ Ioc 0 1 ∧ p.2 ∈ Ioc 0 p.1}
 
 private theorem measurableSet_triangleParameters : MeasurableSet triangleParameters :=
@@ -159,24 +160,59 @@ private theorem planeTriangleSweepEval_eq_setIntegral (a t z : Plane) {φ : Plan
       simpa only [smul_eq_mul, mul_zero, mul_one, f] using
         intervalIntegral.smul_integral_comp_mul_left (a := (0 : ℝ)) (b := 1) f r
 
+/-- The signed indicator of the triangle with ordered vertices
+\(a,a+t,a+t+z\), using \(0<u\le r\le1\) as its parameter domain. -/
+noncomputable def planarTriangleDensity (a t z : Plane) : Plane → ℝ :=
+  planarAffineImageDensity a t z triangleParameters
+
+private theorem planarTriangleDensity_aux (a t z : Plane) :
+    let f := planarTriangleDensity a t z
+    Integrable f volume ∧ HasCompactSupport f ∧ (∀ x, ∃ n : ℤ, f x = n) ∧
+      (∫ x, ‖f x‖) = |parallelogramDet t z| / 2 ∧
+      ∀ φ : Plane → ℝ, Continuous φ → (∫ x, f x * φ x) = planeTriangleSweepEval a t z φ := by
+  obtain ⟨_, hInt, hSupport, hz, _, hNorm, _, hEval⟩ :=
+    planarAffineImageDensity_spec a t z triangleParameters measurableSet_triangleParameters
+    ((isCompact_Icc.prod isCompact_Icc).isBounded.subset triangleParameters_subset)
+  refine ⟨hInt, hSupport, hz, ?_, fun φ hφ => ?_⟩
+  · simpa only [planarTriangleDensity, volume_triangleParameters, mul_one_div] using hNorm
+  · change (∫ x, planarAffineImageDensity a t z triangleParameters x * φ x) = _
+    rw [hEval, ← planeTriangleSweepEval_eq_setIntegral a t z hφ]
+
+theorem integrable_planarTriangleDensity (a t z : Plane) : Integrable (planarTriangleDensity a t z) volume :=
+  (planarTriangleDensity_aux a t z).1
+
+theorem hasCompactSupport_planarTriangleDensity (a t z : Plane) : HasCompactSupport (planarTriangleDensity a t z) :=
+  (planarTriangleDensity_aux a t z).2.1
+
+/-- The signed triangle indicator as an \(L^1\) density. -/
+noncomputable def planarTriangleDensityL1 (a t z : Plane) : Lp ℝ 1 (volume : Measure Plane) :=
+  ((memLp_one_iff_integrable).mpr (integrable_planarTriangleDensity a t z)).toLp (planarTriangleDensity a t z)
+
+theorem ae_planarTriangleDensityL1 (a t z : Plane) :
+    (planarTriangleDensityL1 a t z : Plane → ℝ) =ᵐ[volume] planarTriangleDensity a t z :=
+  ((memLp_one_iff_integrable).mpr (integrable_planarTriangleDensity a t z)).coeFn_toLp
+
+/-- The planar triangle indicator has integer values, mass equal to its
+area, and the usual signed integral on continuous tests. -/
+theorem planarTriangleDensityL1_spec (a t z : Plane) :
+    let u := planarTriangleDensityL1 a t z
+    (∀ᵐ x ∂(volume : Measure Plane), ∃ n : ℤ, u x = n) ∧
+      ‖u‖ = |parallelogramDet t z| / 2 ∧
+      ∀ φ : Plane → ℝ, Continuous φ → (∫ x, u x * φ x) = planeTriangleSweepEval a t z φ := by
+  obtain ⟨_, _, hz, hMass, hEval⟩ := planarTriangleDensity_aux a t z
+  have hu := ae_planarTriangleDensityL1 a t z
+  refine ⟨hu.mono (fun x hx => hx ▸ hz x), ?_, fun φ hφ => ?_⟩
+  · rw [L1.norm_eq_integral_norm, integral_congr_ae (hu.mono fun x hx => congrArg norm hx), hMass]
+  · rw [integral_congr_ae (hu.mono fun x hx => congrArg (· * φ x) hx), hEval φ hφ]
+
 /-- The signed area of an oriented triangle has an integrable integer
 density and evaluates continuous functions by the triangle parameter map. -/
 theorem exists_integral_planar_triangle_density (a t z : Plane) :
     ∃ u : Lp ℝ 1 (volume : Measure Plane),
       (∀ᵐ x ∂(volume : Measure Plane), ∃ n : ℤ, u x = n) ∧
       ‖u‖ = |parallelogramDet t z| / 2 ∧
-      ∀ φ : Plane → ℝ, Continuous φ → (∫ x, u x * φ x) = planeTriangleSweepEval a t z φ := by
-  obtain ⟨f, _, hfi, _, hz, _, hMass, _, hEval⟩ :=
-    exists_supported_planarDensity_of_affine_image a t z triangleParameters measurableSet_triangleParameters
-      ((isCompact_Icc.prod isCompact_Icc).isBounded.subset triangleParameters_subset)
-  let hf := (memLp_one_iff_integrable).mpr hfi
-  let u := hf.toLp f
-  have hu : (u : Plane → ℝ) =ᵐ[volume] f := hf.coeFn_toLp
-  refine ⟨u, hu.mono (fun x hx => hx ▸ hz x), ?_, fun φ hφ => ?_⟩
-  · rw [L1.norm_eq_integral_norm, integral_congr_ae (hu.mono fun x hx => congrArg norm hx),
-      hMass, volume_triangleParameters, mul_one_div]
-  · rw [integral_congr_ae (hu.mono fun x hx => congrArg (· * φ x) hx), hEval,
-      ← planeTriangleSweepEval_eq_setIntegral a t z hφ]
+      ∀ φ : Plane → ℝ, Continuous φ → (∫ x, u x * φ x) = planeTriangleSweepEval a t z φ :=
+  ⟨planarTriangleDensityL1 a t z, planarTriangleDensityL1_spec a t z⟩
 
 /-- The triangle density is carried by every convex set containing its
 three ordered vertices. -/

@@ -40,20 +40,29 @@ private noncomputable def rectangularCoordinates : (ℝ × ℝ) ≃ᵐ Plane :=
 private theorem rectangularCoordinates_volume_preserving : MeasurePreserving rectangularCoordinates volume volume := by
   exact (PiLp.volume_preserving_toLp (ι := Fin 2)).comp (volume_preserving_piFinTwo (fun _ => ℝ)).symm
 
-/-- A bounded measurable region swept by a plane affine map defines an
-integer density carried by the image. Its mass is the absolute Jacobian
-times the parameter area. -/
-theorem exists_supported_planarDensity_of_affine_image (a t z : Plane) (K : Set (ℝ × ℝ))
+/-- The signed indicator of the image of a planar affine map. A map with
+zero determinant gives the zero two-dimensional density. -/
+noncomputable def planarAffineImageDensity (a t z : Plane) (K : Set (ℝ × ℝ)) : Plane → ℝ :=
+  if parallelogramDet t z = 0 then 0 else
+    ((fun p : ℝ × ℝ => a + (p.1 • t + p.2 • z)) '' K).indicator
+      (fun _ => if 0 < parallelogramDet t z then 1 else -1)
+
+/-- The signed indicator of an affine image integrates by change of
+variables with the signed determinant. -/
+theorem planarAffineImageDensity_spec (a t z : Plane) (K : Set (ℝ × ℝ))
     (hK : MeasurableSet K) (hKb : Bornology.IsBounded K) :
-    ∃ f : Plane → ℝ, Measurable f ∧ Integrable f volume ∧ HasCompactSupport f ∧
+    let f := planarAffineImageDensity a t z K
+    Measurable f ∧ Integrable f volume ∧ HasCompactSupport f ∧
       (∀ x, ∃ n : ℤ, f x = n) ∧ (∀ x, ‖f x‖ ≤ 1) ∧
       (∫ x, ‖f x‖) = |parallelogramDet t z| * (volume K).toReal ∧
       Function.support f ⊆ (fun p : ℝ × ℝ => a + (p.1 • t + p.2 • z)) '' K ∧
       ∀ ψ : Plane → ℝ, (∫ x, f x * ψ x) =
         ∫ p in K, parallelogramDet t z * ψ (a + (p.1 • t + p.2 • z)) := by
+  dsimp only
   let δ := parallelogramDet t z
   by_cases hδ : δ = 0
-  · refine ⟨0, measurable_const, integrable_zero _ _ _, HasCompactSupport.zero, fun _ => ⟨0, by simp⟩,
+  · rw [planarAffineImageDensity, ite_eq_left (show parallelogramDet t z = 0 from hδ)]
+    refine ⟨measurable_const, integrable_zero _ _ _, HasCompactSupport.zero, fun _ => ⟨0, by simp⟩,
       fun _ => by simp, ?_, ?_, fun ψ => ?_⟩ <;> simp [show parallelogramDet t z = 0 from hδ]
   let L := parallelogramLinearMap t z
   have hL : LinearMap.det L ≠ 0 := by rw [det_parallelogramLinearMap]; exact hδ
@@ -118,7 +127,18 @@ theorem exists_supported_planarDensity_of_affine_image (a t z : Plane) (K : Set 
         rw [integral_smul_measure, integral_const_mul, smul_eq_mul, ← mul_assoc]
         simp only [k, ENNReal.toReal_ofReal (abs_nonneg _), ← hε]
       _ = _ := (hpres.integral_comp T.measurableEmbedding (fun x => δ * ψ x)).symm
-  refine ⟨F, hF, hFint, hFc, fun x => ?_, hFbound, ?_, ?_, fun ψ => by simpa only [hT] using hEval ψ⟩
+  have hDef : planarAffineImageDensity a t z K = F := by
+    rw [planarAffineImageDensity, ite_eq_right (show parallelogramDet t z ≠ 0 from hδ)]
+    have hImage : (fun p : ℝ × ℝ => a + (p.1 • t + p.2 • z)) '' K = S :=
+      congrArg (fun f : (ℝ × ℝ) → Plane => f '' K) (funext hT).symm
+    rw [hImage]
+    by_cases h : 0 < parallelogramDet t z
+    · have h' : 0 < δ := h
+      simp [F, ε, h, h']
+    · have h' : ¬ 0 < δ := h
+      simp [F, ε, h, h']
+  rw [hDef]
+  refine ⟨hF, hFint, hFc, fun x => ?_, hFbound, ?_, ?_, fun ψ => by simpa only [hT] using hEval ψ⟩
   · by_cases hx : x ∈ S
     · exact ⟨ε, indicator_of_mem hx _⟩
     · exact ⟨0, by simp [F, hx]⟩
@@ -136,6 +156,19 @@ theorem exists_supported_planarDensity_of_affine_image (a t z : Plane) (K : Set 
       _ = (ε : ℝ) * ∫ x, F x := by simp_rw [hsign, integral_const_mul]
       _ = _ := by rw [hArea, mul_left_comm (ε : ℝ), hεδ, mul_comm]
   · simpa only [S, show (T : (ℝ × ℝ) → Plane) = _ from funext hT] using hFs
+
+/-- A bounded measurable region swept by a plane affine map defines an
+integer density carried by the image. Its mass is the absolute Jacobian
+times the parameter area. -/
+theorem exists_supported_planarDensity_of_affine_image (a t z : Plane) (K : Set (ℝ × ℝ))
+    (hK : MeasurableSet K) (hKb : Bornology.IsBounded K) :
+    ∃ f : Plane → ℝ, Measurable f ∧ Integrable f volume ∧ HasCompactSupport f ∧
+      (∀ x, ∃ n : ℤ, f x = n) ∧ (∀ x, ‖f x‖ ≤ 1) ∧
+      (∫ x, ‖f x‖) = |parallelogramDet t z| * (volume K).toReal ∧
+      Function.support f ⊆ (fun p : ℝ × ℝ => a + (p.1 • t + p.2 • z)) '' K ∧
+      ∀ ψ : Plane → ℝ, (∫ x, f x * ψ x) =
+        ∫ p in K, parallelogramDet t z * ψ (a + (p.1 • t + p.2 • z)) :=
+  ⟨planarAffineImageDensity a t z K, planarAffineImageDensity_spec a t z K hK hKb⟩
 
 /-- A bounded measurable region swept by a plane affine map defines an
 integer density with mass equal to the absolute Jacobian times the area. -/

@@ -18,7 +18,7 @@ private theorem integral_torusTriangleDensity_one (a b c : Plane) :
   simpa [planeTriangleSweepEval, intervalIntegral.integral_const, intervalIntegral.integral_mul_const,
     integral_id, div_eq_mul_inv, mul_comm] using h
 
-private theorem exists_integerConstant_of_same_areaDensityBoundary {u v : Lp ℝ 1 (latticeArea basis)}
+theorem exists_integerConstant_of_same_areaDensityBoundary {u v : Lp ℝ 1 (latticeArea basis)}
     (hu : ∀ᵐ q ∂latticeArea basis, ∃ k : ℤ, u q = k) (hv : ∀ᵐ q ∂latticeArea basis, ∃ k : ℤ, v q = k)
     (h : ∀ ω : SmoothTorusOneForm basis,
       areaDensityBoundary ω.val ω.property u = areaDensityBoundary ω.val ω.property v) :
@@ -101,7 +101,7 @@ theorem torusPolyhedralDensities_const_one :
     rw [hc] at hk
     exact hk ▸ hw
 
-private theorem torusPolyhedralDensities_const_int (k : ℤ) :
+theorem torusPolyhedralDensities_const_int (k : ℤ) :
     Lp.const 1 (latticeArea basis) (k : ℝ) ∈ torusPolyhedralDensities basis := by
   have hz : k • Lp.const 1 (latticeArea basis) (1 : ℝ) = Lp.const 1 (latticeArea basis) (k : ℝ) := by
     rw [← Int.cast_smul_eq_zsmul ℝ]

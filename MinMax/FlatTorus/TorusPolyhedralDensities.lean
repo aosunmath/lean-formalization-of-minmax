@@ -34,17 +34,17 @@ theorem torusSegmentEval_add_lattice (a b : Plane) (z : lattice basis)
 /-- Periodized signed area of the oriented triangle with ordered vertices
 `a`, `b`, and `c`. -/
 noncomputable def torusTriangleDensity (basis : LatticeBasis) (a b c : Plane) : Lp ℝ 1 (latticeArea basis) :=
-  projectPlanarDensityL1 basis (exists_integral_planar_triangle_density a (b - a) (c - b)).choose
+  projectPlanarDensityL1 basis (planarTriangleDensityL1 a (b - a) (c - b))
 
 theorem ae_integer_torusTriangleDensity (a b c : Plane) :
     ∀ᵐ q ∂latticeArea basis, ∃ n : ℤ, torusTriangleDensity basis a b c q = n :=
-  ae_projectPlanarDensityL1_integer basis _ (exists_integral_planar_triangle_density a (b - a) (c - b)).choose_spec.1
+  ae_projectPlanarDensityL1_integer basis _ (planarTriangleDensityL1_spec a (b - a) (c - b)).1
 
 theorem norm_torusTriangleDensity_le (a b c : Plane) :
     ‖torusTriangleDensity basis a b c‖ ≤ |parallelogramDet (b - a) (c - b)| / 2 := by
   unfold torusTriangleDensity
   exact (norm_projectPlanarDensityL1_le basis _).trans_eq
-    (exists_integral_planar_triangle_density a (b - a) (c - b)).choose_spec.2.1
+    (planarTriangleDensityL1_spec a (b - a) (c - b)).2.1
 
 /-- Testing the projected triangle integrates the lifted test function
 against its signed Euclidean area. -/
@@ -53,8 +53,21 @@ theorem integral_torusTriangleDensity (a b c : Plane) (φ : C(Torus basis, ℝ))
       planeTriangleSweepEval a (b - a) (c - b) (fun x : Plane => φ (x : Torus basis)) := by
   unfold torusTriangleDensity
   rw [integral_projectPlanarDensityL1_mul]
-  exact (exists_integral_planar_triangle_density a (b - a) (c - b)).choose_spec.2.2 _
+  exact (planarTriangleDensityL1_spec a (b - a) (c - b)).2.2 _
     (φ.continuous.comp (continuous_quotient_mk' : Continuous fun p : Plane => (p : Torus basis)))
+
+/-- The projected triangle density is a finite sum of its oriented
+planar indicator on lattice translates of the fundamental-domain lift. -/
+theorem exists_finset_torusTriangleDensity_eq_sum (a b c : Plane) :
+    ∃ s : Finset (lattice basis), ∀ᵐ q ∂latticeArea basis,
+      torusTriangleDensity basis a b c q =
+        ∑ z ∈ s, planarTriangleDensity a (b - a) (c - b) ((z : Plane) + torusFractionalLift basis q) := by
+  obtain ⟨s, hs⟩ := exists_finset_projectPlanarDensity_eq_sum basis
+    (hasCompactSupport_planarTriangleDensity a (b - a) (c - b))
+  let u := planarTriangleDensityL1 a (b - a) (c - b)
+  have hAe := (ae_projectPlanarDensityL1 basis u).trans
+    (ae_projectPlanarDensity_congr basis (ae_planarTriangleDensityL1 a (b - a) (c - b)))
+  exact ⟨s, hAe.mono fun q hq => hq.trans (hs q)⟩
 
 /-- Stokes's formula for the projected triangle. -/
 theorem areaDensityBoundary_torusTriangleDensity (a b c : Plane) (ω : ContinuousOneForm basis)
