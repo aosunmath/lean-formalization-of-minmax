@@ -1,4 +1,7 @@
-import MinMax.FlatTorus.QuotientCubicalSweepouts
+import MinMax.FlatTorus.LocalOrbitGeometry
+import MinMax.FlatTorus.QuotientIndicatorFlatMetric
+import MinMax.FlatTorus.QuotientSpectrum
+import MinMax.FlatTorus.Spectrum
 
 /-! # The torus polygon formula as the order-one quotient case -/
 
@@ -125,5 +128,60 @@ theorem torusOrbitArea_trivialAction (basis : LatticeBasis) :
   let _ := (trivialAction basis).torusMulAction
   rw [torusOrbitArea, Nat.card_eq_fintype_card, Fintype.card_unique]
   simp
+
+/-- Every torus indicator is the pullback of a filling on the quotient
+by the one-element group. -/
+theorem surjective_liftTorusOrbitFilling_trivialAction (basis : LatticeBasis) :
+    letI := (trivialAction basis).torusMulAction
+    Surjective (liftTorusOrbitFilling (G := TrivialGroup) (basis := basis)) := by
+  let A := trivialAction basis
+  let _ := A.torusMulAction
+  let _ := A.orbitMetric
+  let e : Torus basis ≃ᵢ TorusOrbit TrivialGroup basis := {
+    toEquiv := (trivialGroupOrbitEquiv (Torus basis)).symm
+    isometry_toFun := isometry_torusOrbitProjection_trivialAction basis }
+  let E := e.toHomeomorph.toMeasurableEquiv
+  let μ := latticeArea basis
+  let ν := torusOrbitArea TrivialGroup basis
+  have hE : MeasurePreserving E μ ν := by
+    refine ⟨E.measurable, ?_⟩
+    change μ.map (torusOrbitProjection TrivialGroup basis) = ν
+    exact (torusOrbitArea_trivialAction basis).symm
+  intro f
+  let u := f.val ∘ E.symm
+  have hu : MemLp u 1 ν := (Lp.memLp f.val).comp_measurePreserving hE.symm
+  let g : IndicatorFilling ν := ⟨hu.toLp u, by
+    filter_upwards [hu.coeFn_toLp, hE.symm.quasiMeasurePreserving.ae f.property] with q hq h01
+    rw [hq]
+    exact h01⟩
+  refine ⟨g, Subtype.ext (Lp.ext ?_)⟩
+  filter_upwards [liftTorusOrbitFilling_ae g, hE.quasiMeasurePreserving.ae hu.coeFn_toLp] with x hx hg
+  change (liftTorusOrbitFilling g).val x = g.val (E x) at hx
+  change g.val (E x) = f.val (E.symm (E x)) at hg
+  rw [hx, hg, E.symm_apply_apply]
+
+/-- Lifting from the quotient by the one-element group identifies its
+flat filling classes isometrically with the torus flat filling classes. -/
+noncomputable def trivialQuotientFlatFillingEquiv (basis : LatticeBasis) :
+    letI := (trivialAction basis).torusMulAction
+    letI := quotientLiftedIndicatorFlatMetric (G := TrivialGroup) (basis := basis)
+    letI := torusIndicatorFlatMetric (basis := basis)
+    IndicatorFilling.ComplementQuotient (torusOrbitArea TrivialGroup basis) ≃ᵢ
+      IndicatorFilling.ComplementQuotient (latticeArea basis) := by
+  let _ := (trivialAction basis).torusMulAction
+  let _ := quotientLiftedIndicatorFlatMetric (G := TrivialGroup) (basis := basis)
+  let _ := torusIndicatorFlatMetric (basis := basis)
+  let F := liftTorusOrbitFillingClass (G := TrivialGroup) (basis := basis)
+  have hF : Isometry F := by
+    apply Isometry.of_dist_eq
+    intro a b
+    change torusIndicatorFlatDist (F a) (F b) = torusIndicatorFlatDist (F a) (F b) / (Nat.card TrivialGroup : ℝ)
+    rw [Nat.card_eq_fintype_card, Fintype.card_unique, Nat.cast_one, div_one]
+  have hSurj : Surjective F := by
+    intro c
+    obtain ⟨f, rfl⟩ := Quotient.mk''_surjective c
+    obtain ⟨g, rfl⟩ := surjective_liftTorusOrbitFilling_trivialAction basis f
+    exact ⟨IndicatorFilling.project (torusOrbitArea TrivialGroup basis) g, liftTorusOrbitFillingClass_project g⟩
+  exact { toEquiv := Equiv.ofBijective F ⟨hF.injective, hSurj⟩, isometry_toFun := hF }
 
 end MinMax.FlatTorus.AffineTorusAction

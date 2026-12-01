@@ -99,6 +99,7 @@ import MinMax.FlatTorus.QuotientCubicalSweepouts
 import MinMax.FlatTorus.QuotientClassBoundaryMeasure
 import MinMax.FlatTorus.QuotientFourierDensitySweepout
 import MinMax.FlatTorus.QuotientDensitySpectrum
+import MinMax.FlatTorus.QuotientPolygonCompetitors
 import MinMax.FlatTorus.TrivialAffineSpectrum
 import MinMax.FlatTorus.QuotientGridMassExtension
 import MinMax.FlatTorus.QuotientControlledMassInterpolation
@@ -227,6 +228,8 @@ import MinMax.FlatTorus.TorusPolygonalCycleApproximation
 import MinMax.FlatTorus.TorusPolyhedralDensities
 import MinMax.FlatTorus.TorusPolyhedralParityApproximation
 import MinMax.FlatTorus.TorusPolyhedralFlatDistance
+import MinMax.FlatTorus.TorusPolyhedralFlatCompletion
+import MinMax.FlatTorus.TorusPolyhedralSegments
 import MinMax.FlatTorus.LipschitzPathGraphCover
 import MinMax.FlatTorus.PlanePathGraphCarriers
 import MinMax.FlatTorus.ProjectedDerivativeVariation
