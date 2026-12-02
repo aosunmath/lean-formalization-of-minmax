@@ -13,7 +13,8 @@ open scoped ENNReal
 variable {G : Type*} [Group G] [Fintype G] {basis : LatticeBasis} (A : AffineTorusAction G basis)
 
 omit [Fintype G] in
-private theorem transportIndicatorFilling_areaThreshold (g : G) (u : Lp ℝ 1 (latticeArea basis)) (k : ℤ) :
+/-- Transporting an indicator commutes with taking an integer superlevel. -/
+theorem transportIndicatorFilling_areaThreshold (g : G) (u : Lp ℝ 1 (latticeArea basis)) (k : ℤ) :
     A.transportIndicatorFilling g (torusAreaThresholdFilling u k) =
       torusAreaThresholdFilling (A.transportDensity g 1 u) k := by
   apply Subtype.ext
@@ -28,7 +29,8 @@ private theorem transportIndicatorFilling_areaThreshold (g : G) (u : Lp ℝ 1 (l
   exact hq
 
 omit [Group G] [Fintype G] in
-private theorem areaThreshold_mem_polyhedral (w : torusPolyhedralDensities basis) (k : ℤ) :
+/-- Integer superlevels of a polyhedral density are polyhedral. -/
+theorem areaThreshold_mem_polyhedral (w : torusPolyhedralDensities basis) (k : ℤ) :
     (torusAreaThresholdFilling w.val k).val ∈ torusPolyhedralDensities basis := by
   obtain ⟨v, hv⟩ := exists_torusPolyhedralDensity_int_map w (fun n => if k < n then 1 else 0)
   have he : (torusAreaThresholdFilling w.val k).val = v.val := by

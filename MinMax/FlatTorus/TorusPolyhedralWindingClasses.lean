@@ -20,6 +20,10 @@ private theorem latticeFromCoordinates_repr (k : Fin 2 → ℤ) (i : Fin 2) :
 noncomputable def latticeParityRepresentative (basis : LatticeBasis) (r : Fin 2 → Fin 2) : lattice basis :=
   latticeFromCoordinates basis fun i => ((r i).val : ℤ)
 
+@[simp] theorem latticeParityRepresentative_repr (r : Fin 2 → Fin 2) (i : Fin 2) :
+    (basis.restrictScalars ℤ).repr (latticeParityRepresentative basis r) i = (r i).val :=
+  latticeFromCoordinates_repr _ _
+
 theorem exists_latticeParityRepresentative_evenDifference (z : lattice basis) :
     ∃ (r : Fin 2 → Fin 2) (w : lattice basis), z - latticeParityRepresentative basis r = w + w := by
   let k (i : Fin 2) : ℤ := (basis.restrictScalars ℤ).repr z i
