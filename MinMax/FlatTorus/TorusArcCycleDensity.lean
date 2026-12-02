@@ -89,14 +89,15 @@ private theorem exists_arc_density_relative_to_endpoints
       translatedReferenceLoopEval_lattice_shift z q ω]
     ring
 
-private noncomputable def endpointEval {E : Type*} [AddCommGroup E] (w : Torus basis → E) :
+/-- Evaluate a finite integer endpoint chain against a function into an additive group. -/
+noncomputable def endpointEval {E : Type*} [AddCommGroup E] (w : Torus basis → E) :
     (Torus basis →₀ ℤ) →+ E :=
   Finsupp.liftAddHom fun x =>
     { toFun := fun k => k • w x
       map_zero' := zero_zsmul _
       map_add' := fun i j => add_zsmul _ i j }
 
-private theorem endpointEval_single {E : Type*} [AddCommGroup E] (w : Torus basis → E)
+@[simp] theorem endpointEval_single {E : Type*} [AddCommGroup E] (w : Torus basis → E)
     (x : Torus basis) (k : ℤ) : endpointEval w (Finsupp.single x k) = k • w x :=
   Finsupp.liftAddHom_apply_single _ x k
 
@@ -187,6 +188,19 @@ private theorem ArcGeneratedMeasure.exists_endpoint_chain
       rw [map_neg, hEval ω hω, vectorMeasureOneFormEval_neg, Submodule.coe_neg, map_neg]
       simp only [latticeReferenceEval, map_neg, Finsupp.neg_apply, neg_mul]
       ring
+
+/-- The finite oriented endpoint chain of an arc-generated measure is
+uniquely determined by evaluation on exact forms. -/
+theorem ArcGeneratedMeasure.existsUnique_endpoint_chain
+    {H : Set (Torus basis)} {U : VectorMeasure (Torus basis) Plane} (hU : ArcGeneratedMeasure H U) :
+    ∃! d : Torus basis →₀ ℤ, ∀ ψ : C(Torus basis, ℝ), ψ ∈ differentiableTestAlgebra basis →
+      vectorMeasureOneFormEval U (testDerivative ψ) = endpointEval ψ d := by
+  choose p hp using (show ∀ q : Torus basis, ∃ x : Plane, (x : Torus basis) = q from
+    QuotientAddGroup.mk_surjective)
+  obtain ⟨d, _, _, _, _, _, hExact, _⟩ := hU.exists_endpoint_chain p hp
+  refine ⟨d, hExact, fun e he => sub_eq_zero.mp (endpointChain_eq_zero_of_exact_tests (e - d) ?_)⟩
+  intro ψ hψ
+  rw [map_sub, ← he ψ hψ, ← hExact ψ hψ, sub_self]
 
 /-- Every arc-generated measure vanishing on exact forms has an integral
 relative density and a lattice label. -/

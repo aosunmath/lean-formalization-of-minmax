@@ -82,4 +82,49 @@ theorem segment_inter_eq_empty_or_lineMap_segment (a b c d : Plane) :
   · left
     rw [← hImage, not_nonempty_iff_eq_empty.mp hN, image_empty]
 
+/-- Nonparallel planar segments meet in at most one point. -/
+theorem subsingleton_segment_inter_of_det_ne_zero (a b c d : Plane)
+    (hdet : parallelogramDet (b - a) (d - c) ≠ 0) :
+    (segment ℝ a b ∩ segment ℝ c d).Subsingleton := by
+  rintro x ⟨hx₁, hx₂⟩ y ⟨hy₁, hy₂⟩
+  rw [segment_eq_image'] at hx₁ hx₂ hy₁ hy₂
+  obtain ⟨r, _, hr⟩ := hx₁
+  obtain ⟨s, _, hs⟩ := hy₁
+  obtain ⟨u, _, hu⟩ := hx₂
+  obtain ⟨v, _, hv⟩ := hy₂
+  have hL : x - y = (r - s) • (b - a) := by
+    rw [← hr, ← hs]
+    change (a + r • (b - a)) - (a + s • (b - a)) = _
+    rw [add_sub_add_left_eq_sub, sub_smul]
+  have hR : x - y = (u - v) • (d - c) := by
+    rw [← hu, ← hv]
+    change (c + u • (d - c)) - (c + v • (d - c)) = _
+    rw [add_sub_add_left_eq_sub, sub_smul]
+  have hZero : (r - s) * parallelogramDet (b - a) (d - c) = 0 := by
+    have hh := congrArg (fun p => parallelogramDet p (d - c)) (hL.symm.trans hR)
+    simp only [parallelogramDet, PiLp.smul_apply, smul_eq_mul] at hh ⊢
+    linear_combination hh
+  have hrs := (mul_eq_zero.mp hZero).resolve_right hdet
+  apply sub_eq_zero.mp
+  rw [hL, hrs, zero_smul]
+
+/-- Projecting nonparallel segments to the torus produces only finitely
+many intersection points. -/
+theorem finite_inter_range_torusSegmentPath_of_det_ne_zero (a b c d : Plane)
+    (hdet : parallelogramDet (b - a) (d - c) ≠ 0) :
+    (range (torusSegmentPath basis a b) ∩ range (torusSegmentPath basis c d)).Finite := by
+  classical
+  obtain ⟨s, hs⟩ := exists_finset_lattice_translates_segment_inter (basis := basis) a b c d
+  let π (x : Plane) := (x : Torus basis)
+  let C (z : lattice basis) := segment ℝ a b ∩ segment ℝ ((z : Plane) + c) ((z : Plane) + d)
+  have hF (z : lattice basis) : (C z).Finite := by
+    apply Set.Subsingleton.finite
+    apply subsingleton_segment_inter_of_det_ne_zero
+    rwa [add_sub_add_left_eq_sub]
+  apply (s.finite_toSet.biUnion (fun z _ => (hF z).image π)).subset
+  intro q hq
+  obtain ⟨x, hx, rfl⟩ := (range_torusSegmentPath a b ▸ hq.1 : q ∈ π '' segment ℝ a b)
+  obtain ⟨z, hz, hC⟩ := (hs x).mp ⟨hx, hq.2⟩
+  exact mem_iUnion.mpr ⟨z, mem_iUnion.mpr ⟨hz, mem_image_of_mem π hC⟩⟩
+
 end MinMax.FlatTorus

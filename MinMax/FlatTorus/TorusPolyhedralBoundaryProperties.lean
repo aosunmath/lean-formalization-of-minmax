@@ -9,7 +9,8 @@ open MeasureTheory Set
 
 variable {basis : LatticeBasis}
 
-private theorem boundary_triangle_eq_segment_sum (a b c : Plane) :
+/-- The oriented boundary of a projected triangle is its three oriented edges. -/
+theorem boundary_triangle_eq_segment_sum (a b c : Plane) :
     (torusPolyhedralBoundary basis ⟨torusTriangleDensity basis a b c, torusTriangleDensity_mem_polyhedral a b c⟩).val =
       torusSegmentVectorMeasure basis a b + torusSegmentVectorMeasure basis b c - torusSegmentVectorMeasure basis a c := by
   let t : torusPolyhedralDensities basis := ⟨_, torusTriangleDensity_mem_polyhedral a b c⟩

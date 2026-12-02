@@ -124,6 +124,47 @@ theorem torusSegmentVectorMeasure_univ (a b : Plane) :
     liftTorusPath_torusSegmentPath]
   exact congrArg (· - a) (Path.segment a b).target
 
+/-- The vector measure of a projected segment has constant density
+equal to its displacement with respect to pushed-forward parameter measure. -/
+theorem torusSegmentVectorMeasure_eq_withDensity_const (a b : Plane) :
+    torusSegmentVectorMeasure basis a b =
+      (Measure.map (torusSegmentPath basis a b).extend ((volume : Measure ℝ).restrict (Ioc 0 1))).withDensityᵥ
+        (fun _ => b - a) := by
+  let γ := torusSegmentPath basis a b
+  have hγ : Measurable γ.extend := γ.extend.continuous.measurable
+  let ρ := (volume : Measure ℝ).restrict (Ioc 0 1)
+  let ν := Measure.map γ.extend ρ
+  let _ : IsFiniteMeasure ν := Measure.isFiniteMeasure_map ρ γ.extend
+  change torusSegmentVectorMeasure basis a b = ν.withDensityᵥ (fun _ => b - a)
+  rw [torusSegmentVectorMeasure, torusPathVectorMeasure, liftTorusPath_torusSegmentPath,
+    WithDensityᵥEq.congr_ae (planeSegment_velocity a b)]
+  apply VectorMeasure.ext
+  intro s hs
+  rw [VectorMeasure.map_apply _ hγ hs, withDensityᵥ_apply (integrable_const _) (hγ hs),
+    withDensityᵥ_apply (integrable_const _) hs]
+  simp only [integral_const, Measure.restrict_apply_univ, Measure.real_def, ν, ρ, Measure.map_apply hγ hs]
+
+/-- On a short nonconstant projected segment, the vector measure of a
+measurable subset is its length times the segment's oriented unit tangent. -/
+theorem torusSegmentVectorMeasure_apply_unitTangent (a b : Plane) (hne : a ≠ b)
+    (hshort : ENNReal.ofReal ‖b - a‖ < latticeSystole basis) {s : Set (Torus basis)} (hs : MeasurableSet s) :
+    torusSegmentVectorMeasure basis a b s =
+      ((μH[1] : Measure (Torus basis)).restrict (range (torusSegmentPath basis a b))).real s •
+        (‖b - a‖⁻¹ • (b - a)) := by
+  rw [← variation_torusSegmentVectorMeasure_of_length_lt_systole a b hne hshort,
+    torusSegmentVectorMeasure_eq_withDensity_const]
+  let ρ := (volume : Measure ℝ).restrict (Ioc 0 1)
+  let ν := Measure.map (torusSegmentPath basis a b).extend ρ
+  let _ : IsFiniteMeasure ν := Measure.isFiniteMeasure_map ρ (torusSegmentPath basis a b).extend
+  let v := b - a
+  have hv : ‖v‖ ≠ 0 := norm_ne_zero_iff.mpr (sub_ne_zero.mpr hne.symm)
+  change (ν.withDensityᵥ fun _ => v) s = (ν.withDensityᵥ fun _ => v).variation.real s • (‖v‖⁻¹ • v)
+  rw [withDensityᵥ_apply (integrable_const _) hs, integral_const, ν.variation_withDensityᵥ (integrable_const _),
+    withDensity_const]
+  simp only [Measure.restrict_apply_univ, Measure.real_def, Measure.smul_apply, smul_smul]
+  congr 1
+  rw [smul_eq_mul, ENNReal.toReal_mul, toReal_enorm, mul_comm ‖v‖, mul_assoc, mul_inv_cancel₀ hv, mul_one]
+
 namespace TorusPolygonalLoop
 
 /-- The sum of the oriented segment measures of a projected polygonal loop. -/

@@ -253,6 +253,16 @@ import MinMax.FlatTorus.TorusPolyhedralSubdivisions
 import MinMax.FlatTorus.TorusPolyhedralIntersections
 import MinMax.FlatTorus.TorusPolyhedralBoundaryProperties
 import MinMax.FlatTorus.TorusPolyhedralAmbientParity
+import MinMax.FlatTorus.TorusShortSegmentCoefficients
+import MinMax.FlatTorus.TorusPolyhedralAmbientMass
+import MinMax.FlatTorus.TorusAmbientPolyhedralFlatCost
+import MinMax.FlatTorus.TorusAmbientPolyhedralFlatGroup
+import MinMax.FlatTorus.TorusAmbientPolyhedralCompletion
+import MinMax.FlatTorus.TorusPolyhedralEndpoints
+import MinMax.FlatTorus.TorusPolyhedralCyclesModTwo
+import MinMax.FlatTorus.TorusPolyhedralCycleWinding
+import MinMax.FlatTorus.TorusPolyhedralEvenWinding
+import MinMax.FlatTorus.TorusBalancedPolyhedralFlow
 import MinMax.FlatTorus.AffinePolyhedralDensities
 import MinMax.FlatTorus.TorusFlatAreaIntegerCoarea
 import MinMax.FlatTorus.AffinePolyhedralApproximation
