@@ -229,6 +229,7 @@ import MinMax.FlatTorus.TorusIndicatorFourierApproximation
 import MinMax.FlatTorus.TorusIntegerBoundaryDecomposition
 import MinMax.FlatTorus.CrystallographicRestriction
 import MinMax.FlatTorus.TranslationQuotient
+import MinMax.FlatTorus.TranslationReducedOrbitMetric
 import MinMax.FlatTorus.CyclicRotationStrata
 import MinMax.FlatTorus.Winding
 import MinMax.VolumeSpectrum.LipschitzArcLength
@@ -236,6 +237,8 @@ import MinMax.VolumeSpectrum.SimpleArcMeasure
 import MinMax.FlatTorus.TorusLoopCurrent
 import MinMax.FlatTorus.TorusDyadicLoopFlatApproximation
 import MinMax.FlatTorus.TorusPolygonalCycleApproximation
+import MinMax.FlatTorus.TorusPolygonalReferenceChains
+import MinMax.FlatTorus.TorusLoopFamilyAmbientApproximation
 import MinMax.FlatTorus.TorusPolyhedralDensities
 import MinMax.FlatTorus.TorusPolyhedralParityApproximation
 import MinMax.FlatTorus.TorusPolyhedralFlatDistance
@@ -279,6 +282,7 @@ import MinMax.FlatTorus.AffinePolyhedralChains
 import MinMax.FlatTorus.AffineAmbientPolyhedralFlatAction
 import MinMax.FlatTorus.TorusDisjointSegmentMass
 import MinMax.FlatTorus.AffineQuotientSegmentTransfer
+import MinMax.FlatTorus.AffinePolyhedralEndpoints
 import MinMax.FlatTorus.AffineFixedIndicatorClasses
 import MinMax.FlatTorus.AffineAmbientIndicatorEquivariance
 import MinMax.FlatTorus.TorusFlatAreaIntegerCoarea

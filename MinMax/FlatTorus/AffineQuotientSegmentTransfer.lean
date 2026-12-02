@@ -136,25 +136,41 @@ theorem orbitPolyhedralTransfer_eq_zero_of_mirror_segment (h : G) (hNe : h ≠ 1
   change A.pushVectorMeasure h (torusSegmentVectorMeasure basis a b) = torusSegmentVectorMeasure basis a b
   rw [A.pushVectorMeasure_torusSegment h t' ht', hA, hB]
 
-/-- On disjoint regular sheets the orbit lift has exactly the length
+private theorem measure_carrier_pos (P : ShortTorusSegment basis) : (0 : ℝ≥0∞) <
+    (μH[1] : Measure (Torus basis)) P.carrier := by
+  apply bot_lt_iff_ne_bot.mpr
+  intro h
+  change (μH[1] : Measure (Torus basis)) P.carrier = 0 at h
+  have hV := torusSegmentVectorMeasure_apply_unitTangent P.start P.finish P.start_ne_finish P.short MeasurableSet.univ
+  change torusSegmentVectorMeasure basis P.start P.finish univ =
+    ((μH[1] : Measure (Torus basis)).restrict P.carrier).real univ • P.tangent at hV
+  rw [Measure.real_def, Measure.restrict_apply_univ, h, ENNReal.toReal_zero, zero_smul,
+    torusSegmentVectorMeasure_univ] at hV
+  exact P.start_ne_finish (sub_eq_zero.mp hV).symm
+
+/-- When overlaps have zero length, the orbit lift has exactly the length
 measure of all the lifted segments, with multiplicity one. -/
-theorem variation_orbitPolyhedralLift_shortSegment (P : ShortTorusSegment basis)
-    (h : Pairwise fun g k : G => Disjoint ((A.smulHomeomorph g) '' P.carrier) ((A.smulHomeomorph k) '' P.carrier)) :
+theorem variation_orbitPolyhedralLift_shortSegment_of_aeDisjoint (P : ShortTorusSegment basis)
+    (h : Pairwise fun g k : G => AEDisjoint (μH[1] : Measure (Torus basis))
+      ((A.smulHomeomorph g) '' P.carrier) ((A.smulHomeomorph k) '' P.carrier)) :
     (A.orbitPolyhedralLift ⟨P.vectorMeasure, P.vectorMeasure_mem_polyhedral⟩).val.variation =
       (μH[1] : Measure (Torus basis)).restrict (⋃ g : G, (A.smulHomeomorph g) '' P.carrier) := by
   classical
   let Q (g : G) := A.affineShortTorusSegment g P
   let s := Finset.univ.image Q
   have hCar (g : G) : (Q g).carrier = (A.smulHomeomorph g) '' P.carrier := A.carrier_affineShortTorusSegment g P
-  have hDis (g k : G) (hne : g ≠ k) : Disjoint (Q g).carrier (Q k).carrier := by rw [hCar, hCar]; exact h hne
+  have hDis (g k : G) (hne : g ≠ k) : AEDisjoint (μH[1] : Measure (Torus basis)) (Q g).carrier (Q k).carrier := by
+    rw [hCar, hCar]
+    exact h hne
   have hQ : Injective Q := by
     intro g k he
     by_contra hn
     have hD := hDis g k hn
-    rw [he] at hD
-    have hNonempty : (Q k).carrier.Nonempty := range_nonempty _
-    exact hNonempty.ne_empty (disjoint_self.mp hD)
-  have hS : (s : Set (ShortTorusSegment basis)).PairwiseDisjoint ShortTorusSegment.carrier := by
+    have hμ := hD.eq
+    rw [he, inter_self] at hμ
+    exact (measure_carrier_pos (Q k)).ne' hμ
+  have hS : (s : Set (ShortTorusSegment basis)).Pairwise fun p q =>
+      AEDisjoint (μH[1] : Measure (Torus basis)) p.carrier q.carrier := by
     intro p hp q hq hne
     obtain ⟨g, _, rfl⟩ := Finset.mem_image.mp hp
     obtain ⟨k, _, rfl⟩ := Finset.mem_image.mp hq
@@ -176,12 +192,20 @@ theorem variation_orbitPolyhedralLift_shortSegment (P : ShortTorusSegment basis)
       map_sum (torusPolyhedralOneChains basis).subtype _ _]
     rw [show s = Finset.univ.image Q from rfl, Finset.sum_image (fun _ _ _ _ he => hQ he)]
     exact Finset.sum_congr rfl fun g _ => (A.vectorMeasure_affineShortTorusSegment g P).symm
-  rw [hSum, variation_sum_disjoint_shortTorusSegments s hS, shortTorusSegmentCarrierMeasure, hUnion]
+  rw [hSum, variation_sum_aeDisjoint_shortTorusSegments s hS, shortTorusSegmentCarrierMeasure, hUnion]
 
-/-- The regular-sheet transfer is a least-mass representative. Its total
-mass is the length of the local segment multiplied by the group order. -/
-theorem exists_leastVariation_orbitPolyhedralTransfer_shortSegment (P : ShortTorusSegment basis)
+/-- On disjoint regular sheets the orbit lift is multiplicity one. -/
+theorem variation_orbitPolyhedralLift_shortSegment (P : ShortTorusSegment basis)
     (h : Pairwise fun g k : G => Disjoint ((A.smulHomeomorph g) '' P.carrier) ((A.smulHomeomorph k) '' P.carrier)) :
+    (A.orbitPolyhedralLift ⟨P.vectorMeasure, P.vectorMeasure_mem_polyhedral⟩).val.variation =
+      (μH[1] : Measure (Torus basis)).restrict (⋃ g : G, (A.smulHomeomorph g) '' P.carrier) :=
+  A.variation_orbitPolyhedralLift_shortSegment_of_aeDisjoint P (fun {_ _} hg => (h hg).aedisjoint)
+
+/-- When the sheet overlaps have zero length, the transfer is least-mass
+and has total mass the segment length multiplied by the group order. -/
+theorem exists_leastVariation_orbitPolyhedralTransfer_shortSegment_of_aeDisjoint (P : ShortTorusSegment basis)
+    (h : Pairwise fun g k : G => AEDisjoint (μH[1] : Measure (Torus basis))
+      ((A.smulHomeomorph g) '' P.carrier) ((A.smulHomeomorph k) '' P.carrier)) :
     ∃ U : torusPolyhedralOneChains basis,
       torusPolyhedralOneChainModTwo basis U = A.orbitPolyhedralTransfer
         (torusPolyhedralOneChainModTwo basis ⟨P.vectorMeasure, P.vectorMeasure_mem_polyhedral⟩) ∧
@@ -199,9 +223,9 @@ theorem exists_leastVariation_orbitPolyhedralTransfer_shortSegment (P : ShortTor
     have hIso : Isometry (A.smulHomeomorph g) := A.isometry_smul g
     exact hIso.hausdorffMeasure_image (Or.inl zero_le_one) _
   have hVar : U.val.variation = (μH[1] : Measure (Torus basis)).restrict (⋃ g, C g) :=
-    A.variation_orbitPolyhedralLift_shortSegment P h
+    A.variation_orbitPolyhedralLift_shortSegment_of_aeDisjoint P h
   refine ⟨U, (A.orbitPolyhedralTransfer_mk W).symm, ?_, ?_⟩
-  · rw [hVar, Measure.restrict_apply_univ, measure_iUnion h hC, tsum_fintype]
+  · rw [hVar, Measure.restrict_apply_univ, measure_iUnion₀ h (fun g => (hC g).nullMeasurableSet), tsum_fintype]
     change (∑ g : G, (μH[1] : Measure (Torus basis)) (C g)) = _
     simp only [hVol, Finset.sum_const, Finset.card_univ, Nat.card_eq_fintype_card, nsmul_eq_mul]
   · intro V hV
@@ -209,5 +233,16 @@ theorem exists_leastVariation_orbitPolyhedralTransfer_shortSegment (P : ShortTor
     have he : V = U + Z + Z := by rw [sub_eq_iff_eq_add.mp hZ]; abel
     exact variation_torusPolyhedralOneChain_le_of_restrict_hausdorff_and_even_difference U V Z _
       (MeasurableSet.iUnion hC) hVar he
+
+/-- On disjoint regular sheets the transfer is a least-mass representative. -/
+theorem exists_leastVariation_orbitPolyhedralTransfer_shortSegment (P : ShortTorusSegment basis)
+    (h : Pairwise fun g k : G => Disjoint ((A.smulHomeomorph g) '' P.carrier) ((A.smulHomeomorph k) '' P.carrier)) :
+    ∃ U : torusPolyhedralOneChains basis,
+      torusPolyhedralOneChainModTwo basis U = A.orbitPolyhedralTransfer
+        (torusPolyhedralOneChainModTwo basis ⟨P.vectorMeasure, P.vectorMeasure_mem_polyhedral⟩) ∧
+      U.val.variation univ = (Nat.card G : ℝ≥0∞) * (μH[1] : Measure (Torus basis)) P.carrier ∧
+      ∀ V : torusPolyhedralOneChains basis, torusPolyhedralOneChainModTwo basis V = torusPolyhedralOneChainModTwo basis U →
+        U.val.variation ≤ V.val.variation :=
+  A.exists_leastVariation_orbitPolyhedralTransfer_shortSegment_of_aeDisjoint P (fun {_ _} hg => (h hg).aedisjoint)
 
 end MinMax.FlatTorus.AffineTorusAction
