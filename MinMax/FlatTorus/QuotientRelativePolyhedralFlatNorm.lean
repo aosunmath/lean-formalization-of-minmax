@@ -26,7 +26,7 @@ private theorem projectRelativePolyhedralOne_residual_add_boundary
         A.relativePolyhedralBoundaryTwo (A.projectRelativePolyhedralTwo v) := by
   rw [A.relativePolyhedralBoundaryTwo_project, map_add, map_add]
 
-private theorem relativePolyhedralFlatCosts_nonempty (x : A.RelativePolyhedralOneChains) :
+theorem relativePolyhedralFlatCosts_nonempty (x : A.RelativePolyhedralOneChains) :
     (A.relativePolyhedralFlatCosts x).Nonempty := by
   obtain ⟨u, rfl⟩ := QuotientAddGroup.mk_surjective x
   obtain ⟨U, rfl⟩ := QuotientAddGroup.mk_surjective u

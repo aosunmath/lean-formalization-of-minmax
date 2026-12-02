@@ -123,4 +123,42 @@ theorem regularPieces_endpoint_count_eq_projected_boundary
     rw [hSC, hTC, Nat.cast_add, Nat.cast_add, add_sub_add_right_eq_sub, Finsupp.sub_apply]
     by_cases h₁ : f 1 = q <;> by_cases h₀ : f 0 = q <;> simp [h₁, h₀]⟩
 
+/-- Only finitely many maximal regular pieces have an endpoint off the
+mirrors. Each such interior endpoint is an interior cone or an original end. -/
+theorem finite_regularPieces_with_relativeEndpoint
+    (hEff : ∀ g : G, A.linear g = 1 → A.translation g = 0 → g = 1) :
+    letI := A.torusMulAction
+    ∀ (γ : C(I, TorusOrbit G basis)), InjOn γ (Ioo (0 : I) 1) →
+      let f := (γ : I → TorusOrbit G basis) ∘ projIcc 0 1 zero_le_one
+      let U := Ioo (0 : ℝ) 1 ∩ f ⁻¹' A.regularOrbitLocus
+      ∀ (J : Set (ℝ × ℝ)), U = (⋃ p ∈ J, Ioo p.1 p.2) →
+        J.PairwiseDisjoint (fun p => Ioo p.1 p.2) →
+        (∀ p ∈ J, 0 ≤ p.1 ∧ p.1 < p.2 ∧ p.2 ≤ 1) → (∀ p ∈ J, p.1 ∉ U ∧ p.2 ∉ U) →
+        {p : J | f p.val.1 ∉ A.quotientMirrorLocus ∨ f p.val.2 ∉ A.quotientMirrorLocus}.Finite := by
+  let _ := A.torusMulAction
+  intro γ hInj f U J hCover hDis hBounds hEnds
+  let Q := (A.quotientConeLocus ∪ {f 0, f 1}) \ A.quotientMirrorLocus
+  have hQ : Q.Finite :=
+    ((A.finite_quotientConeLocus hEff).union ((finite_singleton (f 1)).insert (f 0))).subset sdiff_subset
+  let F (q : TorusOrbit G basis) := {p : J | f p.val.1 = q} ∪ {p : J | f p.val.2 = q}
+  have hF (q : TorusOrbit G basis) (hq : q ∈ Q) : (F q).Finite := by
+    obtain ⟨hS, hT, _⟩ := A.regularPieces_endpoint_count_eq_projected_boundary
+      hEff γ hInj J hCover hDis hBounds hEnds q hq.2
+    exact hS.union hT
+  have hEndpoint (t : ℝ) (ht₀ : 0 ≤ t) (ht₁ : t ≤ 1) (hout : t ∉ U)
+      (hmir : f t ∉ A.quotientMirrorLocus) : f t ∈ Q := by
+    refine ⟨?_, hmir⟩
+    rcases ht₀.eq_or_lt with h | h
+    · exact Or.inr (Or.inl (congrArg f h.symm))
+    rcases ht₁.eq_or_lt with k | k
+    · exact Or.inr (Or.inr (congrArg f k))
+    exact Or.inl ⟨fun hreg => hout ⟨⟨h, k⟩, hreg⟩, hmir⟩
+  apply (hQ.biUnion hF).subset
+  intro p hp
+  obtain ⟨h₀, hlt, h₁⟩ := hBounds p.val p.property
+  obtain ⟨hStart, hFinish⟩ := hEnds p.val p.property
+  rcases hp with hp | hp
+  · exact mem_iUnion₂.mpr ⟨_, hEndpoint _ h₀ (hlt.le.trans h₁) hStart hp, Or.inl rfl⟩
+  · exact mem_iUnion₂.mpr ⟨_, hEndpoint _ (h₀.trans hlt.le) h₁ hFinish hp, Or.inr rfl⟩
+
 end MinMax.FlatTorus.AffineTorusAction

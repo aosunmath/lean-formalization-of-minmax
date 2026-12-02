@@ -23,6 +23,14 @@ noncomputable def projectRelativePolyhedralOneCompletion :
       (A.projectRelativePolyhedralOne u : Completion A.RelativePolyhedralOneChains) :=
   NormedAddGroupHom.completion_coe _ u
 
+theorem norm_projectRelativePolyhedralOneCompletion_le (x : TorusAmbientFlatChains basis) :
+    ‖A.projectRelativePolyhedralOneCompletion x‖ ≤ ‖x‖ := by
+  let P := A.projectRelativePolyhedralOneCompletion
+  refine Completion.induction_on x (isClosed_le P.continuous.norm continuous_norm) ?_
+  intro u
+  rw [A.projectRelativePolyhedralOneCompletion_coe, Completion.norm_coe, Completion.norm_coe]
+  exact QuotientAddGroup.norm_mk_le_norm
+
 /-- Changing a torus lift by a group element leaves its relative class unchanged. -/
 theorem projectRelativePolyhedralOneCompletion_push (g : G) (x : TorusAmbientFlatChains basis) :
     A.projectRelativePolyhedralOneCompletion (A.pushAmbientFlatChain g x) =
