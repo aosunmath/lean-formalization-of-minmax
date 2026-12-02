@@ -13,7 +13,8 @@ variable {basis : LatticeBasis}
 local instance : NullSingletonClass (μH[1] : Measure (Torus basis)) :=
   Measure.nullSingletonClass_hausdorff _ (by norm_num)
 
-private theorem restrict_torusPathVectorMeasure_image_Icc_eq_image_Ioo
+/-- Removing an interval's endpoints does not change the restricted measure. -/
+theorem restrict_torusPathVectorMeasure_image_Icc_eq_image_Ioo
     (x : Plane) {a b : Torus basis} (γ : Path a b) (hx : (x : Torus basis) = a)
     {K : NNReal} (hγ : LipschitzWith K γ) (hInj : Injective γ) (s t : I) :
     (torusPathVectorMeasure x γ hx).restrict (γ '' Icc s t) =
@@ -68,6 +69,36 @@ private theorem exists_torusArcGenerated_restrict_image_Ioo
   rw [measureReal_def, ← hLength]
   exact hMass
 
+/-- On a finite union of disjoint open intervals, the restricted arc
+measure is the sum of the individually restricted arc measures. -/
+theorem restrict_torusPathVectorMeasure_image_iUnion_Ioo_eq_sum
+    {J : Type*} [Fintype J] (x : Plane) {a b : Torus basis}
+    (γ : Path a b) (hx : (x : Torus basis) = a) (hInj : Injective γ)
+    (l r : J → I) (hDis : Pairwise (Disjoint on fun p => Ioo (l p) (r p))) :
+    let V := torusPathVectorMeasure x γ hx
+    V.restrict (γ '' (⋃ p, Ioo (l p) (r p))) = ∑ p, V.restrict (γ '' Ioo (l p) (r p)) := by
+  classical
+  intro V
+  let C (p : J) : Set (Torus basis) := γ '' Ioo (l p) (r p)
+  have hC (p : J) : MeasurableSet (C p) :=
+    (γ.continuous.isClosedEmbedding hInj).measurableEmbedding.measurableSet_image' measurableSet_Ioo
+  have hDC : Pairwise (Disjoint on C) := fun _ _ hne =>
+    (hDis hne).image hInj.injOn (subset_univ _) (subset_univ _)
+  have hSum (s : Finset J) : V.restrict (⋃ p ∈ s, C p) = ∑ p ∈ s, V.restrict (C p) := by
+    induction s using Finset.induction_on with
+    | empty => simp
+    | insert p s hp ih =>
+      have hSep : Disjoint (C p) (⋃ j ∈ s, C j) := by
+        apply disjoint_left.mpr
+        intro y hyp hy
+        obtain ⟨j, hj, hy⟩ := mem_iUnion₂.mp hy
+        have hne : p ≠ j := fun h => hp (h.symm ▸ hj)
+        exact disjoint_left.mp (hDC hne) hyp hy
+      rw [Finset.set_biUnion_insert, V.restrict_union hSep (hC p)
+        (MeasurableSet.biUnion s.countable_toSet fun j _ => hC j), ih, Finset.sum_insert hp]
+  rw [image_iUnion]
+  simpa only [Finset.mem_univ, iUnion_true] using hSum Finset.univ
+
 /-- Restricting an embedded arc to finitely many disjoint parameter
 intervals gives an ambient mod-two chain bounded in mass by the variation
 on the union of the interval traces. -/
@@ -107,20 +138,11 @@ theorem exists_torusArcGenerated_restrict_disjoint_cells
     · rfl
     · exact fun p _ => measure_ne_top _ _
   refine ⟨∑ p, W p, ?_, ?_⟩
-  · have hSum (J : Finset s) : V.restrict (⋃ p ∈ J, C p) = ∑ p ∈ J, V.restrict (C p) := by
-      induction J using Finset.induction_on with
-      | empty => simp
-      | insert p J hp ih =>
-          have hsep : Disjoint (C p) (⋃ j ∈ J, C j) := by
-            apply disjoint_left.mpr
-            intro y hyp hy
-            obtain ⟨j, hj, hy⟩ := mem_iUnion₂.mp hy
-            have hne : p ≠ j := fun h => hp (h.symm ▸ hj)
-            exact disjoint_left.mp (hDC hne) hyp hy
-          rw [Finset.set_biUnion_insert, V.restrict_union hsep (hC p)
-            (MeasurableSet.biUnion J.countable_toSet fun j _ => hC j), ih, Finset.sum_insert hp]
-    have h := hSum Finset.univ
-    simp only [Finset.mem_univ, iUnion_true] at h
+  · have hDis' : Pairwise (Disjoint on fun p : s => Ioo p.val.1 p.val.2) :=
+      fun p q hne => hDis p.property q.property (fun h => hne (Subtype.ext h))
+    have h := restrict_torusPathVectorMeasure_image_iUnion_Ioo_eq_sum x γ hx hInj
+      (fun p : s => p.val.1) (fun p : s => p.val.2) hDis'
+    simp only [image_iUnion] at h
     rw [hSet, h]
     exact map_sum (torusArcGeneratedOneChains basis).subtype W Finset.univ |>.trans (Finset.sum_congr rfl fun p _ => hW p)
   · let _ := torusAmbientPolyhedralFlatGroup basis

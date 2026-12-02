@@ -24,16 +24,16 @@ theorem arcIntervalParameter_mem_interior {s t u : I} (hst : s < t) (hu : u ∈ 
   · nlinarith [s.property.1, mul_pos hu.1 hd]
   · nlinarith [t.property.2, mul_lt_mul_of_pos_right hu.2 hd]
 
-private theorem lipschitzWith_arcIntervalParameter (s t : I) : LipschitzWith 1 (arcIntervalParameter s t) := by
+/-- The affine change of parameter has Lipschitz constant the interval length. -/
+theorem lipschitzWith_arcIntervalParameter (s t : I) :
+    LipschitzWith (nndist s t) (arcIntervalParameter s t) := by
   apply LipschitzWith.of_dist_le_mul
   intro u v
-  rw [NNReal.coe_one, one_mul, Subtype.dist_eq, Subtype.dist_eq, Real.dist_eq, Real.dist_eq]
-  change |(1 - (u : ℝ)) * s + (u : ℝ) * t - ((1 - (v : ℝ)) * s + (v : ℝ) * t)| ≤ |(u : ℝ) - v|
+  rw [coe_nndist, Subtype.dist_eq, Subtype.dist_eq, Subtype.dist_eq, Real.dist_eq, Real.dist_eq, Real.dist_eq]
+  change |(1 - (u : ℝ)) * s + (u : ℝ) * t - ((1 - (v : ℝ)) * s + (v : ℝ) * t)| ≤
+    |(s : ℝ) - t| * |(u : ℝ) - v|
   rw [show (1 - (u : ℝ)) * s + (u : ℝ) * t - ((1 - (v : ℝ)) * s + (v : ℝ) * t) =
-    ((u : ℝ) - v) * ((t : ℝ) - s) by ring, abs_mul]
-  have h : |(t : ℝ) - s| ≤ 1 := abs_le.mpr ⟨by linarith [s.property.2, t.property.1],
-    by linarith [s.property.1, t.property.2]⟩
-  exact mul_le_of_le_one_right (abs_nonneg _) h
+    ((s : ℝ) - t) * ((v : ℝ) - u) by ring, abs_mul, abs_sub_comm (v : ℝ) u]
 
 /-- The part of a torus path between two parameters, affinely reparametrized. -/
 def torusPathSubarc {a b : Torus basis} (γ : Path a b) (s t : I) : Path (γ s) (γ t) where
@@ -44,9 +44,17 @@ def torusPathSubarc {a b : Torus basis} (γ : Path a b) (s t : I) : Path (γ s) 
 theorem lipschitzWith_torusPathSubarc {a b : Torus basis} {γ : Path a b} {K : ℝ≥0}
     (hγ : LipschitzWith K γ) (s t : I) : LipschitzWith K (torusPathSubarc γ s t) := by
   change LipschitzWith K (γ ∘ arcIntervalParameter s t)
-  simpa only [mul_one] using hγ.comp (lipschitzWith_arcIntervalParameter s t)
+  have hLen : nndist s t ≤ 1 := by
+    change dist s t ≤ (1 : ℝ)
+    rw [Subtype.dist_eq, Real.dist_eq, abs_le]
+    exact ⟨by linarith [s.property.1, t.property.2], by linarith [s.property.2, t.property.1]⟩
+  apply (hγ.comp (lipschitzWith_arcIntervalParameter s t)).weaken
+  calc
+    K * nndist s t ≤ K * 1 := by gcongr
+    _ = K := mul_one _
 
-private theorem liftTorusPath_torusPathSubarc (x : Plane) {a b : Torus basis}
+/-- The lift of a subarc is the corresponding part of the lifted path. -/
+theorem liftTorusPath_torusPathSubarc (x : Plane) {a b : Torus basis}
     (γ : Path a b) (hx : (x : Torus basis) = a) (s t : I) :
     let F := liftTorusPath basis x γ hx
     liftTorusPath basis (F s) (torusPathSubarc γ s t) (congrFun (liftTorusPath_lifts basis x γ hx) s) =

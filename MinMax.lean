@@ -235,6 +235,7 @@ import MinMax.FlatTorus.Winding
 import MinMax.VolumeSpectrum.LipschitzArcLength
 import MinMax.VolumeSpectrum.SimpleArcMeasure
 import MinMax.VolumeSpectrum.IntervalMeasureApproximation
+import MinMax.VolumeSpectrum.IntervalIntegerApproximation
 import MinMax.FlatTorus.TorusLoopCurrent
 import MinMax.FlatTorus.TorusDyadicLoopFlatApproximation
 import MinMax.FlatTorus.TorusPolygonalCycleApproximation
@@ -347,6 +348,8 @@ import MinMax.FlatTorus.QuotientRelativeZeroComponent
 import MinMax.FlatTorus.QuotientGeodesicSegments
 import MinMax.FlatTorus.TorusRectifiableArcRestriction
 import MinMax.FlatTorus.TorusRectifiableArcMeasurableRestriction
+import MinMax.FlatTorus.TorusMeasurableArcRestrictionAlgebra
+import MinMax.FlatTorus.TorusArcChordApproximation
 import MinMax.FlatTorus.QuotientPolyhedralFundamentalTransfer
 import MinMax.FlatTorus.AffinePolyhedralFundamentalDomain
 import MinMax.FlatTorus.AffineLocalPolyhedralOrbitIndicator

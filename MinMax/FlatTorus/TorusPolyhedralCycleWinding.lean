@@ -29,7 +29,8 @@ private theorem moduloBoundaries_triangle (a b c : Plane) :
   rw [map_sub, map_add] at hQ
   exact sub_eq_zero.mp hQ
 
-private theorem torusPolyhedralSegment_add_lattice (a b : Plane) (z : lattice basis) :
+/-- A common lattice translation does not change the projected segment. -/
+theorem torusPolyhedralSegment_add_lattice (a b : Plane) (z : lattice basis) :
     torusPolyhedralSegment basis (a + z) (b + z) = torusPolyhedralSegment basis a b := by
   apply Subtype.ext
   apply torusVectorMeasure_ext_of_smooth_tests

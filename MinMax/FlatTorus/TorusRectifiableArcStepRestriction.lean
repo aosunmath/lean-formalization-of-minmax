@@ -42,7 +42,7 @@ theorem nullSingletonClass_torusArcParameterVariation
     variation_torusPathVectorMeasure_eq_hausdorffMeasure x γ hx hγ hInj.injOn]
   exact le_antisymm (Measure.restrict_le_self _ |>.trans_eq (measure_singleton _)) zero_le
 
-private theorem restrict_sub_restrict_eq_restrict_diffs
+theorem restrict_sub_restrict_eq_restrict_diffs
     (V : VectorMeasure (Torus basis) Plane) {S T : Set (Torus basis)}
     (hS : MeasurableSet S) (hT : MeasurableSet T) :
     V.restrict S - V.restrict T = V.restrict (S \ T) - V.restrict (T \ S) := by
