@@ -150,6 +150,12 @@ noncomputable def torusArcGeneratedInAmbientCompletion (basis : LatticeBasis) :
     let _ := V.property.isFiniteMeasure_variation
     exact (ambientArcClass_spec (U + V)).unique ((ambientArcClass_spec U).add (ambientArcClass_spec V))
 
+theorem hasTorusAmbientArcApproximation_torusArcGeneratedInAmbientCompletion
+    (U : torusArcGeneratedOneChains basis) :
+    letI := torusAmbientPolyhedralFlatGroup basis
+    HasTorusAmbientArcApproximation U.val (torusArcGeneratedInAmbientCompletion basis U) :=
+  ambientArcClass_spec U
+
 /-- The map from arc chains agrees with the metric completion map on
 polyhedral chains. -/
 theorem torusArcGeneratedInAmbientCompletion_polyhedral (P : torusPolyhedralOneChains basis) :

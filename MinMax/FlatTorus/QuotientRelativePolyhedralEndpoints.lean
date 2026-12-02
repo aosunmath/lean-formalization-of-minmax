@@ -19,7 +19,8 @@ abbrev QuotientInteriorOrbit : letI := A.torusMulAction; Type _ :=
   letI := A.torusMulAction
   {q : TorusOrbit G basis // q ∉ A.quotientMirrorLocus}
 
-private noncomputable def projectRelativeEndpoints : letI := A.torusMulAction
+/-- Project a finite torus endpoint chain to the interior quotient orbits. -/
+noncomputable def projectRelativeEndpoints : letI := A.torusMulAction
     (Torus basis →₀ ZMod 2) →+ (A.QuotientInteriorOrbit →₀ ZMod 2) :=
   letI := A.torusMulAction
   (Finsupp.comapDomain.addMonoidHom Subtype.val_injective).comp
