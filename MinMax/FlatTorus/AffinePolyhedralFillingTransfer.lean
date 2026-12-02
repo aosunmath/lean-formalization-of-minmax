@@ -1,4 +1,5 @@
 import MinMax.FlatTorus.AffineQuotientSegmentTransfer
+import MinMax.FlatTorus.TorusPolyhedralFanFilling
 
 /-! # Transfer of polyhedral fillings and relative mirror triangles -/
 
@@ -57,5 +58,32 @@ theorem exists_polyhedralFilling_transfer_two_edges_on_mirror (h : G) (hne : h �
     rw [← hT, M.map_sub, M.map_add, map_sub, map_add, hT, hT, hT]
     rw [A.orbitPolyhedralTransfer_eq_zero_of_mirror_segment h hne h₂ a c ha hc hshort, sub_zero]
   · exact mul_le_mul_of_nonneg_left (norm_torusTriangleDensity_le a b c) (Nat.cast_nonneg _)
+
+/-- A finite polygonal path with endpoints joined by a short mirror chord
+bounds a transferred fan. The area bound scales with the group order. -/
+theorem exists_polyhedralFilling_transfer_polygonalPath_on_mirror (h : G) (hne : h ≠ 1) (h₂ : h * h = 1)
+    (v : ℕ → Plane) (n : ℕ) {r : ℝ} (hr : ∀ i < n, ‖v i - v 0‖ ≤ r)
+    (hStart : A.smulHomeomorph h (v 0 : Torus basis) = (v 0 : Torus basis))
+    (hEnd : A.smulHomeomorph h (v n : Torus basis) = (v n : Torus basis))
+    (hshort : ENNReal.ofReal (2 * ‖v n - v 0‖) < latticeSystole basis) :
+    ∃ w : torusPolyhedralDensities basis,
+      torusPolyhedralOneChainModTwo basis (torusPolyhedralBoundary basis w) =
+        A.orbitPolyhedralTransfer (torusPolyhedralOneChainModTwo basis
+          (∑ i ∈ Finset.range n, torusPolyhedralSegment basis (v i) (v (i + 1)))) ∧
+      ‖w.val‖ ≤ (Nat.card G : ℝ) * ((r / 2) * ∑ i ∈ Finset.range n, ‖v (i + 1) - v i‖) := by
+  let P := ∑ i ∈ Finset.range n, torusPolyhedralSegment basis (v i) (v (i + 1))
+  let C := torusPolyhedralSegment basis (v 0) (v n)
+  let M := torusPolyhedralOneChainModTwo basis
+  let T : TorusPolyhedralOneChainsModTwo basis →+ TorusPolyhedralOneChainsModTwo basis :=
+    ∑ g : G, A.pushPolyhedralOneChainModTwo g
+  have hT (x : TorusPolyhedralOneChainsModTwo basis) : T x = A.orbitPolyhedralTransfer x := by
+    simp only [T, orbitPolyhedralTransfer, AddMonoidHom.finsetSum_apply]
+  obtain ⟨u, hu, hArea⟩ := exists_polyhedralFilling_polygonalPath_sub_chord (basis := basis) v n hr
+  refine ⟨A.orbitPolyhedralFillingLift u, ?_, (A.norm_orbitPolyhedralFillingLift_le u).trans
+    (mul_le_mul_of_nonneg_left hArea (Nat.cast_nonneg _))⟩
+  rw [A.boundary_orbitPolyhedralFillingLift, ← A.orbitPolyhedralTransfer_mk, hu]
+  change A.orbitPolyhedralTransfer (M (P - C)) = A.orbitPolyhedralTransfer (M P)
+  rw [← hT, M.map_sub, map_sub, hT, hT,
+    A.orbitPolyhedralTransfer_eq_zero_of_mirror_segment h hne h₂ _ _ hStart hEnd hshort, sub_zero]
 
 end MinMax.FlatTorus.AffineTorusAction

@@ -146,6 +146,35 @@ theorem variation_indicatorBoundary_countable_eq_zero
     exact le_antisymm ((Measure.restrict_le_self (s := range (D.loop j))) s |>.trans_eq (hs.measure_zero _)) bot_le
   simp only [hZero, tsum_zero]
 
+/-- The fixed set of a nonidentity orientation-preserving symmetry in an
+effective affine action is finite. -/
+theorem finite_fixedSet_of_det_pos_of_effective
+    (hEffective : ∀ g : G, A.linear g = 1 → A.translation g = 0 → g = 1)
+    (g : G) (hg : g ≠ 1) (hPos : 0 < LinearMap.det (A.linear g).toLinearMap) :
+    {q : Torus basis | A.smulHomeomorph g q = q}.Finite := by
+  let _ := A.torusMulAction
+  by_cases hL : A.linear g = 1
+  · have hEmpty : {q | A.smulHomeomorph g q = q} = (∅ : Set (Torus basis)) := by
+      apply eq_empty_iff_forall_notMem.mpr
+      intro q hq
+      obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective q
+      change A.linearTorus g (x : Torus basis) + A.translation g = (x : Torus basis) at hq
+      rw [linearTorus, mapTorus_coe, hL] at hq
+      change (x : Torus basis) + A.translation g = (x : Torus basis) at hq
+      exact hg (hEffective g hL (add_left_cancel (hq.trans (add_zero _).symm)))
+    rw [hEmpty]
+    exact finite_empty
+  · let D := LinearEquiv.ofInjectiveEndo (LinearMap.id - (A.linear g).toLinearMap)
+      (injective_id_sub_of_isometry_det_pos (A.linear g) hL hPos)
+    have hCard := A.natCard_fixed_eq_det g hL hPos
+    have hNZ : Nat.card {q : Torus basis | g • q = q} ≠ 0 := by
+      intro h
+      rw [h, Nat.cast_zero] at hCard
+      exact (abs_ne_zero.mpr D.isUnit_det'.ne_zero) hCard.symm
+    let _ : Finite {q : Torus basis | g • q = q} := Nat.finite_of_card_ne_zero hNZ
+    change {q : Torus basis | g • q = q}.Finite
+    exact Set.toFinite _
+
 /-- An invariant indicator boundary gives no mass to points fixed by a
 nonidentity symmetry of an effective finite affine action. -/
 theorem variation_indicatorBoundary_nontrivial_stabilizer_eq_zero [Finite G]
@@ -160,28 +189,9 @@ theorem variation_indicatorBoundary_nontrivial_stabilizer_eq_zero [Finite G]
   classical
   have hSingle (g : G) (hg : g ≠ 1) : U.variation {q | A.smulHomeomorph g q = q} = 0 := by
     rcases det_isometry_eq_one_or_neg_one (A.linear g) with hdet | hdet
-    · by_cases hL : A.linear g = 1
-      · have hEmpty : {q | A.smulHomeomorph g q = q} = (∅ : Set (Torus basis)) := by
-          apply eq_empty_iff_forall_notMem.mpr
-          intro q hq
-          obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective q
-          change A.linearTorus g (x : Torus basis) + A.translation g = (x : Torus basis) at hq
-          rw [linearTorus, mapTorus_coe, hL] at hq
-          change (x : Torus basis) + A.translation g = (x : Torus basis) at hq
-          exact hg (hEffective g hL (add_left_cancel (hq.trans (add_zero _).symm)))
-        rw [hEmpty, measure_empty]
-      · have hPos : 0 < LinearMap.det (A.linear g).toLinearMap := by rw [hdet]; exact one_pos
-        let D := LinearEquiv.ofInjectiveEndo (LinearMap.id - (A.linear g).toLinearMap)
-          (injective_id_sub_of_isometry_det_pos (A.linear g) hL hPos)
-        have hCard := A.natCard_fixed_eq_det g hL hPos
-        have hNZ : Nat.card {q : Torus basis | g • q = q} ≠ 0 := by
-          intro h
-          rw [h, Nat.cast_zero] at hCard
-          exact (abs_ne_zero.mpr D.isUnit_det'.ne_zero) hCard.symm
-        have : Finite {q : Torus basis | g • q = q} := Nat.finite_of_card_ne_zero hNZ
-        apply variation_indicatorBoundary_countable_eq_zero f U hU
-        change {q : Torus basis | g • q = q}.Countable
-        exact Set.to_countable _
+    · have hPos : 0 < LinearMap.det (A.linear g).toLinearMap := by rw [hdet]; exact one_pos
+      exact variation_indicatorBoundary_countable_eq_zero f U hU
+        (A.finite_fixedSet_of_det_pos_of_effective hEffective g hg hPos).countable
     · exact A.variation_indicatorBoundary_reversing_fixedSet_eq_zero g hdet f (hf g) U hU
   let H := {g : G | g ≠ 1}
   have hUnion : {q | ∃ g : G, g ≠ 1 ∧ A.smulHomeomorph g q = q} =

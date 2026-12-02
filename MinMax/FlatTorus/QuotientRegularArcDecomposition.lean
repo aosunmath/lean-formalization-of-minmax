@@ -149,6 +149,40 @@ theorem exists_regularParameterIntervals : letI := A.torusMulAction
       rw [hI] at hMem
       exact lt_irrefl _ hMem.2
 
+/-- A cover by nonempty open intervals with endpoints outside the covered
+set determines its intervals uniquely. -/
+theorem eq_of_maximal_openInterval_covers {U : Set ℝ} {J K : Set (ℝ × ℝ)}
+    (hJ : U = ⋃ p ∈ J, Ioo p.1 p.2) (hK : U = ⋃ p ∈ K, Ioo p.1 p.2)
+    (hneJ : ∀ p ∈ J, p.1 < p.2) (hneK : ∀ p ∈ K, p.1 < p.2)
+    (hEndJ : ∀ p ∈ J, p.1 ∉ U ∧ p.2 ∉ U) (hEndK : ∀ p ∈ K, p.1 ∉ U ∧ p.2 ∉ U) : J = K := by
+  have hSub {S T : Set (ℝ × ℝ)}
+      (hS : U = ⋃ p ∈ S, Ioo p.1 p.2) (hT : U = ⋃ p ∈ T, Ioo p.1 p.2)
+      (hne : ∀ p ∈ S, p.1 < p.2)
+      (hSends : ∀ p ∈ S, p.1 ∉ U ∧ p.2 ∉ U) (hTends : ∀ p ∈ T, p.1 ∉ U ∧ p.2 ∉ U) : S ⊆ T := by
+    intro p hp
+    let x := (p.1 + p.2) / 2
+    have hxP : x ∈ Ioo p.1 p.2 := by
+      have hlt := hne p hp
+      dsimp [x]
+      exact ⟨by linarith, by linarith⟩
+    have hPS : Ioo p.1 p.2 ⊆ U := by
+      rw [hS]
+      exact fun _ ht => mem_iUnion₂.mpr ⟨p, hp, ht⟩
+    have hx := hPS hxP
+    rw [hT] at hx
+    obtain ⟨q, hq, hxQ⟩ := mem_iUnion₂.mp hx
+    have hQT : Ioo q.1 q.2 ⊆ U := by
+      rw [hT]
+      exact fun _ ht => mem_iUnion₂.mpr ⟨q, hq, ht⟩
+    have hStart : p.1 = q.1 := le_antisymm
+      (le_of_not_gt fun h => (hSends p hp).1 (hQT ⟨h, hxP.1.trans hxQ.2⟩))
+      (le_of_not_gt fun h => (hTends q hq).1 (hPS ⟨h, hxQ.1.trans hxP.2⟩))
+    have hEnd : p.2 = q.2 := le_antisymm
+      (le_of_not_gt fun h => (hTends q hq).2 (hPS ⟨hxP.1.trans hxQ.2, h⟩))
+      (le_of_not_gt fun h => (hSends p hp).2 (hQT ⟨hxQ.1.trans hxP.2, h⟩))
+    exact (Prod.ext hStart hEnd).symm ▸ hq
+  exact Subset.antisymm (hSub hJ hK hneJ hEndJ hEndK) (hSub hK hJ hneK hEndK hEndJ)
+
 private theorem measurableSet_and_measure_image_Ioo_of_continuous {Y : Type*}
     [TopologicalSpace Y] [T2Space Y] [MeasurableSpace Y] [BorelSpace Y]
     {μ : Measure Y} [NullSingletonClass μ] {f : ℝ → Y} (hf : Continuous f) {a b : ℝ} :
@@ -169,6 +203,15 @@ private theorem measurableSet_and_measure_image_Ioo_of_continuous {Y : Type*}
   change MeasurableSet V ∧ μ V = μ W
   refine ⟨hEq ▸ hW.diff hFinite.measurableSet, ?_⟩
   rw [← hEq, measure_sdiff_null (hFinite.measure_zero μ)]
+
+theorem injOn_clamped_unitInterval {Y : Type*} {f : I → Y}
+    (h : InjOn f (Ioo (0 : I) 1)) : InjOn (f ∘ projIcc 0 1 zero_le_one) (Ioo 0 1) := by
+  intro s hs t ht he
+  let s' : I := ⟨s, Ioo_subset_Icc_self hs⟩
+  let t' : I := ⟨t, Ioo_subset_Icc_self ht⟩
+  change f (projIcc 0 1 zero_le_one s) = f (projIcc 0 1 zero_le_one t) at he
+  rw [projIcc_of_mem zero_le_one s'.property, projIcc_of_mem zero_le_one t'.property] at he
+  exact congrArg Subtype.val (h (show s' ∈ Ioo 0 1 from hs) (show t' ∈ Ioo 0 1 from ht) he)
 
 /-- For an arc that is injective on the interior, the Hausdorff length of its
 regular trace is the sum of the lengths of the closed regular pieces. -/
@@ -198,13 +241,7 @@ theorem exists_regularParameterIntervals_additive_length : letI := A.torusMulAct
   have hf : Continuous f := γ.continuous.comp continuous_projIcc
   have hRegular {p : J} {x : ℝ} (hx : x ∈ Ioo p.val.1 p.val.2) : x ∈ Ioo (0 : ℝ) 1 :=
     ⟨(hBounds p.val p.property).1.trans_lt hx.1, hx.2.trans_le (hBounds p.val p.property).2.2⟩
-  have hInjF : InjOn f (Ioo 0 1) := by
-    intro s hs t ht he
-    let s' : I := ⟨s, Ioo_subset_Icc_self hs⟩
-    let t' : I := ⟨t, Ioo_subset_Icc_self ht⟩
-    change γ (projIcc 0 1 zero_le_one s) = γ (projIcc 0 1 zero_le_one t) at he
-    rw [projIcc_of_mem zero_le_one s'.property, projIcc_of_mem zero_le_one t'.property] at he
-    exact congrArg Subtype.val (hInj (show s' ∈ Ioo 0 1 from hs) (show t' ∈ Ioo 0 1 from ht) he)
+  have hInjF : InjOn f (Ioo 0 1) := injOn_clamped_unitInterval hInj
   have hSD : Pairwise (Disjoint on S) := by
     intro p q hpq
     apply disjoint_left.mpr

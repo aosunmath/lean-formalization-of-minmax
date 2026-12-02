@@ -9,7 +9,8 @@ open scoped ENNReal
 
 variable {basis : LatticeBasis}
 
-private theorem norm_torusPolyhedralOneChainModTwo_le_mass (U : torusPolyhedralOneChains basis) :
+/-- The flat norm of a polyhedral representative is bounded by its mass. -/
+theorem norm_torusPolyhedralOneChainModTwo_le_mass (U : torusPolyhedralOneChains basis) :
     letI := torusAmbientPolyhedralFlatGroup basis
     ‖torusPolyhedralOneChainModTwo basis U‖ ≤ U.val.variation.real univ := by
   let _ := torusAmbientPolyhedralFlatGroup basis

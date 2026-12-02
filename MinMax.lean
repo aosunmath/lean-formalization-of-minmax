@@ -284,6 +284,7 @@ import MinMax.FlatTorus.TorusAmbientArcLimit
 import MinMax.FlatTorus.TorusArcGeneratedAmbient
 import MinMax.FlatTorus.TorusArcGeneratedEndpoints
 import MinMax.FlatTorus.TorusAmbientArcMass
+import MinMax.FlatTorus.TorusAmbientMassAlgebra
 import MinMax.FlatTorus.TorusPolyhedralCircleWinding
 import MinMax.FlatTorus.TorusPolyhedralDensityRecognition
 import MinMax.FlatTorus.TorusPolyhedralVariationApproximation
@@ -295,6 +296,7 @@ import MinMax.FlatTorus.AffineAmbientOrbitTransfer
 import MinMax.FlatTorus.TorusDisjointSegmentMass
 import MinMax.FlatTorus.AffineQuotientSegmentTransfer
 import MinMax.FlatTorus.AffinePolyhedralFillingTransfer
+import MinMax.FlatTorus.TorusPolyhedralFanFilling
 import MinMax.FlatTorus.QuotientRegularSegmentTransfer
 import MinMax.FlatTorus.QuotientRegularArcLifts
 import MinMax.FlatTorus.QuotientRegularCovering
@@ -303,6 +305,10 @@ import MinMax.FlatTorus.QuotientRegularArcLength
 import MinMax.FlatTorus.QuotientRegularArcDecomposition
 import MinMax.FlatTorus.QuotientRegularArcTransfer
 import MinMax.FlatTorus.QuotientRegularArcMass
+import MinMax.FlatTorus.QuotientArcIntervalTransfer
+import MinMax.FlatTorus.QuotientCountableArcTransfer
+import MinMax.FlatTorus.QuotientConePoints
+import MinMax.FlatTorus.QuotientConeArcEndpoints
 import MinMax.FlatTorus.AffinePolyhedralEndpoints
 import MinMax.FlatTorus.QuotientRelativePolyhedralEndpoints
 import MinMax.FlatTorus.QuotientRelativeArcEndpoints
@@ -310,6 +316,8 @@ import MinMax.FlatTorus.QuotientRelativeSimplicialTransfer
 import MinMax.FlatTorus.QuotientRelativeSimplicialChains
 import MinMax.FlatTorus.QuotientRelativeSimplicialCones
 import MinMax.FlatTorus.TorusPolyhedralCommonSegmentRefinement
+import MinMax.FlatTorus.TorusPolyhedralCollinearRefinement
+import MinMax.FlatTorus.TorusFinePolyhedralChains
 import MinMax.FlatTorus.AffineFixedIndicatorClasses
 import MinMax.FlatTorus.AffineAmbientIndicatorEquivariance
 import MinMax.FlatTorus.TorusFlatAreaIntegerCoarea
