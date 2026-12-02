@@ -67,13 +67,6 @@ theorem pushPolyhedralOneChainModTwo_orbitPolyhedralTransfer (h : G) (x : TorusP
   simp only [orbitPolyhedralTransfer, map_sum, ← A.pushPolyhedralOneChainModTwo_mul]
   exact Equiv.sum_comp (Equiv.mulLeft h) (fun g : G => A.pushPolyhedralOneChainModTwo g x)
 
-private theorem add_self_torusPolyhedralOneChainsModTwo (x : TorusPolyhedralOneChainsModTwo basis) : x + x = 0 := by
-  obtain ⟨U, rfl⟩ := QuotientAddGroup.mk_surjective x
-  let F := torusPolyhedralOneChainModTwo basis
-  change F U + F U = 0
-  rw [← map_add, ← F.map_zero]
-  exact (torusPolyhedralOneChainModTwo_eq_iff _ _).mpr ⟨U, sub_zero _⟩
-
 /-- A chain fixed by a nonidentity mirror involution has zero transfer
 modulo two, pairing the two identical contributions from its orbit. -/
 theorem orbitPolyhedralTransfer_eq_zero_of_fixed_involution (h : G) (hNe : h ≠ 1) (hh : h * h = 1)

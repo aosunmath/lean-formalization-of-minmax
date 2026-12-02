@@ -304,6 +304,103 @@ theorem captures_nonparallel_intersections
   apply nonparallel_inter_mem_shortTorusSegmentGlobalCutSet s P Q hP hQ hdet
   exact ⟨mem_range_self t, ht⟩
 
+/-- Atoms from nonparallel sources in the arbitrary-family refinement have
+disjoint relative interiors. -/
+theorem disjoint_pieceInterior_of_det_ne_zero
+    (R : GlobalCutRefinement s (shortTorusSegmentGlobalCutSet s))
+    (P : ShortTorusSegment basis) (hP : P ∈ s)
+    (Q : ShortTorusSegment basis) (hQ : Q ∈ s)
+    (hdet : parallelogramDet (P.finish - P.start) (Q.finish - Q.start) ≠ 0)
+    (i : Fin (R.subdivision P hP).pieceCount)
+    (j : Fin (R.subdivision Q hQ).pieceCount) :
+    Disjoint ((R.subdivision P hP).pieceInterior i)
+      ((R.subdivision Q hQ).pieceInterior j) := by
+  rw [Set.disjoint_left]
+  rintro q ⟨u, hu, rfl⟩ ⟨v, hv, hvu⟩
+  have huQ : u ∈ shortTorusSegmentIntersectionParameters P Q := by
+    change torusSegmentPath basis P.start P.finish u ∈ Q.carrier
+    exact ⟨v, hvu⟩
+  obtain ⟨k, hk⟩ := R.captures_nonparallel_intersections P hP Q hQ hdet u huQ
+  have hloValue : (R.subdivision P hP).parameter i.castSucc <
+      (R.subdivision P hP).parameter k := by simpa only [hk] using hu.1
+  have hhiValue : (R.subdivision P hP).parameter k <
+      (R.subdivision P hP).parameter i.succ := by simpa only [hk] using hu.2
+  have hlo : i.castSucc < k := (R.subdivision P hP).parameter.lt_iff_lt.mp hloValue
+  have hhi : k < i.succ := (R.subdivision P hP).parameter.lt_iff_lt.mp hhiValue
+  change i.val < k.val at hlo
+  change k.val < i.val + 1 at hhi
+  omega
+
+/-- Closed atoms from nonparallel sources meet only at the two endpoints of
+the first atom. -/
+theorem finite_inter_pieceCarrier_of_det_ne_zero
+    (R : GlobalCutRefinement s (shortTorusSegmentGlobalCutSet s))
+    (P : ShortTorusSegment basis) (hP : P ∈ s)
+    (Q : ShortTorusSegment basis) (hQ : Q ∈ s)
+    (hdet : parallelogramDet (P.finish - P.start) (Q.finish - Q.start) ≠ 0)
+    (i : Fin (R.subdivision P hP).pieceCount)
+    (j : Fin (R.subdivision Q hQ).pieceCount) :
+    ((R.subdivision P hP).pieceCarrier i ∩
+      (R.subdivision Q hQ).pieceCarrier j).Finite := by
+  let a := torusSegmentPath basis P.start P.finish
+    ((R.subdivision P hP).parameter i.castSucc)
+  let b := torusSegmentPath basis P.start P.finish
+    ((R.subdivision P hP).parameter i.succ)
+  apply ((Set.finite_singleton b).insert a).subset
+  intro q hq
+  obtain ⟨u, hu, huq⟩ := hq.1
+  obtain ⟨v, _, hvq⟩ := hq.2
+  have huQ : u ∈ shortTorusSegmentIntersectionParameters P Q := by
+    change torusSegmentPath basis P.start P.finish u ∈ Q.carrier
+    exact ⟨v, hvq.trans huq.symm⟩
+  obtain ⟨k, hk⟩ := R.captures_nonparallel_intersections P hP Q hQ hdet u huQ
+  have hloValue : (R.subdivision P hP).parameter i.castSucc ≤
+      (R.subdivision P hP).parameter k := by simpa only [hk] using hu.1
+  have hhiValue : (R.subdivision P hP).parameter k ≤
+      (R.subdivision P hP).parameter i.succ := by simpa only [hk] using hu.2
+  have hlo : i.castSucc ≤ k := (R.subdivision P hP).parameter.le_iff_le.mp hloValue
+  have hhi : k ≤ i.succ := (R.subdivision P hP).parameter.le_iff_le.mp hhiValue
+  have hkEnds : k = i.castSucc ∨ k = i.succ := by
+    change i.val ≤ k.val at hlo
+    change k.val ≤ i.val + 1 at hhi
+    have hkVal : k.val = i.val ∨ k.val = i.val + 1 := by omega
+    rcases hkVal with hkVal | hkVal
+    · exact Or.inl (Fin.ext hkVal)
+    · exact Or.inr (Fin.ext hkVal)
+  simp only [mem_insert_iff, mem_singleton_iff]
+  rcases hkEnds with hk0 | hk1
+  · left
+    calc
+      q = torusSegmentPath basis P.start P.finish u := huq.symm
+      _ = torusSegmentPath basis P.start P.finish
+          ((R.subdivision P hP).parameter k) :=
+        congrArg (torusSegmentPath basis P.start P.finish) hk.symm
+      _ = a := by rw [hk0]
+  · right
+    calc
+      q = torusSegmentPath basis P.start P.finish u := huq.symm
+      _ = torusSegmentPath basis P.start P.finish
+          ((R.subdivision P hP).parameter k) :=
+        congrArg (torusSegmentPath basis P.start P.finish) hk.symm
+      _ = b := by rw [hk1]
+
+/-- Hence nonparallel closed atoms have zero one-dimensional Hausdorff measure
+of overlap even when the ambient family contains parallel sources. -/
+theorem hausdorffMeasure_inter_pieceCarrier_of_det_ne_zero
+    (R : GlobalCutRefinement s (shortTorusSegmentGlobalCutSet s))
+    (P : ShortTorusSegment basis) (hP : P ∈ s)
+    (Q : ShortTorusSegment basis) (hQ : Q ∈ s)
+    (hdet : parallelogramDet (P.finish - P.start) (Q.finish - Q.start) ≠ 0)
+    (i : Fin (R.subdivision P hP).pieceCount)
+    (j : Fin (R.subdivision Q hQ).pieceCount) :
+    (μH[1] : Measure (Torus basis))
+      ((R.subdivision P hP).pieceCarrier i ∩
+        (R.subdivision Q hQ).pieceCarrier j) = 0 := by
+  let _ : NullSingletonClass (μH[1] : Measure (Torus basis)) :=
+    Measure.nullSingletonClass_hausdorff _ (by norm_num)
+  exact (R.finite_inter_pieceCarrier_of_det_ne_zero
+    P hP Q hQ hdet i j).countable.measure_zero _
+
 end GlobalCutRefinement
 
 namespace ExactGlobalCutRefinement

@@ -31,6 +31,14 @@ theorem torusPolyhedralOneChainModTwo_eq_iff (U V : torusPolyhedralOneChains bas
   rw [QuotientAddGroup.eq_iff_sub_mem]
   simp only [evenTorusPolyhedralOneChains, AddMonoidHom.mem_range, nsmulAddMonoidHom_apply, two_nsmul, eq_comm]
 
+theorem add_self_torusPolyhedralOneChainsModTwo (x : TorusPolyhedralOneChainsModTwo basis) :
+    x + x = 0 := by
+  obtain ⟨U, rfl⟩ := QuotientAddGroup.mk_surjective x
+  let F := torusPolyhedralOneChainModTwo basis
+  change F U + F U = 0
+  rw [← map_add, ← F.map_zero]
+  exact (torusPolyhedralOneChainModTwo_eq_iff _ _).mpr ⟨U, sub_zero _⟩
+
 /-- Include mod-two boundaries into all mod-two polyhedral segment chains. -/
 noncomputable def torusPolyhedralBoundaryInclusion (basis : LatticeBasis) :
     TorusPolyhedralBoundariesModTwo basis →+ TorusPolyhedralOneChainsModTwo basis :=

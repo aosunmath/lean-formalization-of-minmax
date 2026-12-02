@@ -127,7 +127,7 @@ theorem ae_shortTorusSegment_displacements_parallel (s : Finset (ShortTorusSegme
       exact hNull
     exact hae.mono fun _ hx hP hQ => (hx ⟨hP, hQ⟩).elim
 
-private theorem exists_smul_of_parallelogramDet_eq_zero {u v : Plane} (hu : u ≠ 0)
+theorem exists_smul_of_parallelogramDet_eq_zero {u v : Plane} (hu : u ≠ 0)
     (h : parallelogramDet u v = 0) : ∃ r : ℝ, v = r • u := by
   change u 0 * v 1 - u 1 * v 0 = 0 at h
   by_cases h0 : u 0 = 0
@@ -166,6 +166,42 @@ private theorem eq_or_eq_neg_of_unit_of_parallelogramDet_eq_zero {u v : Plane}
   rcases eq_or_eq_neg_of_abs_eq (hv.trans abs_one.symm) with hr | hr
   · exact Or.inl (by simp only [hr, abs_one, one_smul])
   · exact Or.inr (by simp only [hr, abs_one, neg_smul, one_smul])
+
+namespace ShortTorusSegment
+
+/-- The oriented measures of short torus segments with the same carrier
+agree up to orientation. -/
+theorem vectorMeasure_eq_or_neg_of_carrier_eq (P Q : ShortTorusSegment basis) (h : Q.carrier = P.carrier) :
+    Q.vectorMeasure = P.vectorMeasure ∨ Q.vectorMeasure = -P.vectorMeasure := by
+  have hDir : parallelogramDet (P.finish - P.start) (Q.finish - Q.start) = 0 := by
+    by_contra hne
+    have hFinite : (P.carrier ∩ Q.carrier).Finite :=
+      finite_inter_range_torusSegmentPath_of_det_ne_zero _ _ _ _ hne
+    rw [h, inter_self] at hFinite
+    let μ : Measure (Torus basis) := μH[1]
+    let _ : NullSingletonClass μ := Measure.nullSingletonClass_hausdorff _ (by norm_num)
+    have hNull : μ P.carrier = 0 := hFinite.measure_zero μ
+    have hZero : P.vectorMeasure univ = 0 := by
+      rw [P.vectorMeasure_eq_withDensity_tangent,
+        show μ.restrict P.carrier = 0 from Measure.restrict_eq_zero.mpr hNull,
+        withDensityᵥ_apply (integrable_const _) MeasurableSet.univ,
+        Measure.restrict_univ, integral_zero_measure]
+    rw [show P.vectorMeasure univ = P.finish - P.start from torusSegmentVectorMeasure_univ _ _] at hZero
+    exact P.start_ne_finish (sub_eq_zero.mp hZero).symm
+  have hScaled : parallelogramDet P.tangent Q.tangent = 0 := by
+    have he : parallelogramDet P.tangent Q.tangent =
+        (‖P.finish - P.start‖⁻¹ * ‖Q.finish - Q.start‖⁻¹) *
+          parallelogramDet (P.finish - P.start) (Q.finish - Q.start) := by
+      simp only [tangent, parallelogramDet, PiLp.smul_apply, smul_eq_mul]
+      ring
+    rw [he, hDir, mul_zero]
+  rcases eq_or_eq_neg_of_unit_of_parallelogramDet_eq_zero P.norm_tangent Q.norm_tangent hScaled with ht | ht
+  · left
+    rw [Q.vectorMeasure_eq_withDensity_tangent, P.vectorMeasure_eq_withDensity_tangent, h, ht]
+  · right
+    rw [Q.vectorMeasure_eq_withDensity_tangent, P.vectorMeasure_eq_withDensity_tangent, h, ht, withDensityᵥ_neg']
+
+end ShortTorusSegment
 
 /-- The explicit integer tangent density of a weighted finite segment family. -/
 noncomputable def shortTorusSegmentDensity (s : Finset (ShortTorusSegment basis))

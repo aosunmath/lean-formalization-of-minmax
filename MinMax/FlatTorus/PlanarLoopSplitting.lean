@@ -55,19 +55,20 @@ private theorem integral_planarForm_eq_of_eqOn_Icc {f g : ℝ → Plane} {a b : 
     exact he (Ioo_subset_Icc_self hu)
   rw [hEq.eq_of_nhds, hEq.deriv_eq]
 
-private theorem planePathOneFormEval_affine {f : ℝ → Plane} {a b : ℝ} {K : ℝ≥0}
-    (hf : LipschitzWith K f) (hab : a ≤ b) {G : C(I, Plane)}
+/-- Affine reparametrization gives the oriented velocity integral on the rescaled interval. -/
+theorem planePathOneFormEval_affine_signed {f : ℝ → Plane} {a b : ℝ} {K : ℝ≥0}
+    (hf : LipschitzWith K f) {G : C(I, Plane)}
     (hG : ∀ t : I, G t = f ((b - a) * t.val + a)) (ω : Plane → Plane →L[ℝ] ℝ) :
     planePathOneFormEval G ω = ∫ t in a..b, ω (f t) (deriv f t) := by
   let c := b - a
   let g (t : ℝ) := f (c * t + a)
-  have hScale : LipschitzWith c.toNNReal (fun t : ℝ => c * t + a) := by
+  have hScale : LipschitzWith (|c|).toNNReal (fun t : ℝ => c * t + a) := by
     apply LipschitzWith.of_dist_le_mul
     intro x y
     rw [Real.dist_eq, Real.dist_eq, add_sub_add_right_eq_sub, ← mul_sub, abs_mul,
-      abs_of_nonneg (sub_nonneg.mpr hab), Real.coe_toNNReal _ (sub_nonneg.mpr hab)]
-  have hg : LipschitzWith (K * c.toNNReal) g := hf.comp hScale
-  have hGLip : LipschitzWith (K * c.toNNReal) G := by
+      Real.coe_toNNReal _ (abs_nonneg c)]
+  have hg : LipschitzWith (K * (|c|).toNNReal) g := hf.comp hScale
+  have hGLip : LipschitzWith (K * (|c|).toNNReal) G := by
     apply LipschitzWith.of_dist_le_mul
     intro p q
     rw [hG p, hG q]
@@ -81,6 +82,12 @@ private theorem planePathOneFormEval_affine {f : ℝ → Plane} {a b : ℝ} {K :
   rw [intervalIntegral.integral_smul]
   simpa only [mul_zero, zero_add, mul_one, c, sub_add_cancel] using
     intervalIntegral.smul_integral_comp_mul_add (a := 0) (b := 1) (fun t => ω (f t) (deriv f t)) c a
+
+private theorem planePathOneFormEval_affine {f : ℝ → Plane} {a b : ℝ} {K : ℝ≥0}
+    (hf : LipschitzWith K f) (_hab : a ≤ b) {G : C(I, Plane)}
+    (hG : ∀ t : I, G t = f ((b - a) * t.val + a)) (ω : Plane → Plane →L[ℝ] ℝ) :
+    planePathOneFormEval G ω = ∫ t in a..b, ω (f t) (deriv f t) :=
+  planePathOneFormEval_affine_signed hf hG ω
 
 set_option maxHeartbeats 850000 in
 /-- Splitting at an intersection modulo an additive subgroup gives two

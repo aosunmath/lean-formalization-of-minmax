@@ -45,6 +45,20 @@ theorem endpoint_torusDyadicArcChain (x : Plane) {a b : Torus basis}
   rw [Finset.sum_range_sub]
   simp only [q, dyadicArcVertex_zero, dyadicArcVertex_last, hx, coe_liftTorusPath_one]
 
+/-- Dyadic polygonal approximation of an arc preserves its total vector. -/
+theorem totalVector_torusDyadicArcChain (x : Plane) {a b : Torus basis}
+    (γ : Path a b) (hx : (x : Torus basis) = a) {K : ℝ≥0} (hγ : LipschitzWith K γ) (n : ℕ) :
+    (torusDyadicArcChain x γ hx n).val univ = torusPathVectorMeasure x γ hx univ := by
+  let V : torusPolyhedralOneChains basis →+ Plane := ⟨⟨fun U => U.val univ, rfl⟩, fun _ _ => rfl⟩
+  change V (torusDyadicArcChain x γ hx n) = _
+  rw [torusDyadicArcChain, map_sum]
+  have h (i : ℕ) : V (torusPolyhedralSegment basis
+      (dyadicArcVertex x γ hx n i) (dyadicArcVertex x γ hx n (i + 1))) =
+        dyadicArcVertex x γ hx n (i + 1) - dyadicArcVertex x γ hx n i :=
+    torusSegmentVectorMeasure_univ _ _
+  simp only [h, Finset.sum_range_sub, dyadicArcVertex_zero, dyadicArcVertex_last,
+    torusPathVectorMeasure_univ x γ hx hγ]
+
 theorem sum_edist_dyadicArcVertex_le_length (x : Plane) {a b : Torus basis}
     (γ : Path a b) (hx : (x : Torus basis) = a) (n : ℕ) :
     (∑ j ∈ Finset.range (2^n), edist (dyadicArcVertex x γ hx n j)
