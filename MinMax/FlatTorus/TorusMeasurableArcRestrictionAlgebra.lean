@@ -40,6 +40,19 @@ theorem dist_torusMeasurableArcRestrictions_le
   rw [symmDiff_comm (U n) S] at hOuter
   exact hOuter.trans (add_le_add le_rfl hInner)
 
+/-- Parameter sets agreeing almost everywhere for the arc variation give
+the same completed mod-two restriction. -/
+theorem HasTorusMeasurableArcRestriction.eq_of_ae_eq
+    {x : Plane} {a b : Torus basis} {γ : Path a b} {hx : (x : Torus basis) = a}
+    {K : NNReal} (hγ : LipschitzWith K γ) (hInj : Injective γ)
+    {S T : Set I} {z w : TorusAmbientFlatChains basis}
+    (hS : HasTorusMeasurableArcRestriction x γ hx S z)
+    (hT : HasTorusMeasurableArcRestriction x γ hx T w)
+    (h : S =ᵐ[torusArcParameterVariation x γ hx] T) : z = w := by
+  have hDist := dist_torusMeasurableArcRestrictions_le hγ hInj hS hT
+  rw [measureReal_def, measure_symmDiff_eq_zero_iff.mpr h, ENNReal.toReal_zero] at hDist
+  exact dist_le_zero.mp hDist
+
 private theorem intervalStepSet_compl {S : Set I} (hS : IsIntervalStepSet S) :
     IsIntervalStepSet Sᶜ := by
   obtain ⟨cuts, h₀, h₁, hS⟩ := hS
