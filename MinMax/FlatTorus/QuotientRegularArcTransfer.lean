@@ -12,21 +12,18 @@ open scoped NNReal
 
 variable {G : Type*} [Group G] [Fintype G] {basis : LatticeBasis} (A : AffineTorusAction G basis)
 
-/-- Transferring the torus measure of a simple arc through all sheets in
-the ambient mod-two completion is independent of the chosen lift. -/
-theorem orbitAmbientTransfer_eq_of_regularOrbitArcLifts {a b c d : Torus basis}
+/-- The arc measures of two regular lifts differ by one affine pushforward. -/
+theorem exists_pushArcGeneratedOneChain_eq_of_regularOrbitArcLifts {a b c d : Torus basis}
     (Γ : Path a b) (H : Path c d) (x y : Plane) (hx : (x : Torus basis) = a) (hy : (y : Torus basis) = c)
     {K : ℝ≥0} (hH : LipschitzWith K H)
     (hΓArc : ArcGeneratedMeasure (univ : Set (Torus basis)) (torusPathVectorMeasure x Γ hx))
     (hHArc : ArcGeneratedMeasure (univ : Set (Torus basis)) (torusPathVectorMeasure y H hy)) :
     letI := A.torusMulAction
-    letI := torusAmbientPolyhedralFlatGroup basis
     (∀ t, torusOrbitProjection G basis (Γ t) = torusOrbitProjection G basis (H t)) →
     (∀ t ∈ Ioo (0 : I) 1, torusOrbitProjection G basis (H t) ∈ A.regularOrbitLocus) →
-    A.orbitAmbientTransfer (torusArcGeneratedInAmbientCompletion basis ⟨_, hΓArc⟩) =
-      A.orbitAmbientTransfer (torusArcGeneratedInAmbientCompletion basis ⟨_, hHArc⟩) := by
+    ∃ g : G, (⟨torusPathVectorMeasure x Γ hx, hΓArc⟩ : torusArcGeneratedOneChains basis) =
+      A.pushArcGeneratedOneChain g ⟨torusPathVectorMeasure y H hy, hHArc⟩ := by
   let _ := A.torusMulAction
-  let _ := torusAmbientPolyhedralFlatGroup basis
   intro hOrbit hReg
   have hFree (t : I) (ht : t ∈ Ioo (0 : I) 1) (g : G) (hg : A.smulHomeomorph g (H t) = H t) : g = 1 := by
     have hStab := A.stabilizer_eq_bot_of_projection_mem_regularOrbitLocus (H t) (hReg t ht)
@@ -51,7 +48,27 @@ theorem orbitAmbientTransfer_eq_of_regularOrbitArcLifts {a b c d : Torus basis}
     calc
       _ = torusPathVectorMeasure x P (hx.trans ha) := torusPathVectorMeasure_cast x P (hx.trans ha) ha hb
       _ = _ := torusPathVectorMeasure_eq_of_same_source x (v + A.linear g y) P (hx.trans ha) hy'
-  rw [hSame, A.torusArcGeneratedInAmbientCompletion_push, A.orbitAmbientTransfer_push]
+  exact ⟨g, hSame⟩
+
+/-- Transferring the torus measure of a simple arc through all sheets in
+the ambient mod-two completion is independent of the chosen lift. -/
+theorem orbitAmbientTransfer_eq_of_regularOrbitArcLifts {a b c d : Torus basis}
+    (Γ : Path a b) (H : Path c d) (x y : Plane) (hx : (x : Torus basis) = a) (hy : (y : Torus basis) = c)
+    {K : ℝ≥0} (hH : LipschitzWith K H)
+    (hΓArc : ArcGeneratedMeasure (univ : Set (Torus basis)) (torusPathVectorMeasure x Γ hx))
+    (hHArc : ArcGeneratedMeasure (univ : Set (Torus basis)) (torusPathVectorMeasure y H hy)) :
+    letI := A.torusMulAction
+    letI := torusAmbientPolyhedralFlatGroup basis
+    (∀ t, torusOrbitProjection G basis (Γ t) = torusOrbitProjection G basis (H t)) →
+    (∀ t ∈ Ioo (0 : I) 1, torusOrbitProjection G basis (H t) ∈ A.regularOrbitLocus) →
+    A.orbitAmbientTransfer (torusArcGeneratedInAmbientCompletion basis ⟨_, hΓArc⟩) =
+      A.orbitAmbientTransfer (torusArcGeneratedInAmbientCompletion basis ⟨_, hHArc⟩) := by
+  let _ := A.torusMulAction
+  let _ := torusAmbientPolyhedralFlatGroup basis
+  intro hOrbit hRegular
+  obtain ⟨g, he⟩ := A.exists_pushArcGeneratedOneChain_eq_of_regularOrbitArcLifts
+    Γ H x y hx hy hH hΓArc hHArc hOrbit hRegular
+  rw [he, A.torusArcGeneratedInAmbientCompletion_push, A.orbitAmbientTransfer_push]
 
 /-- Every simple Lipschitz quotient arc with regular interior admits a
 simple Lipschitz torus lift carrying an oriented arc measure. -/
