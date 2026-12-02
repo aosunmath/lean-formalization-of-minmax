@@ -150,7 +150,7 @@ theorem quotientInvariantPolyhedralFlatCost_comparison [Finite G] :
     rw [mul_comm, ← hMin]
     exact h.2
 
-private theorem transportDensity_one_densityParity (g : G) (u : Lp ℝ 1 (latticeArea basis)) :
+theorem transportDensity_one_densityParity (g : G) (u : Lp ℝ 1 (latticeArea basis)) :
     A.transportDensity g 1 (densityParity u) = densityParity (A.transportDensity g 1 u) := by
   apply Lp.ext
   have hmp := (A.measurePreserving_flatArea_torusMulAction g⁻¹).quasiMeasurePreserving

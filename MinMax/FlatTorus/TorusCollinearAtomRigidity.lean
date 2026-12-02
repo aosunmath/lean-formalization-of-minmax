@@ -224,12 +224,12 @@ private theorem projection_image_translate_segment (z : lattice basis) (a b : Pl
 
 namespace ExactGlobalCutRefinement
 
-variable {s : Finset (ShortTorusSegment basis)}
+variable {s : Finset (ShortTorusSegment basis)} {cuts : Finset (Torus basis)}
 
-/-- Two parallel atoms of the exact canonical refinement which share two
+/-- Two parallel atoms of the exact refinement which share two
 distinct projected points have the same closed carrier. -/
 theorem pieceCarrier_eq_of_parallel_of_two_common_points
-    (R : ExactGlobalCutRefinement s (shortTorusSegmentGlobalCutSet s))
+    (R : ExactGlobalCutRefinement s cuts)
     (P : ShortTorusSegment basis) (hP : P ∈ s) (hPshort : P.StronglyShort)
     (Q : ShortTorusSegment basis) (hQ : Q ∈ s) (hQshort : Q.StronglyShort)
     (hparallel : parallelogramDet (P.finish - P.start) (Q.finish - Q.start) = 0)
@@ -351,21 +351,21 @@ theorem pieceCarrier_eq_of_parallel_of_two_common_points
       (by exact_mod_cast DQ.parameter.strictMono (by change j.val < j.val + 1; omega)) hvm
   have hzproj : (((z₁ : Plane) : Torus basis)) = 0 :=
     (QuotientAddGroup.eq_zero_iff (N := (lattice basis).toAddSubgroup) _).mpr z₁.property
-  have hp₀cut : (p₀ : Torus basis) ∈ shortTorusSegmentGlobalCutSet s := by
+  have hp₀cut : (p₀ : Torus basis) ∈ cuts := by
     change torusSegmentPath basis P.start P.finish (DP.parameter i.castSucc) ∈
-      shortTorusSegmentGlobalCutSet s
+      cuts
     exact R.parameters_mem_cuts P hP i.castSucc
-  have hp₁cut : (p₁ : Torus basis) ∈ shortTorusSegmentGlobalCutSet s := by
+  have hp₁cut : (p₁ : Torus basis) ∈ cuts := by
     change torusSegmentPath basis P.start P.finish (DP.parameter i.succ) ∈
-      shortTorusSegmentGlobalCutSet s
+      cuts
     exact R.parameters_mem_cuts P hP i.succ
-  have hr₀cut : (r₀ : Torus basis) ∈ shortTorusSegmentGlobalCutSet s := by
+  have hr₀cut : (r₀ : Torus basis) ∈ cuts := by
     change torusSegmentPath basis Q.start Q.finish (DQ.parameter j.castSucc) ∈
-      shortTorusSegmentGlobalCutSet s
+      cuts
     exact R.parameters_mem_cuts Q hQ j.castSucc
-  have hr₁cut : (r₁ : Torus basis) ∈ shortTorusSegmentGlobalCutSet s := by
+  have hr₁cut : (r₁ : Torus basis) ∈ cuts := by
     change torusSegmentPath basis Q.start Q.finish (DQ.parameter j.succ) ∈
-      shortTorusSegmentGlobalCutSet s
+      cuts
     exact R.parameters_mem_cuts Q hQ j.succ
   have hp₀not : p₀ ∉ openSegment ℝ ((z₁ : Plane) + r₀) ((z₁ : Plane) + r₁) := by
     intro hp₀
@@ -431,10 +431,10 @@ theorem pieceCarrier_eq_of_parallel_of_two_common_points
       projection_image_translate_segment z₁ r₀ r₁
     _ = DQ.pieceCarrier j := hQCarrier.symm
 
-/-- Parallel strongly short atoms in the exact canonical refinement either
+/-- Parallel strongly short atoms in the exact refinement either
 have equal closed carriers or Hausdorff-null overlap. -/
 theorem pieceCarrier_eq_or_hausdorffMeasure_inter_eq_zero_of_parallel
-    (R : ExactGlobalCutRefinement s (shortTorusSegmentGlobalCutSet s))
+    (R : ExactGlobalCutRefinement s cuts)
     (P : ShortTorusSegment basis) (hP : P ∈ s) (hPshort : P.StronglyShort)
     (Q : ShortTorusSegment basis) (hQ : Q ∈ s) (hQshort : Q.StronglyShort)
     (hparallel : parallelogramDet (P.finish - P.start) (Q.finish - Q.start) = 0)
@@ -459,7 +459,7 @@ theorem pieceCarrier_eq_or_hausdorffMeasure_inter_eq_zero_of_parallel
 /-- Any two atoms of a strongly short finite family in the exact canonical
 refinement have equal closed carriers or Hausdorff-null overlap. -/
 theorem pieceCarrier_eq_or_hausdorffMeasure_inter_eq_zero
-    (R : ExactGlobalCutRefinement s (shortTorusSegmentGlobalCutSet s))
+    (R : ExactGlobalCutRefinement s cuts)
     (P : ShortTorusSegment basis) (hP : P ∈ s) (hPshort : P.StronglyShort)
     (Q : ShortTorusSegment basis) (hQ : Q ∈ s) (hQshort : Q.StronglyShort)
     (i : Fin (R.subdivision P hP).pieceCount)
@@ -472,8 +472,14 @@ theorem pieceCarrier_eq_or_hausdorffMeasure_inter_eq_zero
       parallelogramDet (P.finish - P.start) (Q.finish - Q.start) = 0
   · exact R.pieceCarrier_eq_or_hausdorffMeasure_inter_eq_zero_of_parallel
       P hP hPshort Q hQ hQshort hparallel i j
-  · exact Or.inr (R.toGlobalCutRefinement.hausdorffMeasure_inter_pieceCarrier_of_det_ne_zero
-      P hP Q hQ hparallel i j)
+  · right
+    let _ : NullSingletonClass (μH[1] : Measure (Torus basis)) :=
+      Measure.nullSingletonClass_hausdorff _ (by norm_num)
+    have hFinite := finite_inter_range_torusSegmentPath_of_det_ne_zero (basis := basis)
+      P.start P.finish Q.start Q.finish hparallel
+    apply (hFinite.subset ?_).measure_zero
+    rintro q ⟨⟨t, _, ht⟩, u, _, hu⟩
+    exact ⟨⟨t, ht⟩, ⟨u, hu⟩⟩
 
 end ExactGlobalCutRefinement
 

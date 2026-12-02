@@ -11,7 +11,7 @@ open scoped ENNReal
 
 variable {basis : LatticeBasis}
 
-private theorem exists_stronglyShort_coefficients (U : torusPolyhedralOneChains basis) :
+theorem exists_stronglyShort_coefficients (U : torusPolyhedralOneChains basis) :
     ∃ c : ShortTorusSegment basis →₀ ℤ,
       (∀ P ∈ c.support, P.StronglyShort) ∧
       U = c.sum fun P n => n • (⟨P.vectorMeasure, P.vectorMeasure_mem_polyhedral⟩ :
@@ -40,7 +40,7 @@ private theorem exists_stronglyShort_coefficients (U : torusPolyhedralOneChains 
         (fun _ => zero_zsmul _) (fun P n m => add_zsmul P.vectorMeasure n m)]
     exact hCoeff
 
-private theorem ShortTorusSegment.Subdivision.chain_eq_sum_pieceSegment
+theorem ShortTorusSegment.Subdivision.chain_eq_sum_pieceSegment
     {P : ShortTorusSegment basis} (D : P.Subdivision) :
     (⟨P.vectorMeasure, P.vectorMeasure_mem_polyhedral⟩ : torusPolyhedralOneChains basis) =
       ∑ j : Fin D.pieceCount,

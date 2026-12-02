@@ -33,7 +33,7 @@ noncomputable def quotientRelativeEndpointOfPolyhedralLift : letI := A.torusMulA
   letI := A.torusMulAction
   A.projectRelativeEndpoints.comp (torusPolyhedralEndpointModTwo basis)
 
-private theorem torusOrbitProjection_affine (g : G) (x : Torus basis) : letI := A.torusMulAction
+theorem torusOrbitProjection_affine (g : G) (x : Torus basis) : letI := A.torusMulAction
     torusOrbitProjection G basis (A.smulHomeomorph g x) = torusOrbitProjection G basis x := by
   let _ := A.torusMulAction
   exact Quotient.sound' (MulAction.orbitRel_apply.mpr (MulAction.mem_orbit_iff.mpr ⟨g, rfl⟩))

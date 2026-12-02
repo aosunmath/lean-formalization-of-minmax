@@ -71,6 +71,11 @@ theorem norm_relativePolyhedralOne_eq_sInf_flatCosts (x : A.RelativePolyhedralOn
     rw [← hu]
     exact A.torusFlatCosts_subset_relative u ht
 
+theorem norm_relativePolyhedralOne_le_flatCost (x : A.RelativePolyhedralOneChains) {r : ℝ}
+    (hr : r ∈ A.relativePolyhedralFlatCosts x) : ‖x‖ ≤ r := by
+  rw [A.norm_relativePolyhedralOne_eq_sInf_flatCosts]
+  exact csInf_le (A.relativePolyhedralFlatCosts_bddBelow x) hr
+
 variable [Fintype G]
 
 private theorem norm_orbitPolyhedralTransfer_le (u : TorusPolyhedralOneChainsModTwo basis) :

@@ -31,7 +31,7 @@ theorem ShortTorusSegment.sum_length_lt_systole_of_stronglyShort
   · exact (ENNReal.ofReal_le_ofReal (by linarith)).trans_lt hQ
   · exact (ENNReal.ofReal_le_ofReal (by linarith)).trans_lt hP
 
-private theorem norm_lineMap_sub_le (a b : Plane) (u v : unitInterval) :
+theorem norm_lineMap_sub_le (a b : Plane) (u v : unitInterval) :
     ‖AffineMap.lineMap a b (u : ℝ) - AffineMap.lineMap a b (v : ℝ)‖ ≤ ‖b - a‖ := by
   have huv : |(u : ℝ) - (v : ℝ)| ≤ 1 := by
     rw [abs_le]
@@ -405,35 +405,41 @@ end GlobalCutRefinement
 
 namespace ExactGlobalCutRefinement
 
-variable {s : Finset (ShortTorusSegment basis)}
+variable {s : Finset (ShortTorusSegment basis)} {cuts : Finset (Torus basis)}
 
-/-- The canonical global set gives exact pullback subdivisions for every source
-in an arbitrary finite family. -/
-theorem exists_canonical (s : Finset (ShortTorusSegment basis)) :
-    Nonempty (ExactGlobalCutRefinement s (shortTorusSegmentGlobalCutSet s)) := by
+/-- A shared cut set containing the endpoints gives exact pullback
+subdivisions for every source in the family. -/
+theorem exists_refinement (s : Finset (ShortTorusSegment basis)) (cuts : Finset (Torus basis))
+    (hStart : ∀ P ∈ s, (P.start : Torus basis) ∈ cuts)
+    (hFinish : ∀ P ∈ s, (P.finish : Torus basis) ∈ cuts) :
+    Nonempty (ExactGlobalCutRefinement s cuts) := by
   classical
-  let cuts (P : ShortTorusSegment basis) : Finset unitInterval :=
-    shortTorusSegmentCutParameterFinset P (shortTorusSegmentGlobalCutSet s)
-  have h0 (P : ShortTorusSegment basis) (hP : P ∈ s) : (0 : unitInterval) ∈ cuts P := by
+  let parameters (P : ShortTorusSegment basis) := shortTorusSegmentCutParameterFinset P cuts
+  have h0 (P : ShortTorusSegment basis) (hP : P ∈ s) : (0 : unitInterval) ∈ parameters P := by
     apply (mem_shortTorusSegmentCutParameterFinset _ _ _).mpr
-    simpa [torusSegmentPath] using start_mem_shortTorusSegmentGlobalCutSet s P hP
-  have h1 (P : ShortTorusSegment basis) (hP : P ∈ s) : (1 : unitInterval) ∈ cuts P := by
+    simpa [torusSegmentPath] using hStart P hP
+  have h1 (P : ShortTorusSegment basis) (hP : P ∈ s) : (1 : unitInterval) ∈ parameters P := by
     apply (mem_shortTorusSegmentCutParameterFinset _ _ _).mpr
-    simpa [torusSegmentPath] using finish_mem_shortTorusSegmentGlobalCutSet s P hP
+    simpa [torusSegmentPath] using hFinish P hP
   have hExists (P : ShortTorusSegment basis) (hP : P ∈ s) :
       ∃ D : P.Subdivision,
-        (∀ t ∈ cuts P, ∃ i, D.parameter i = t) ∧
-        (∀ i, D.parameter i ∈ cuts P) :=
-    P.exists_subdivision_exactly_finset (cuts P) (h0 P hP) (h1 P hP)
+        (∀ t ∈ parameters P, ∃ i, D.parameter i = t) ∧
+        (∀ i, D.parameter i ∈ parameters P) :=
+    P.exists_subdivision_exactly_finset (parameters P) (h0 P hP) (h1 P hP)
   choose D hCapture hExact using hExists
   refine ⟨⟨⟨D, fun P hP t ht => ?_⟩, fun P hP i => ?_⟩⟩
   · exact hCapture P hP t
       ((mem_shortTorusSegmentCutParameterFinset P _ t).mpr ht)
   · exact (mem_shortTorusSegmentCutParameterFinset P _ _).mp (hExact P hP i)
 
+/-- The canonical global cut set gives exact pullback subdivisions. -/
+theorem exists_canonical (s : Finset (ShortTorusSegment basis)) :
+    Nonempty (ExactGlobalCutRefinement s (shortTorusSegmentGlobalCutSet s)) :=
+  exists_refinement s _ (start_mem_shortTorusSegmentGlobalCutSet s) (finish_mem_shortTorusSegmentGlobalCutSet s)
+
 /-- Exact refinements retain sourcewise oriented vector-measure additivity. -/
 theorem vectorMeasure_eq_sum
-    (R : ExactGlobalCutRefinement s (shortTorusSegmentGlobalCutSet s))
+    (R : ExactGlobalCutRefinement s cuts)
     (P : ShortTorusSegment basis) (hP : P ∈ s) :
     P.vectorMeasure = (R.subdivision P hP).vectorMeasureSum :=
   (R.subdivision P hP).vectorMeasure_eq_sum

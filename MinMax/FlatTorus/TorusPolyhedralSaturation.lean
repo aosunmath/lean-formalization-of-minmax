@@ -41,12 +41,14 @@ private theorem ae_projected_triangle_scaled_orientation (a b c : Plane) (k : �
       rw [hSign, mul_one]
     · rw [indicator_of_notMem hx, indicator_of_notMem hx, mul_zero, mul_zero]
 
-/-- An integer operation applied pointwise to a projected polyhedral
-density still gives a projected polyhedral density. -/
-theorem exists_torusPolyhedralDensity_int_map (u : torusPolyhedralDensities basis) (φ : ℤ → ℤ) :
-    ∃ w : torusPolyhedralDensities basis, ∀ᵐ q ∂latticeArea basis, w.val q = (φ ⌊u.val q⌋ : ℝ) := by
+/-- A finite halfspace sum on the fundamental lift defines a projected
+polyhedral density, also after a pointwise integer operation. -/
+theorem exists_torusPolyhedralDensity_integerHalfspaces_eval {ι : Type*}
+    (s : Finset ι) (T : ι → IntegerHalfspaces) (φ : ℤ → ℤ) :
+    ∃ w : torusPolyhedralDensities basis, ∀ᵐ q ∂latticeArea basis,
+      w.val q = (φ ⌊∑ j ∈ s, (T j).eval (torusFractionalLift basis q)⌋ : ℝ) := by
   classical
-  obtain ⟨s, T, hu⟩ := exists_integerHalfspaces_sum_torusPolyhedralDensity u
+  let f (q : Torus basis) := ∑ j ∈ s, (T j).eval (torusFractionalLift basis q)
   let lines := s.toList.flatMap fun j => (T j).bounds
   obtain ⟨ts, hSub, hSide, hSum⟩ := exists_fundamentalParallelogram_refinement basis lines
   let t (j : Fin ts.length) := ts.get j
@@ -68,7 +70,7 @@ theorem exists_torusPolyhedralDensity_int_map (u : torusPolyhedralDensities basi
   have hUnderlying : (∑ j, V j).val = ∑ j, (V j).val :=
     map_sum (torusPolyhedralDensities basis).subtype V Finset.univ
   rw [hUnderlying]
-  filter_upwards [hu, hAE', hSum', hEval, Lp.coeFn_finsetSum Finset.univ (fun j => (V j).val)] with q hq hLocalq hSumq hEvalq hLp
+  filter_upwards [hAE', hSum', hEval, Lp.coeFn_finsetSum Finset.univ (fun j => (V j).val)] with q hLocalq hSumq hEvalq hLp
   let x := torusFractionalLift basis q
   have hx : x ∈ parallelepiped basis :=
     ZSpan.fundamentalDomain_subset_parallelepiped basis (torusFractionalLift_mem_fundamentalDomain basis q)
@@ -78,22 +80,32 @@ theorem exists_torusPolyhedralDensity_int_map (u : torusPolyhedralDensities basi
   have hTotal : ∑ j, I j x = 1 := by
     exact (Fin.sum_univ_fun_getElem ts fun v =>
       (planarTriangleHull v.1 v.2.1 v.2.2).indicator (1 : Plane → ℝ) x).trans hCover.symm
-  have hLocalx : ∀ j, x ∈ S j → u.val q = (k j : ℝ) := by
+  have hLocalx : ∀ j, x ∈ S j → f q = (k j : ℝ) := by
     intro j hj
     have h := hLocalq 0 j
     simp only [ZeroMemClass.coe_zero, zero_add] at h
-    exact hq.trans (h hj)
+    exact h hj
   change (∑ j, (V j).val) q = _ at hLp
   rw [hLp, Finset.sum_apply]
   calc
     ∑ j, (V j).val q = ∑ j, (φ (k j) : ℝ) * I j x := Finset.sum_congr rfl fun j _ => hEvalq j
-    _ = ∑ j, (φ ⌊u.val q⌋ : ℝ) * I j x := by
+    _ = ∑ j, (φ ⌊f q⌋ : ℝ) * I j x := by
       apply Finset.sum_congr rfl
       intro j _
       by_cases hj : x ∈ S j
       · rw [hLocalx j hj, Int.floor_intCast]
       · simp only [I, indicator_of_notMem hj, mul_zero]
-    _ = (φ ⌊u.val q⌋ : ℝ) := by rw [← Finset.mul_sum, hTotal, mul_one]
+    _ = (φ ⌊f q⌋ : ℝ) := by rw [← Finset.mul_sum, hTotal, mul_one]
+
+/-- An integer operation applied pointwise to a projected polyhedral
+density still gives a projected polyhedral density. -/
+theorem exists_torusPolyhedralDensity_int_map (u : torusPolyhedralDensities basis) (φ : ℤ → ℤ) :
+    ∃ w : torusPolyhedralDensities basis, ∀ᵐ q ∂latticeArea basis, w.val q = (φ ⌊u.val q⌋ : ℝ) := by
+  obtain ⟨s, T, hu⟩ := exists_integerHalfspaces_sum_torusPolyhedralDensity u
+  obtain ⟨w, hw⟩ := exists_torusPolyhedralDensity_integerHalfspaces_eval (basis := basis) s T φ
+  refine ⟨w, ?_⟩
+  filter_upwards [hu, hw] with q hU hW
+  rw [hU, hW]
 
 /-- If twice an integer-valued torus density is polyhedral, then the density
 itself is polyhedral. -/
