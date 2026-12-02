@@ -14,6 +14,8 @@ import MinMax.FlatTorus.PolygonWidthSimilarity
 import MinMax.FlatTorus.LatticeReduction
 import MinMax.FlatTorus.PolygonWidthDiskUpper
 import MinMax.FlatTorus.PolygonWidthRigidity
+import MinMax.FlatTorus.PolygonWidthDynamicProgramming
+import MinMax.FlatTorus.PolygonWidthDynamicProgrammingBounds
 import MinMax.FlatTorus.QuotientSpectrum
 import MinMax.FlatTorus.Fourier
 import MinMax.FlatTorus.TrigonometricZeros
@@ -28,6 +30,7 @@ import MinMax.FlatTorus.TorusObstruction
 import MinMax.FlatTorus.QuotientObstruction
 import MinMax.VolumeSpectrum.ProjectiveObstruction
 import MinMax.VolumeSpectrum.CoverPowerParameterHomeomorph
+import MinMax.VolumeSpectrum.CoverPowerBaseHomeomorph
 import MinMax.VolumeSpectrum.FiniteLevelSetLayers
 import MinMax.VolumeSpectrum.FillingSection
 import MinMax.FlatTorus.AreaPhase
@@ -100,6 +103,7 @@ import MinMax.FlatTorus.QuotientClassBoundaryMeasure
 import MinMax.FlatTorus.QuotientFourierDensitySweepout
 import MinMax.FlatTorus.QuotientDensitySpectrum
 import MinMax.FlatTorus.DensitySpectrumFormula
+import MinMax.FlatTorus.AmbientBoundarySpectrum
 import MinMax.FlatTorus.QuotientPolygonCompetitors
 import MinMax.FlatTorus.TrivialAffineSpectrum
 import MinMax.FlatTorus.QuotientGridMassExtension
@@ -267,14 +271,22 @@ import MinMax.FlatTorus.TorusPolyhedralWindingClasses
 import MinMax.FlatTorus.TorusAmbientEndpointCompletion
 import MinMax.FlatTorus.TorusPolyhedralEndpointMass
 import MinMax.FlatTorus.TorusAmbientPolyhedralMassClosure
+import MinMax.FlatTorus.TorusAmbientZeroComponent
+import MinMax.FlatTorus.TorusAmbientCycleApproximation
+import MinMax.FlatTorus.TorusAmbientMassComparison
 import MinMax.FlatTorus.AffinePolyhedralDensities
 import MinMax.FlatTorus.AffinePolyhedralChains
 import MinMax.FlatTorus.AffineAmbientPolyhedralFlatAction
+import MinMax.FlatTorus.TorusDisjointSegmentMass
+import MinMax.FlatTorus.AffineQuotientSegmentTransfer
+import MinMax.FlatTorus.AffineFixedIndicatorClasses
+import MinMax.FlatTorus.AffineAmbientIndicatorEquivariance
 import MinMax.FlatTorus.TorusFlatAreaIntegerCoarea
 import MinMax.FlatTorus.AffinePolyhedralApproximation
 import MinMax.FlatTorus.QuotientPolyhedralApproximation
 import MinMax.FlatTorus.QuotientInvariantPolyhedralFlatCost
 import MinMax.FlatTorus.QuotientAmbientPolyhedralLift
+import MinMax.FlatTorus.QuotientAmbientFixedComponent
 import MinMax.FlatTorus.LipschitzPathGraphCover
 import MinMax.FlatTorus.PlanePathGraphCarriers
 import MinMax.FlatTorus.ProjectedDerivativeVariation

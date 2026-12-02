@@ -8,7 +8,8 @@ open MeasureTheory Set
 
 variable {basis : LatticeBasis}
 
-private theorem polyhedralEndpointQuotient_eq_iff (x y : TorusPolyhedralOneChainsModTwo basis) :
+/-- Equality in the polyhedral endpoint group is equality of mod-two endpoint chains. -/
+theorem torusPolyhedralEndpointQuotient_eq_iff (x y : TorusPolyhedralOneChainsModTwo basis) :
     letI := torusAmbientPolyhedralFlatGroup basis
     torusPolyhedralEndpointQuotientNormed basis x = torusPolyhedralEndpointQuotientNormed basis y ↔
       torusPolyhedralEndpointModTwo basis x = torusPolyhedralEndpointModTwo basis y := by
@@ -67,7 +68,7 @@ theorem norm_torusPolyhedralEndpointGroup_eq_inf_mass (q : TorusPolyhedralEndpoi
       exact torusPolyhedralEndpointModTwo_boundaryInclusion _
     have hEq : Q (F U) = q := by
       rw [← hy, hV]
-      apply (polyhedralEndpointQuotient_eq_iff _ _).mpr
+      apply (torusPolyhedralEndpointQuotient_eq_iff _ _).mpr
       rw [map_add, map_add, hBd, add_zero]
     exact (csInf_le (torusPolyhedralEndpointMassCosts_bddBelow q) ⟨U, hEq, rfl⟩).trans
       (le_add_of_nonneg_right (norm_nonneg _))

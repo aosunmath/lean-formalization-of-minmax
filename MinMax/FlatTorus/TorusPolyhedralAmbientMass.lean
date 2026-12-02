@@ -41,14 +41,11 @@ private theorem norm_int_smul_le_of_even_difference {e : Plane} (he : ‖e‖ = 
       exact_mod_cast hb'
     exact hp.trans (by simpa only [norm_smul, he, mul_one, Real.norm_eq_abs] using hb)
 
-/-- An oriented polyhedral representative of an indicator boundary modulo
-two has variation at least that indicator boundary's variation, even when
-the representative is allowed to have nonzero oriented endpoints. -/
-theorem variation_torusPolyhedralIndicatorBoundary_le_of_ambient_even_difference
-    (f : IndicatorFilling (latticeArea basis))
-    (P U W : torusPolyhedralOneChains basis)
-    (hP : ∀ ω : SmoothTorusOneForm basis, areaDensityBoundary ω.val ω.property f.val =
-      vectorMeasureOneFormEval P.val ω.val)
+/-- A multiplicity-one oriented polyhedral chain minimizes variation in
+its mod-two class among all oriented segment representatives. -/
+theorem variation_torusPolyhedralOneChain_le_of_restrict_hausdorff_and_even_difference
+    (P U W : torusPolyhedralOneChains basis) (S : Set (Torus basis)) (hS : MeasurableSet S)
+    (hP : P.val.variation = (μH[1] : Measure (Torus basis)).restrict S)
     (hU : U = P + W + W) : P.val.variation ≤ U.val.variation := by
   classical
   obtain ⟨cp, hcp⟩ := exists_shortTorusSegment_coefficients P
@@ -74,7 +71,6 @@ theorem variation_torusPolyhedralIndicatorBoundary_le_of_ambient_even_difference
   have hVar : P.val.variation = ν.withDensity (fun q => ‖D cp q‖ₑ) := by
     rw [← hDp, Measure.variation_withDensityᵥ (hInt cp)]
   have hVarLe : P.val.variation ≤ ν := by
-    obtain ⟨S, hS, _, hVS⟩ := exists_multiplicityOne_carrier_of_areaIndicatorBoundary f P.val hP
     have hC : MeasurableSet C := by
       have hEqC : C = ⋃ A : s, A.val.carrier := by
         ext q
@@ -89,7 +85,7 @@ theorem variation_torusPolyhedralIndicatorBoundary_le_of_ambient_even_difference
     have hRest : P.val.variation.restrict C = P.val.variation := by
       rw [hVar, restrict_withDensity hC, show ν.restrict C = ν from Measure.restrict_restrict_of_subset Subset.rfl]
     calc
-      _ = ((μH[1] : Measure (Torus basis)).restrict S).restrict C := by rw [← hRest, hVS]
+      _ = ((μH[1] : Measure (Torus basis)).restrict S).restrict C := by rw [← hRest, hP]
       _ = ν.restrict S := by
         change ((μH[1] : Measure (Torus basis)).restrict S).restrict C = (μH[1].restrict C).restrict S
         rw [Measure.restrict_restrict hC, Measure.restrict_restrict hS, inter_comm]
@@ -124,5 +120,17 @@ theorem variation_torusPolyhedralIndicatorBoundary_le_of_ambient_even_difference
     exact ENNReal.coe_le_coe.mpr (show ‖D cp q‖₊ ≤ ‖D cu q‖₊ from hReal)
   rw [hVar, ← hDu, Measure.variation_withDensityᵥ (hInt cu)]
   exact withDensity_mono hInequality
+
+/-- An oriented polyhedral representative of an indicator boundary modulo
+two has variation at least that indicator boundary's variation, even when
+the representative is allowed to have nonzero oriented endpoints. -/
+theorem variation_torusPolyhedralIndicatorBoundary_le_of_ambient_even_difference
+    (f : IndicatorFilling (latticeArea basis))
+    (P U W : torusPolyhedralOneChains basis)
+    (hP : ∀ ω : SmoothTorusOneForm basis, areaDensityBoundary ω.val ω.property f.val =
+      vectorMeasureOneFormEval P.val ω.val)
+    (hU : U = P + W + W) : P.val.variation ≤ U.val.variation := by
+  obtain ⟨S, hS, _, hV⟩ := exists_multiplicityOne_carrier_of_areaIndicatorBoundary f P.val hP
+  exact variation_torusPolyhedralOneChain_le_of_restrict_hausdorff_and_even_difference P U W S hS hV hU
 
 end MinMax.FlatTorus
