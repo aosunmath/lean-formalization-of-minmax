@@ -27,6 +27,22 @@ theorem isIntervalStepSet_iUnion_cells {cuts : Finset I} (h₀ : 0 ∈ cuts) (h�
     exact mem_iUnion₂.mpr ⟨q, hq, he ▸ hv⟩
   exact ⟨hImp x y hx hy, hImp y x hy hx⟩
 
+/-- A finite union of open intervals has cuts at the interval endpoints. -/
+theorem isIntervalStepSet_iUnion_Ioo {J : Type*} [Fintype J] (l r : J → I) :
+    IsIntervalStepSet (⋃ j, Ioo (l j) (r j)) := by
+  classical
+  let cuts := insert 0 (insert 1 (Finset.univ.image l ∪ Finset.univ.image r))
+  have hLeft (j : J) : l j ∈ cuts := by simp [cuts, Finset.mem_image]
+  have hRight (j : J) : r j ∈ cuts := by simp [cuts, Finset.mem_image]
+  refine ⟨cuts, by simp [cuts], by simp [cuts], fun p hp x hx y hy => ?_⟩
+  have hImp (u v : I) (hu : u ∈ Ioo p.1 p.2) (hv : v ∈ Ioo p.1 p.2)
+      (hMem : u ∈ ⋃ j, Ioo (l j) (r j)) : v ∈ ⋃ j, Ioo (l j) (r j) := by
+    obtain ⟨j, hj⟩ := mem_iUnion.mp hMem
+    rcases intervalCell_subset_Ioo_or_disjoint hp (hLeft j) (hRight j) with h | h
+    · exact mem_iUnion.mpr ⟨j, h hv⟩
+    · exact (disjoint_left.mp h hu hj).elim
+  exact ⟨hImp x y hx hy, hImp y x hy hx⟩
+
 private theorem intervalCell_subset_of_refinement {u v : Finset I} (h₀ : 0 ∈ u) (h₁ : 1 ∈ u)
     (hSub : u ⊆ v) {p : I × I} (hp : p ∈ intervalCells v) :
     ∃ q ∈ intervalCells u, Ioo p.1 p.2 ⊆ Ioo q.1 q.2 := by

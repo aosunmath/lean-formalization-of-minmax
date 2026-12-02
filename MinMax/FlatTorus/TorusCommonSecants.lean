@@ -1,8 +1,7 @@
 import MinMax.FlatTorus.ProjectedParallelogram
 import MinMax.FlatTorus.Winding
+import MinMax.VolumeSpectrum.IsolatedPoints
 import Mathlib.Analysis.Calculus.Deriv.Slope
-import Mathlib.Topology.Compactness.Lindelof
-import Mathlib.Topology.DiscreteSubset
 
 /-!
 # Tangents at accumulating intersections on the flat torus
@@ -112,23 +111,6 @@ theorem parallelogramDet_eq_zero_of_accumulating_projected_arc_intersection
       exact mem_singleton_iff.mpr hPoint.symm)
   · exact Eventually.of_forall fun n => (hSF n).trans (hTG n).symm
 
-private theorem countable_isolated_projected_points (S : Set (Torus basis)) :
-    {x ∈ S | x ∉ closure (S \ {x})}.Countable := by
-  let E := {x ∈ S | x ∉ closure (S \ {x})}
-  have hDiscrete : IsDiscrete E := by
-    apply isDiscrete_iff_forall_mem_exists_isOpen.mpr
-    intro x hx
-    refine ⟨(closure (S \ {x}))ᶜ, isClosed_closure.isOpen_compl, ?_⟩
-    ext y
-    constructor
-    · rintro ⟨hy, hyE⟩
-      apply mem_singleton_iff.mpr
-      by_contra hn
-      exact hy (subset_closure ⟨hyE.1, hn⟩)
-    · rintro rfl
-      exact ⟨hx.2, hx⟩
-  exact IsLindelof.of_coe.countable_of_isDiscrete hDiscrete
-
 private theorem unique_preimage_of_simple_closed_arc {Q : ℝ → Torus basis}
     (hClosed : Q 1 = Q 0) (hSimple : InjOn Q (Ioo (0 : ℝ) 1)) {a : ℝ}
     (ha : a ∈ Ioo (0 : ℝ) 1) (hPoint : Q a ≠ Q 0) : ∀ u ∈ Icc (0 : ℝ) 1, Q u = Q a → u = a := by
@@ -151,7 +133,7 @@ theorem exists_countable_exceptional_intersections_of_simple_projected_loops
         HasDerivAt F v a → HasDerivAt G w b → parallelogramDet v w = 0 := by
   let S := ((fun u : ℝ => (F u : Torus basis)) '' Icc 0 1) ∩ ((fun u : ℝ => (G u : Torus basis)) '' Icc 0 1)
   let E := {x ∈ S | x ∉ closure (S \ {x})} ∪ ({(F 0 : Torus basis)} ∪ {(G 0 : Torus basis)})
-  refine ⟨E, (countable_isolated_projected_points S).union ((countable_singleton _).union (countable_singleton _)), ?_⟩
+  refine ⟨E, (countable_isolated_points S).union ((countable_singleton _).union (countable_singleton _)), ?_⟩
   intro a b v w ha hb hab hOff hF hG
   have hF₀ : (F a : Torus basis) ≠ (F 0 : Torus basis) :=
     fun h => hOff (Or.inr (Or.inl (mem_singleton_iff.mpr h)))
