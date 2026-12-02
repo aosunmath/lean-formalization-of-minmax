@@ -1,5 +1,5 @@
 import MinMax.FlatTorus.AffineBoundarySingularSets
-import MinMax.FlatTorus.QuotientFillingLift
+import MinMax.FlatTorus.QuotientRegularMeasureDescent
 
 /-!
 # Descent of an invariant indicator boundary's variation
@@ -29,8 +29,7 @@ theorem quotientBoundaryMeasure_apply (U : VectorMeasure (Torus basis) Plane) :
       A.quotientBoundaryMeasure U s = U.variation (torusOrbitProjection G basis ⁻¹' s) / (Nat.card G : ℝ≥0∞) := by
   let := A.torusMulAction
   intro s hs
-  rw [quotientBoundaryMeasure, Measure.smul_apply, Measure.map_apply
-    (continuous_torusOrbitProjection G basis).measurable hs, smul_eq_mul, div_eq_mul_inv, mul_comm]
+  exact A.normalizedOrbitMeasure_apply U.variation s hs
 
 variable [Finite G]
 
@@ -49,73 +48,7 @@ theorem exists_quotientBoundaryMeasure_apply_of_trivial_stabilizer
         A.quotientBoundaryMeasure U s = U.variation (torusOrbitProjection G basis ⁻¹' s ∩ ball x r) := by
   let := A.torusMulAction
   let := A.orbitMetric
-  classical
-  obtain ⟨R, hR, hSep⟩ := exists_radius_of_orbit_separation G (Torus basis) x
-  let r := R / 2
-  have hr : 0 < r := half_pos hR
-  let q := torusOrbitProjection G basis
-  have hLocal : Isometry (fun y : ball x r => q y.val) := by
-    apply Isometry.of_dist_eq
-    intro u v
-    change orbitRepresentativeDist G (Torus basis) u.val v.val = dist u.val v.val
-    apply le_antisymm
-    · simpa only [one_smul] using orbitRepresentativeDist_le G (Torus basis) u.val v.val 1
-    · obtain ⟨g, hg⟩ := exists_orbitRepresentativeDist_eq G (Torus basis) u.val v.val
-      rw [hg]
-      by_cases h : g = 1
-      · rw [h, one_smul]
-      have hDist := hSep g (fun he => h (hFree g he))
-      have hu : dist u.val x < r := u.property
-      have hv : dist v.val x < r := v.property
-      have hTriangle := dist_triangle (g • x) (g • v.val) x
-      have hTriangle' := dist_triangle (g • v.val) u.val x
-      have hTriangle'' := dist_triangle u.val x v.val
-      rw [(A.isometry_smul g).dist_eq, dist_comm x v.val] at hTriangle
-      rw [dist_comm (g • v.val) u.val] at hTriangle'
-      rw [dist_comm x v.val] at hTriangle''
-      dsimp only [r] at hu hv
-      linarith
-  refine ⟨r, hr, hLocal, ?_⟩
-  intro s hs hSub
-  let T (g : G) := q ⁻¹' s ∩ ball (g • x) r
-  have hTm (g : G) : MeasurableSet (T g) :=
-    (hs.preimage (continuous_torusOrbitProjection G basis).measurable).inter measurableSet_ball
-  have hUnion : q ⁻¹' s = ⋃ g : G, T g := by
-    have hBall : q ⁻¹' ball (q x) r = ⋃ g : G, ball (g • x) r :=
-      preimage_orbitQuotientProjection_ball G (Torus basis) A.isometry_smul x r
-    refine subset_antisymm ?_ ?_
-    · intro y hy
-      have hB : y ∈ q ⁻¹' ball (q x) r := hSub hy
-      rw [hBall] at hB
-      obtain ⟨g, hg⟩ := mem_iUnion.mp hB
-      exact mem_iUnion.mpr ⟨g, hy, hg⟩
-    · exact iUnion_subset fun _ => inter_subset_left
-  have hDisjoint : Pairwise (Disjoint on T) := by
-    intro g k hgk
-    refine disjoint_left.mpr fun y hy hz => ?_
-    have hk : (k⁻¹ * g) • x ≠ x := fun h => hgk (inv_mul_eq_one.mp (hFree (k⁻¹ * g) h)).symm
-    have hS := hSep (k⁻¹ * g) hk
-    have hEqual : dist ((k⁻¹ * g) • x) x = dist (g • x) (k • x) := by
-      rw [mul_smul, ← (A.isometry_smul k⁻¹).dist_eq (g • x) (k • x), inv_smul_smul]
-    rw [hEqual] at hS
-    have h1 : dist y (g • x) < r := hy.2
-    have h2 : dist y (k • x) < r := hz.2
-    have hTri := dist_triangle (g • x) y (k • x)
-    rw [dist_comm (g • x) y] at hTri
-    dsimp only [r] at h1 h2
-    linarith
-  have hMeasure (g : G) : U.variation (T g) = U.variation (q ⁻¹' s ∩ ball x r) := by
-    have hPre : A.smulHomeomorph g ⁻¹' T g = q ⁻¹' s ∩ ball x r := by
-      ext y
-      have he : q (g • y) = q y := Quotient.sound ⟨g, rfl⟩
-      change (q (g • y) ∈ s ∧ dist (g • y) (g • x) < r) ↔ (q y ∈ s ∧ dist y x < r)
-      rw [he, (A.isometry_smul g).dist_eq]
-    rw [← hPre, ← Measure.map_apply (A.smulHomeomorph g).continuous.measurable (hTm g), hInv g]
-  conv_lhs => rw [A.quotientBoundaryMeasure_apply U s hs, hUnion, measure_iUnion hDisjoint hTm]
-  simp only [hMeasure, ENNReal.tsum_const, ENat.card_eq_coe_natCard, ENat.toENNReal_coe]
-  rw [div_eq_mul_inv, mul_comm, ← mul_assoc, ENNReal.inv_mul_cancel
-    (by exact Nat.cast_ne_zero.mpr (Nat.card_ne_zero.mpr ⟨inferInstance, inferInstance⟩))
-    (ENNReal.natCast_ne_top (Nat.card G)), one_mul]
+  exact A.exists_normalizedOrbitMeasure_apply_of_trivial_stabilizer U.variation hInv x hFree
 
 /-- A multiplicity-one upstairs length carrier projects to a length carrier
 on each free quotient chart. -/

@@ -10,7 +10,8 @@ open scoped ENNReal NNReal
 
 variable {basis : LatticeBasis}
 
-private theorem variation_torusSegmentVectorMeasure_univ_le_edist (a b : Plane) :
+/-- The variation of a projected segment is at most the length of its plane lift. -/
+theorem variation_torusSegmentVectorMeasure_univ_le_edist (a b : Plane) :
     (torusSegmentVectorMeasure basis a b).variation univ ≤ edist a b := by
   let γ := torusSegmentPath basis a b
   let F := liftTorusPath basis a γ rfl
@@ -29,6 +30,16 @@ private theorem variation_torusSegmentVectorMeasure_univ_le_edist (a b : Plane) 
       change eVariationOn (pathExtension F) (Icc 0 1) ≤ (‖b - a‖₊ : ℝ≥0∞)
       simpa only [sub_zero, ENNReal.ofReal_one, mul_one] using
         eVariationOn_Icc_le_of_lipschitz (lipschitzWith_pathExtension hF) 0 1
+
+/-- A projected straight segment has constant direction, so its mass is
+the length of its plane lift even when it visits a point more than once. -/
+theorem variation_torusSegmentVectorMeasure_univ (a b : Plane) :
+    (torusSegmentVectorMeasure basis a b).variation univ = ENNReal.ofReal ‖b - a‖ := by
+  apply le_antisymm
+  · simpa only [edist_comm a b, edist_dist, dist_eq_norm] using
+      (variation_torusSegmentVectorMeasure_univ_le_edist (basis := basis) a b)
+  · have h := (torusSegmentVectorMeasure basis a b).enorm_measure_le_variation univ
+    rwa [torusSegmentVectorMeasure_univ, ← ofReal_norm] at h
 
 /-- An inscribed polygonal arc has mass at most the length of the arc. -/
 theorem variation_torusDyadicArcChain_univ_le_length (x : Plane)

@@ -34,7 +34,8 @@ theorem latticeArea_preimage_torusOrbitProjection {s : Set (TorusOrbit G basis)}
   rw [← Measure.map_apply (continuous_torusOrbitProjection G basis).measurable hs,
     map_latticeArea_torusOrbitProjection, Measure.smul_apply, smul_eq_mul]
 
-private theorem measurePreserving_torusOrbitProjection_scaled :
+/-- Orbit projection pushes torus area to quotient area times the degree. -/
+theorem measurePreserving_torusOrbitProjection_scaled :
     MeasurePreserving (torusOrbitProjection G basis) (latticeArea basis)
       ((Nat.card G : ℝ≥0∞) • torusOrbitArea G basis) :=
   ⟨(continuous_torusOrbitProjection G basis).measurable, map_latticeArea_torusOrbitProjection⟩

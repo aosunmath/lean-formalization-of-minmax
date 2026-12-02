@@ -1,5 +1,6 @@
 import MinMax.FlatTorus.AffineNonconstantFourier
 import MinMax.FlatTorus.QuotientFillingDescent
+import MinMax.FlatTorus.TorusIndicatorPerimeter
 
 /-!
 # Paths of quotient fillings with finite lifted perimeter
@@ -143,5 +144,70 @@ theorem isPathConnected_quotientFinitePerimeterFillingClasses :
     fun f => IndicatorFilling.project (torusOrbitArea G basis) f.val
   change IsPathConnected (range q)
   exact isPathConnected_range (continuous_quotient_mk'.comp continuous_subtype_val)
+
+/-- Every quotient indicator joins the empty filling in the (L^1)
+topology, including indicators of infinite perimeter. -/
+theorem quotientIndicatorFilling_joined_empty :
+    letI := A.torusMulAction
+    ∀ f : IndicatorFilling (torusOrbitArea G basis), Joined f A.emptyQuotientFinitePerimeterFilling.val := by
+  let _ := A.torusMulAction
+  intro f
+  let ν := torusOrbitArea G basis
+  let z := A.emptyQuotientFinitePerimeterFilling
+  let z₀ : IndicatorFilling ν := ⟨0,
+    (Lp.coeFn_zero (E := ℝ) (p := 1) (μ := ν)).mono fun _ h => Or.inl h⟩
+  have hz₀ : liftTorusOrbitFilling z₀ = (emptyFinitePerimeterFilling basis).val := by
+    apply Subtype.ext
+    apply Lp.ext
+    let M := measurePreserving_torusOrbitProjection_scaled (G := G) (basis := basis)
+    have hZ : ∀ᵐ y ∂ν, z₀.val y = 0 := Lp.coeFn_zero ℝ 1 ν
+    filter_upwards [liftTorusOrbitFilling_ae z₀,
+      M.quasiMeasurePreserving.ae (Measure.ae_smul_measure hZ (Nat.card G : ℝ≥0∞)),
+      Lp.coeFn_zero (E := ℝ) (p := 1) (μ := latticeArea basis)] with x hx h₀ h₁
+    exact hx.trans (h₀.trans h₁.symm)
+  have hz : z.val = z₀ := liftTorusOrbitFilling_injective
+    ((A.liftTorusOrbitFilling_emptyQuotientFinitePerimeterFilling).trans hz₀.symm)
+  let w : A.QuotientFinitePerimeterFilling := ⟨IndicatorFilling.complement ν z.val, by
+    rw [liftTorusOrbitFilling_complement, torusAreaDensityPerimeter_complement]
+    exact z.property⟩
+  obtain ⟨γ⟩ := A.quotientFinitePerimeterFilling_joined_empty w
+  have hZ : ∀ᵐ x ∂ν, z.val.val x = 0 := by
+    rw [hz]
+    exact Lp.coeFn_zero ℝ 1 ν
+  have hW : ∀ᵐ x ∂ν, w.val.val x = 1 := by
+    have hw : w.val.val = Lp.const 1 ν (1 : ℝ) := by
+      change Lp.const 1 ν (1 : ℝ) - z.val.val = _
+      rw [hz]
+      exact sub_zero _
+    rw [hw]
+    exact Lp.coeFn_const _ _ _
+  have hStart : f.inter w.val = f := by
+    apply Subtype.ext
+    apply Lp.ext
+    filter_upwards [f.coeFn_inter w.val, hW] with x hx hw
+    rw [hx, hw, mul_one]
+  have hEnd : f.inter z.val = z.val := by
+    apply Subtype.ext
+    apply Lp.ext
+    filter_upwards [f.coeFn_inter z.val, hZ] with x hx hz'
+    rw [hx, hz', mul_zero]
+  refine ⟨⟨⟨fun t => f.inter (γ t).val,
+    f.continuous_inter_right.comp (continuous_subtype_val.comp γ.continuous)⟩, ?_, ?_⟩⟩
+  · change f.inter (γ 0).val = f
+    rw [γ.source, hStart]
+  · change f.inter (γ 1).val = z.val
+    rw [γ.target, hEnd]
+
+/-- All quotient indicator classes form a path-connected space. -/
+theorem pathConnectedSpace_quotientIndicatorClasses :
+    letI := A.torusMulAction
+    PathConnectedSpace (IndicatorFilling.ComplementQuotient (torusOrbitArea G basis)) := by
+  let _ := A.torusMulAction
+  let ν := torusOrbitArea G basis
+  let _ : PathConnectedSpace (IndicatorFilling ν) :=
+    ⟨⟨A.emptyQuotientFinitePerimeterFilling.val⟩, fun f g =>
+      (A.quotientIndicatorFilling_joined_empty f).trans (A.quotientIndicatorFilling_joined_empty g).symm⟩
+  exact Quotient.mk''_surjective.pathConnectedSpace
+    (show Continuous (IndicatorFilling.project ν) from continuous_quotient_mk')
 
 end MinMax.FlatTorus.AffineTorusAction

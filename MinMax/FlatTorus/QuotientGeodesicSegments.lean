@@ -135,6 +135,34 @@ namespace AffineTorusAction
 
 variable {G : Type*} [Group G] (A : AffineTorusAction G basis)
 
+/-- The nearest plane lift of an orbit can be chosen from any fixed plane
+representative of the starting point. -/
+theorem exists_affineQuotientPlaneLift_dist_eq [Finite G] (a : Plane) :
+    letI := A.torusMulAction
+    letI := A.orbitMetric
+    ∀ q : MulAction.orbitRel.Quotient G (Torus basis),
+      ∃ b : Plane, orbitQuotientProjection G (Torus basis) (b : Torus basis) = q ∧
+        dist b a = dist q (orbitQuotientProjection G (Torus basis) (a : Torus basis)) := by
+  let _ := A.torusMulAction
+  let _ := A.orbitMetric
+  intro q
+  induction q using Quotient.inductionOn' with
+  | h x =>
+      let y := (a : Torus basis)
+      obtain ⟨g, hg⟩ := exists_orbitRepresentativeDist_eq G (Torus basis) y x
+      obtain ⟨v, hv, hNorm⟩ := exists_plane_lift_norm_eq (basis := basis) (g • x - y)
+      have hEnd : ((a + v : Plane) : Torus basis) = g • x := by
+        rw [QuotientAddGroup.mk_add, hv]
+        change y + (g • x - y) = _
+        abel
+      refine ⟨a + v, ?_, ?_⟩
+      · rw [hEnd]
+        exact Quotient.sound' (MulAction.orbitRel_apply.mpr (MulAction.mem_orbit_iff.mpr ⟨g, rfl⟩))
+      · rw [dist_eq_norm, show a + v - a = v by abel, hNorm, ← dist_eq_norm, dist_comm (g • x) y]
+        have hQuotient : dist (orbitQuotientProjection G (Torus basis) y)
+            (orbitQuotientProjection G (Torus basis) x) = dist y (g • x) := hg
+        exact hQuotient.symm.trans (dist_comm _ _)
+
 /-- The projection from a flat torus to a finite affine orbit quotient is
 one-Lipschitz. -/
 theorem lipschitzWith_orbitProjection [Finite G] :

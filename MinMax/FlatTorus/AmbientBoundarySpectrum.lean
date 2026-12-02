@@ -205,4 +205,23 @@ theorem torusAmbientWidth_eq_polygonWidth (basis : LatticeBasis) (p : ℕ) :
   | zero => rfl
   | succ n => exact (AffineTorusAction.trivialAction basis).quotientAmbientWidth_eq_quotientDensityWidth n
 
+/-- The positive widths of the completed torus zero component occur in consecutive pairs. -/
+theorem torusAmbientWidth_pairs (basis : LatticeBasis) (k : ℕ) :
+    torusAmbientWidth basis (2 * k + 1) = torusAmbientWidth basis (2 * k + 2) := by
+  simpa only [torusAmbientWidth_eq_polygonWidth] using polygonWidth_pairs basis k
+
+theorem torusAmbientWidth_one_eq_two_mul_latticeSystole (basis : LatticeBasis) :
+    torusAmbientWidth basis 1 = 2 * latticeSystole basis := by
+  rw [torusAmbientWidth_eq_polygonWidth, polygonWidth_one_eq_two_mul_latticeSystole]
+
+theorem torusAmbientWidth_two_eq_two_mul_latticeSystole (basis : LatticeBasis) :
+    torusAmbientWidth basis 2 = 2 * latticeSystole basis := by
+  rw [torusAmbientWidth_eq_polygonWidth, polygonWidth_two_eq_two_mul_latticeSystole]
+
+/-- The widths of the completed torus zero component determine the torus up to isometry. -/
+theorem nonempty_torusIsometry_of_torusAmbientWidth_eq {basis₁ basis₂ : LatticeBasis}
+    (he : ∀ p : ℕ, torusAmbientWidth basis₁ p = torusAmbientWidth basis₂ p) :
+    Nonempty (Torus basis₁ ≃ᵢ Torus basis₂) :=
+  nonempty_torusIsometry_of_polygonWidth_eq fun p => by simpa only [torusAmbientWidth_eq_polygonWidth] using he p
+
 end MinMax.FlatTorus

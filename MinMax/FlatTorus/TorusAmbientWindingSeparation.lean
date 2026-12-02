@@ -1,5 +1,6 @@
 import MinMax.FlatTorus.TorusAmbientMassComparison
 import MinMax.FlatTorus.TorusPolyhedralCircleWinding
+import MinMax.FlatTorus.TorusPolyhedralModTwoVariation
 
 /-! # Separation of polyhedral homology classes in the flat completion -/
 
@@ -109,5 +110,45 @@ theorem hasTorusAmbientMassBound_iff_indicatorPerimeter_le
       torusIndicatorClassPerimeter a ≤ ENNReal.ofReal B :=
   hasTorusAmbientMassBound_indicatorBoundary_iff
     mem_range_torusPolyhedralBoundaryInclusion_of_ambientBoundary a hB
+
+theorem torusIndicatorBoundaryInAmbientCompletion_of_polyhedralIndicator
+    (f : IndicatorFilling (latticeArea basis)) (hf : f.val ∈ torusPolyhedralDensities basis) :
+    letI := torusAmbientPolyhedralFlatGroup basis
+    torusIndicatorBoundaryInAmbientCompletion basis (IndicatorFilling.project (latticeArea basis) f) =
+      (torusPolyhedralOneChainModTwo basis (torusPolyhedralBoundary basis ⟨f.val, hf⟩) :
+        TorusAmbientFlatChains basis) := by
+  let _ := torusAmbientPolyhedralFlatGroup basis
+  let v : torusPolyhedralDensities basis := ⟨f.val, hf⟩
+  have hParity : torusPolyhedralParity v = IndicatorFilling.project (latticeArea basis) f := by
+    unfold torusPolyhedralParity
+    congr 1
+    exact Subtype.ext (densityParity_eq_of_indicator f)
+  rw [← hParity, ← torusParityOfPolyhedralBoundary_boundaryModTwo,
+    torusIndicatorBoundaryInAmbientCompletion_polyhedral]
+  exact congrArg _ (torusPolyhedralBoundaryInclusion_boundaryModTwo v)
+
+/-- The least mod-two variation of a polyhedral indicator boundary is the
+variation of its oriented boundary measure. -/
+theorem torusPolyhedralModTwoVariation_indicatorBoundary
+    (f : IndicatorFilling (latticeArea basis)) (hf : f.val ∈ torusPolyhedralDensities basis) :
+    let v : torusPolyhedralDensities basis := ⟨f.val, hf⟩
+    torusPolyhedralModTwoVariation (torusPolyhedralOneChainModTwo basis (torusPolyhedralBoundary basis v)) =
+      (torusPolyhedralBoundary basis v).val.variation := by
+  let _ := torusAmbientPolyhedralFlatGroup basis
+  intro v
+  let U := torusPolyhedralBoundary basis v
+  let q := torusPolyhedralOneChainModTwo basis U
+  obtain ⟨V, hV, hVM⟩ := exists_torusPolyhedralModTwoVariation_realization q
+  have hMass : HasTorusAmbientMassBound (q : TorusAmbientFlatChains basis) (V.val.variation.real univ) := by
+    intro ε hε
+    exact ⟨V, by rw [hV, dist_self]; exact hε, lt_add_of_pos_right _ hε⟩
+  rw [← show _ = (q : TorusAmbientFlatChains basis) from
+    torusIndicatorBoundaryInAmbientCompletion_of_polyhedralIndicator f hf] at hMass
+  have hLower := (hasTorusAmbientMassBound_iff_indicatorPerimeter_le
+    (IndicatorFilling.project (latticeArea basis) f) measureReal_nonneg).mp hMass
+  rw [torusIndicatorClassPerimeter_project, torusAreaDensityPerimeter_eq_variation_univ _ _ (torusPolyhedralBoundary_apply v),
+    measureReal_def, ENNReal.ofReal_toReal (measure_ne_top _ _), hVM] at hLower
+  have hUpper : torusPolyhedralModTwoVariation q ≤ U.val.variation := torusPolyhedralModTwoVariation_le q U rfl
+  exact Measure.eq_of_le_of_measure_univ_eq hUpper ((hUpper univ).antisymm hLower)
 
 end MinMax.FlatTorus

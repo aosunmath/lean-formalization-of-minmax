@@ -1,5 +1,4 @@
 import MinMax.FlatTorus.QuotientBoundaryMeasure
-import Mathlib.Topology.Compactness.Lindelof
 
 /-!
 # Global descent of a multiplicity-one boundary carrier
@@ -112,48 +111,16 @@ theorem exists_quotientBoundaryMeasure_eq_hausdorff_restrict
     have hx' : x ∈ q ⁻¹' T := hy
     rw [hPre] at hx'
     exact hx'.1 hx
-  have hClosed : IsClosed (q '' C) :=
-    (hmC.isCompact.image (continuous_torusOrbitProjection G basis)).isClosed
+  have hStable (g : G) : (A.smulHomeomorph g) '' S' = S' := by
+    apply Set.Subset.antisymm
+    · rintro _ ⟨x, hx, rfl⟩
+      exact (hSat g x).2 hx
+    · intro x hx
+      have h := (hSat g⁻¹ x).2 hx
+      exact ⟨g⁻¹ • x, h, smul_inv_smul g x⟩
   refine ⟨T, hT, hSep, ?_⟩
-  let ν := A.quotientBoundaryMeasure U
-  let η := (μH[1] : Measure (TorusOrbit G basis)).restrict T
-  let R : Set (Torus basis) := Cᶜ
-  have hLocal (x : R) : ∃ r : ℝ, 0 < r ∧
-      ν.restrict (ball (q x.val) r) = η.restrict (ball (q x.val) r) := by
-    obtain ⟨r, hr, hMass⟩ := A.exists_quotientBoundaryMeasure_apply_eq_hausdorff_of_trivial_stabilizer
-      U hInv x.val ((hFree x.val).mp x.property) S' hS'
-    have hImage : q '' (ball x.val r ∩ S') = ball (q x.val) r ∩ T := by
-      rw [← hPre, image_inter_preimage]
-      exact congrArg (fun B => B ∩ T) (image_ball_orbitQuotientProjection G (Torus basis) A.isometry_smul x.val r)
-    refine ⟨r, hr, (Measure.restrict_congr_meas measurableSet_ball).mpr ?_⟩
-    intro s hs hsm
-    change ν s = (μH[1] : Measure (TorusOrbit G basis)).restrict T s
-    rw [hMass s hsm hs, Measure.restrict_apply hsm, hImage, ← inter_assoc, inter_eq_self_of_subset_left hs]
-  choose r hr hEq using hLocal
-  let V (x : R) := ball (q x.val) (r x)
-  have hCover : R ⊆ ⋃ x : R, q ⁻¹' V x := by
-    intro x hx
-    exact mem_iUnion.mpr ⟨⟨x, hx⟩, mem_ball_self (hr ⟨x, hx⟩)⟩
-  obtain ⟨J, hJ, hJC⟩ := (HereditarilyLindelofSpace.isLindelof R).elim_countable_subcover
-    (fun x : R => q ⁻¹' V x)
-    (fun _ => isOpen_ball.preimage (continuous_torusOrbitProjection G basis)) hCover
-  have hTotal : q '' C ∪ (⋃ x ∈ J, V x) = univ := by
-    apply eq_univ_of_forall
-    intro y
-    obtain ⟨x, rfl⟩ := Quotient.mk''_surjective y
-    by_cases hx : x ∈ C
-    · exact Or.inl ⟨x, hx, rfl⟩
-    · right
-      obtain ⟨j, hj⟩ := mem_iUnion.mp (hJC (show x ∈ Cᶜ from hx))
-      obtain ⟨hjJ, hjx⟩ := mem_iUnion.mp hj
-      exact mem_iUnion.mpr ⟨j, mem_iUnion.mpr ⟨hjJ, hjx⟩⟩
-  have hZero : ν.restrict (q '' C) = η.restrict (q '' C) := by
-    rw [Measure.restrict_eq_zero.mpr (A.quotientBoundaryMeasure_singular_eq_zero hEffective f hf U hU),
-      Measure.restrict_eq_zero.mpr]
-    rw [Measure.restrict_apply hClosed.measurableSet, disjoint_iff_inter_eq_empty.mp hSep.symm, measure_empty]
-  have hCharts : ν.restrict (⋃ x ∈ J, V x) = η.restrict (⋃ x ∈ J, V x) :=
-    (Measure.restrict_biUnion_congr hJ).mpr fun x _ => hEq x
-  have hUnion := (Measure.restrict_union_congr).mpr ⟨hZero, hCharts⟩
-  simpa only [hTotal, Measure.restrict_univ] using hUnion
+  change A.normalizedOrbitMeasure U.variation = _
+  rw [hS']
+  exact A.normalizedOrbitMeasure_hausdorff_restrict S' hmS' hStable fun x hx => (hFree x).1 hx.1
 
 end MinMax.FlatTorus.AffineTorusAction
