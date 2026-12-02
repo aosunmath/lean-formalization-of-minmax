@@ -237,6 +237,7 @@ import MinMax.VolumeSpectrum.SimpleArcMeasure
 import MinMax.FlatTorus.TorusLoopCurrent
 import MinMax.FlatTorus.TorusDyadicLoopFlatApproximation
 import MinMax.FlatTorus.TorusPolygonalCycleApproximation
+import MinMax.FlatTorus.TorusPolygonalArcApproximation
 import MinMax.FlatTorus.TorusPolygonalReferenceChains
 import MinMax.FlatTorus.TorusLoopFamilyAmbientApproximation
 import MinMax.FlatTorus.TorusPolyhedralDensities
@@ -277,6 +278,10 @@ import MinMax.FlatTorus.TorusAmbientPolyhedralMassClosure
 import MinMax.FlatTorus.TorusAmbientZeroComponent
 import MinMax.FlatTorus.TorusAmbientCycleApproximation
 import MinMax.FlatTorus.TorusAmbientMassComparison
+import MinMax.FlatTorus.TorusAmbientWindingSeparation
+import MinMax.FlatTorus.TorusPolyhedralCircleWinding
+import MinMax.FlatTorus.TorusPolyhedralDensityRecognition
+import MinMax.FlatTorus.TorusPolyhedralVariationApproximation
 import MinMax.FlatTorus.AffinePolyhedralDensities
 import MinMax.FlatTorus.AffinePolyhedralChains
 import MinMax.FlatTorus.AffineAmbientPolyhedralFlatAction
