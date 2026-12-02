@@ -346,6 +346,7 @@ import MinMax.FlatTorus.QuotientRelativeStrictApproximation
 import MinMax.FlatTorus.QuotientRelativeZeroComponent
 import MinMax.FlatTorus.QuotientGeodesicSegments
 import MinMax.FlatTorus.TorusRectifiableArcRestriction
+import MinMax.FlatTorus.TorusRectifiableArcMeasurableRestriction
 import MinMax.FlatTorus.QuotientPolyhedralFundamentalTransfer
 import MinMax.FlatTorus.AffinePolyhedralFundamentalDomain
 import MinMax.FlatTorus.AffineLocalPolyhedralOrbitIndicator
