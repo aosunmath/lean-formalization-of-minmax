@@ -138,7 +138,9 @@ theorem modTwoClass_eq_of_toVectorMeasure_eq (R Q : TorusIntegerRectifiableOne b
     (R.oddCarrier_ae_eq_of_variation_eq Q (congrArg VectorMeasure.variation h))).unique
     Q.length_oddCarrier_lt_top Q.modTwoClass_spec
 
-private theorem exists_integerMultiplicity_on_superset (R : TorusIntegerRectifiableOne basis)
+/-- Extend the signed coefficient by zero to a larger carrier and express it
+in the orientation chosen on that carrier. -/
+theorem exists_integerMultiplicity_on_superset (R : TorusIntegerRectifiableOne basis)
     {S : Set (Torus basis)} (hRS : R.carrier ⊆ S)
     {v : Torus basis → Plane} (hv : IsTorusRectifiableOrientation S v) :
     let μ := (μH[1] : Measure (Torus basis)).restrict S

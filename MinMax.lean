@@ -370,6 +370,9 @@ import MinMax.FlatTorus.TorusIntegerDensityBoundaryParity
 import MinMax.FlatTorus.TorusIntegerBoundaryCarrierCompatibility
 import MinMax.FlatTorus.TorusIntegerRectifiableRestrictions
 import MinMax.FlatTorus.TorusIntegralFlatArcApproximation
+import MinMax.FlatTorus.TorusIntegralFlatFillingApproximation
+import MinMax.FlatTorus.TorusIntegralFlatRectifiableParity
+import MinMax.FlatTorus.TorusArcOrientedStepRestriction
 import MinMax.FlatTorus.QuotientRelativeMirrorCarrier
 import MinMax.FlatTorus.QuotientRegularBorelSection
 import MinMax.FlatTorus.QuotientRelativeCarrierSheets
@@ -553,3 +556,4 @@ import MinMax.VolumeSpectrum.CoverPowerOverBase
 import MinMax.VolumeSpectrum.IndicatorCoverProximity
 import MinMax.VolumeSpectrum.IndicatorClassL1Metric
 import MinMax.VolumeSpectrum.InvariantCoverPathLift
+import MinMax.VolumeSpectrum.UnitIntervalIntegerApproximation
