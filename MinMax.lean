@@ -400,6 +400,7 @@ import MinMax.FlatTorus.TorusRectifiableCycleWindingParity
 import MinMax.FlatTorus.TorusRectifiableCycleParityRigidity
 import MinMax.FlatTorus.TorusRectifiableRepresentativeClosure
 import MinMax.FlatTorus.TorusRectifiableRepresentativeEquivalence
+import MinMax.FlatTorus.TorusRectifiablePolygonStrata
 import MinMax.FlatTorus.TorusAmbientCyclesRectifiable
 import MinMax.FlatTorus.TorusAmbientFiniteEndpointRectifiable
 import MinMax.FlatTorus.TorusRectifiableInessentialFilling
@@ -410,6 +411,7 @@ import MinMax.FlatTorus.TorusInessentialRectifiableFillingContinuity
 import MinMax.FlatTorus.TorusPolygonalLoopRealization
 import MinMax.FlatTorus.QuotientRelativeEndpointSeparation
 import MinMax.FlatTorus.QuotientRelativeAmbientLifting
+import MinMax.FlatTorus.QuotientRelativeRectifiableCycleTransfer
 import MinMax.FlatTorus.TorusRectifiableBoundaryFlatCosts
 import MinMax.FlatTorus.QuotientRelativeMeasurableArc
 import MinMax.FlatTorus.QuotientPolyhedralFundamentalTransfer
