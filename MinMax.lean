@@ -399,6 +399,7 @@ import MinMax.FlatTorus.TorusRectifiableCycleGroup
 import MinMax.FlatTorus.TorusRectifiableCycleWindingParity
 import MinMax.FlatTorus.TorusRectifiableRepresentativeClosure
 import MinMax.FlatTorus.TorusRectifiableInessentialFilling
+import MinMax.FlatTorus.TorusInessentialRectifiableFillingContinuity
 import MinMax.FlatTorus.TorusPolygonalLoopRealization
 import MinMax.FlatTorus.QuotientRelativeEndpointSeparation
 import MinMax.FlatTorus.QuotientRelativeAmbientLifting
