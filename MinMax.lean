@@ -279,6 +279,8 @@ import MinMax.FlatTorus.TorusPolyhedralCyclesModTwo
 import MinMax.FlatTorus.TorusPolyhedralCycleWinding
 import MinMax.FlatTorus.TorusPolyhedralEvenWinding
 import MinMax.FlatTorus.TorusBalancedPolyhedralFlow
+import MinMax.FlatTorus.TorusBalancedPolygonalLoops
+import MinMax.FlatTorus.TorusOrientedPolygonalCycles
 import MinMax.FlatTorus.TorusPolyhedralWindingClasses
 import MinMax.FlatTorus.TorusAmbientEndpointCompletion
 import MinMax.FlatTorus.TorusPolyhedralEndpointMass
@@ -376,6 +378,7 @@ import MinMax.FlatTorus.TorusIntegralFlatDensity
 import MinMax.FlatTorus.TorusIntegralFlatBoundaryCarrier
 import MinMax.FlatTorus.TorusIntegralFlatCycleComparison
 import MinMax.FlatTorus.TorusArcOrientedStepRestriction
+import MinMax.FlatTorus.TorusWeightedSubarcCells
 import MinMax.FlatTorus.QuotientRelativeMirrorCarrier
 import MinMax.FlatTorus.QuotientRegularBorelSection
 import MinMax.FlatTorus.QuotientRelativeCarrierSheets

@@ -44,13 +44,17 @@ private theorem restrict_iUnion_finset {J : Type*} (U : VectorMeasure (Torus bas
     rw [Set.disjoint_iUnion_right]
     exact fun hk => hDis (fun h => hj (h.symm ▸ hk))
 
-/-- A rectifiable measure is, up to a remainder of arbitrarily small
-variation, the sum of finitely many pieces on embedded arc charts. -/
-theorem exists_finite_arcChart_decomposition (R : TorusIntegerRectifiableOne basis) {ε : ℝ} (hε : 0 < ε) :
+/-- Partition a rectifiable measure into finitely many embedded arc chart
+restrictions and a remainder of arbitrarily small variation. The masses of
+these disjoint restrictions add to the original mass. -/
+theorem exists_finite_arcChart_decomposition_with_mass
+    (R : TorusIntegerRectifiableOne basis) {ε : ℝ} (hε : 0 < ε) :
     ∃ (N : ℕ) (γ : ℕ → EmbeddedTorusArc basis) (P : ℕ → TorusIntegerRectifiableOne basis)
       (Q : TorusIntegerRectifiableOne basis),
       (∀ n, (P n).carrier ⊆ range (γ n).path) ∧ Q.toVectorMeasure.variation.real univ < ε ∧
-      R.toVectorMeasure = (∑ n ∈ Finset.range N, (P n).toVectorMeasure) + Q.toVectorMeasure := by
+      R.toVectorMeasure = (∑ n ∈ Finset.range N, (P n).toVectorMeasure) + Q.toVectorMeasure ∧
+      (∑ n ∈ Finset.range N, (P n).toVectorMeasure.variation.real univ) +
+        Q.toVectorMeasure.variation.real univ = R.toVectorMeasure.variation.real univ := by
   let μ := (μH[1] : Measure (Torus basis))
   let U := R.toVectorMeasure
   obtain ⟨γ, hCover⟩ := R.rectifiable
@@ -92,7 +96,7 @@ theorem exists_finite_arcChart_decomposition (R : TorusIntegerRectifiableOne bas
     exact (measure_mono hInc).trans ((measure_union_le _ _).trans (by
       rw [hMiss, zero_add]
       exact measure_iUnion_le _))
-  refine ⟨N, γ, P, Q, fun n => inter_subset_right.trans ((hSub n).trans inter_subset_right), ?_, ?_⟩
+  refine ⟨N, γ, P, Q, fun n => inter_subset_right.trans ((hSub n).trans inter_subset_right), ?_, ?_, ?_⟩
   · rw [show Q = R.restrict Cᶜ hC.compl from rfl, toVectorMeasure_restrict,
       VectorMeasure.variation_restrict hC.compl, measureReal_def, Measure.restrict_apply_univ]
     have h' : U.variation Cᶜ < ENNReal.ofReal ε := hTail.trans_lt hN
@@ -102,5 +106,25 @@ theorem exists_finite_arcChart_decomposition (R : TorusIntegerRectifiableOne bas
     simp only [P, Q, toVectorMeasure_restrict]
     rw [← restrict_iUnion_finset U D hD hDis]
     exact (U.restrict_add_restrict_compl hC).symm
+  · have hMass (n : ℕ) : (P n).toVectorMeasure.variation.real univ = U.variation.real (D n) := by
+      rw [show P n = R.restrict (D n) (hD n) from rfl, toVectorMeasure_restrict,
+        VectorMeasure.variation_restrict (hD n), measureReal_restrict_apply_univ]
+    have hRemainder : Q.toVectorMeasure.variation.real univ = U.variation.real Cᶜ := by
+      rw [show Q = R.restrict Cᶜ hC.compl from rfl, toVectorMeasure_restrict,
+        VectorMeasure.variation_restrict hC.compl, measureReal_restrict_apply_univ]
+    have hMassUnion : U.variation.real C = ∑ n ∈ Finset.range N, U.variation.real (D n) :=
+      measureReal_biUnion_finset (hDis.set_pairwise _) (fun n _ => hD n)
+    simp_rw [hMass, hRemainder, ← hMassUnion]
+    exact measureReal_add_measureReal_compl hC
+
+/-- A rectifiable measure is, up to a remainder of arbitrarily small
+variation, the sum of finitely many pieces on embedded arc charts. -/
+theorem exists_finite_arcChart_decomposition (R : TorusIntegerRectifiableOne basis) {ε : ℝ} (hε : 0 < ε) :
+    ∃ (N : ℕ) (γ : ℕ → EmbeddedTorusArc basis) (P : ℕ → TorusIntegerRectifiableOne basis)
+      (Q : TorusIntegerRectifiableOne basis),
+      (∀ n, (P n).carrier ⊆ range (γ n).path) ∧ Q.toVectorMeasure.variation.real univ < ε ∧
+      R.toVectorMeasure = (∑ n ∈ Finset.range N, (P n).toVectorMeasure) + Q.toVectorMeasure := by
+  obtain ⟨N, γ, P, Q, hCarrier, hRemainder, hSum, _⟩ := R.exists_finite_arcChart_decomposition_with_mass hε
+  exact ⟨N, γ, P, Q, hCarrier, hRemainder, hSum⟩
 
 end MinMax.FlatTorus.TorusIntegerRectifiableOne
