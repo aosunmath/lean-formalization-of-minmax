@@ -32,8 +32,9 @@ theorem exists_relativeSheetCarrier_of_indicatorBoundary
     ∃ (T : Set (TorusOrbit G basis)) (V : Set (Torus basis)) (z : TorusAmbientFlatChains basis),
       MeasurableSet T ∧ T ⊆ A.regularOrbitLocus ∧
       A.quotientBoundaryMeasure U = (μH[1] : Measure (TorusOrbit G basis)).restrict T ∧
-      MeasurableSet V ∧ Set.InjOn q V ∧ q '' V = T ∧
+      MeasurableSet V ∧ (μH[1] : Measure (Torus basis)) V < ∞ ∧ Set.InjOn q V ∧ q '' V = T ∧
       (μH[1] : Measure (Torus basis)) V = (μH[1] : Measure (TorusOrbit G basis)) T ∧
+      U.variation univ = (Fintype.card G : ℝ≥0∞) * (μH[1] : Measure (TorusOrbit G basis)) T ∧
       HasTorusRectifiableCarrierClass V z ∧
       (A.relativePolyhedralTransferOneCompletion (A.projectRelativePolyhedralOneCompletion z) =
         torusIndicatorBoundaryInAmbientCompletion basis (IndicatorFilling.project (latticeArea basis) f)) ∧
@@ -89,11 +90,13 @@ theorem exists_relativeSheetCarrier_of_indicatorBoundary
   change μ (q ⁻¹' (q '' V)) = _ at hTorLength
   rw [hImg] at hTransfer hTorLength
   have hClass := hTransfer.unique hEL hFull
-  refine ⟨T, V, z, hT, hReg, hLength, hV, hInj, hImg, hLen, hz, hClass, ?_⟩
+  have hScale : U.variation univ = (Fintype.card G : ℝ≥0∞) * μ V := by
+    rw [hFullVar, Measure.restrict_apply_univ]
+    exact hTorLength
+  refine ⟨T, V, z, hT, hReg, hLength, hV, hVL, hInj, hImg, hLen, hScale.trans (by rw [hLen]), hz, hClass, ?_⟩
   intro B hB
   have hPer : torusAreaDensityPerimeter f.val = (Fintype.card G : ℝ≥0∞) * μ V := by
-    rw [torusAreaDensityPerimeter_eq_variation_univ f.val U hU, hFullVar, Measure.restrict_apply_univ]
-    exact hTorLength
+    rw [torusAreaDensityPerimeter_eq_variation_univ f.val U hU, hScale]
   have hN : 0 < (Fintype.card G : ℝ) := Nat.cast_pos.mpr Fintype.card_pos
   constructor
   · intro h

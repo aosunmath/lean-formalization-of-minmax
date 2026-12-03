@@ -382,6 +382,8 @@ import MinMax.FlatTorus.QuotientRelativeCarrierSheets
 import MinMax.FlatTorus.QuotientRelativeCarrierTransfer
 import MinMax.FlatTorus.QuotientRegularCarrierClass
 import MinMax.FlatTorus.QuotientRelativeBoundaryCarrier
+import MinMax.FlatTorus.QuotientRectifiableFlatCosts
+import MinMax.FlatTorus.TorusEndpointMatching
 import MinMax.FlatTorus.TorusRectifiableBoundaryFlatCosts
 import MinMax.FlatTorus.QuotientRelativeMeasurableArc
 import MinMax.FlatTorus.QuotientPolyhedralFundamentalTransfer

@@ -1,8 +1,6 @@
 import MinMax.FlatTorus.TorusArcIntegerWeightApproximation
-import MinMax.FlatTorus.TorusIntegerRectifiableRestrictions
 import MinMax.FlatTorus.TorusIntegralFlatArcApproximation
 import MinMax.FlatTorus.TorusIntegralFlatFillingApproximation
-import MinMax.VolumeSpectrum.UnitIntervalIntegerApproximation
 
 /-! # Polyhedral density in the mass-defined torus flat seminorm -/
 
@@ -52,44 +50,6 @@ private theorem rectifiableClass_mem_polyhedralClosure_of_mem_arcSpan
   have hEq : U = R := Subtype.ext he
   exact hEq ▸ hU
 
-private theorem rectifiableClass_mem_polyhedralClosure_of_arc
-    (R : TorusIntegerRectifiableOne basis) (γ : EmbeddedTorusArc basis)
-    (hR : R.carrier ⊆ range γ.path) :
-    rectifiableClass basis R.toRectifiableMeasure ∈ polyhedralClosure basis := by
-  let V := torusPathVectorMeasure γ.initialLift γ.path γ.projects
-  let μ := torusArcParameterVariation γ.initialLift γ.path γ.projects
-  let _ : IsFiniteMeasure μ :=
-    isFiniteMeasure_torusArcParameterVariation γ.initialLift γ.path γ.projects γ.lipschitz γ.injective
-  let _ : NullSingletonClass μ :=
-    nullSingletonClass_torusArcParameterVariation γ.initialLift γ.path γ.projects γ.lipschitz γ.injective
-  have hν : V.variation = (μH[1] : Measure (Torus basis)).restrict (range γ.path) :=
-    variation_torusPathVectorMeasure_eq_hausdorffMeasure γ.initialLift γ.path γ.projects γ.lipschitz γ.injective.injOn
-  obtain ⟨v, hv, hvI, hvD, hvU⟩ := exists_unit_torusArc_polar γ
-  obtain ⟨m, hm, hmI, hmD, _⟩ :=
-    R.exists_integerMultiplicity_on_superset hR (γ.isTorusRectifiableOrientation_of_polar hv hvU hvI hvD)
-  rw [← hν] at hmI hmD
-  have hInt : Integrable (fun q => (m q : ℝ)) V.variation := by
-    apply (integrable_norm_iff ((measurable_of_countable (fun k : ℤ => (k : ℝ))).comp hm).aestronglyMeasurable).mp
-    exact hmI.norm.congr (Eventually.of_forall fun q => by
-      change ‖(m q : ℝ) • v q‖ = ‖(m q : ℝ)‖
-      rw [norm_smul, hvU, mul_one])
-  have hInt' : Integrable (fun t => (m (γ.path t) : ℝ)) μ :=
-    (γ.path.continuous.isClosedEmbedding γ.injective).measurableEmbedding.integrable_map_iff.mp
-      (γ.map_torusArcParameterVariation.symm ▸ hInt)
-  have hClosed : IsClosed (polyhedralClosure basis : Set (TorusIntegralFlatOneModTwo basis)) :=
-    AddSubgroup.isClosed_topologicalClosure _
-  apply hClosed.closure_eq ▸ Metric.mem_closure_iff.mpr ?_
-  intro ε hε
-  obtain ⟨K, T, hT, hStep, hNear⟩ := exists_unitInterval_step_integral_abs_sub_lt μ (m ∘ γ.path)
-    (hm.comp γ.path.continuous.measurable) hInt' hε
-  obtain ⟨U, hU, hMass⟩ := exists_embeddedArcMeasure_variation_sub_lt γ hvI hvD hvU hmI
-    (fun k _ => ⟨hT k, hStep k⟩) hNear
-  let Q : torusIntegerRectifiableOneMeasures basis := ⟨U, torusEmbeddedArcMeasures_le_integerRectifiable hU⟩
-  refine ⟨rectifiableClass basis Q, rectifiableClass_mem_polyhedralClosure_of_mem_arcSpan Q hU,
-    (rectifiableClass_dist_le R.toRectifiableMeasure Q).trans_lt ?_⟩
-  change (R.toVectorMeasure - U).variation.real univ < ε
-  rwa [hmD] at hMass
-
 private theorem rectifiableClass_mem_polyhedralClosure (R : torusIntegerRectifiableOneMeasures basis) :
     rectifiableClass basis R ∈ polyhedralClosure basis := by
   obtain ⟨P, hP⟩ := R.property
@@ -97,19 +57,13 @@ private theorem rectifiableClass_mem_polyhedralClosure (R : torusIntegerRectifia
     AddSubgroup.isClosed_topologicalClosure _
   apply hClosed.closure_eq ▸ Metric.mem_closure_iff.mpr ?_
   intro ε hε
-  obtain ⟨N, γ, Pj, Q, hChart, hQ, hSum⟩ := P.exists_finite_arcChart_decomposition hε
-  let U : torusIntegerRectifiableOneMeasures basis := ∑ j ∈ Finset.range N, (Pj j).toRectifiableMeasure
-  have hU : rectifiableClass basis U ∈ polyhedralClosure basis := by
-    rw [show U = _ from rfl, map_sum]
-    exact (polyhedralClosure basis).sum_mem fun j _ =>
-      rectifiableClass_mem_polyhedralClosure_of_arc (Pj j) (γ j) (hChart j)
-  refine ⟨rectifiableClass basis U, hU, (rectifiableClass_dist_le R U).trans_lt ?_⟩
-  have h : R.val = U.val + Q.toVectorMeasure := by
-    rw [← hP, show U.val = ∑ j ∈ Finset.range N, (Pj j).toVectorMeasure from
-      map_sum (torusIntegerRectifiableOneMeasures basis).subtype _ _]
-    exact hSum
-  rw [h, add_sub_cancel_left]
-  exact hQ
+  obtain ⟨U, hU, hMass⟩ := P.exists_embeddedArcMeasure_variation_approximation hε
+  let Q : torusIntegerRectifiableOneMeasures basis :=
+    ⟨U, torusEmbeddedArcMeasures_le_integerRectifiable hU⟩
+  refine ⟨rectifiableClass basis Q, rectifiableClass_mem_polyhedralClosure_of_mem_arcSpan Q hU,
+    (rectifiableClass_dist_le R Q).trans_lt ?_⟩
+  change (R.val - U).variation.real univ < ε
+  rwa [← hP]
 
 /-- Polyhedral chains are dense among the mod-two integral-flat
 presentations for the mass-defined flat seminorm. -/
