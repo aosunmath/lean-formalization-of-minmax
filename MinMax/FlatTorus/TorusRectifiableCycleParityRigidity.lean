@@ -1,4 +1,5 @@
 import MinMax.FlatTorus.TorusRectifiableCycleWindingParity
+import MinMax.FlatTorus.TorusIntegralFlatEndpointParity
 import MinMax.FlatTorus.TorusIntegralFlatRectifiableParity
 
 /-! # Parity rigidity for closed rectifiable torus chains -/
@@ -114,6 +115,85 @@ theorem oddCarrier_ae_eq_of_modTwoClass_eq_of_same_endpoints
   refine ⟨(W, 0), congrArg (torusIntegerFlatPresentationEval basis) ?_⟩
   apply Prod.ext
   · exact hW.symm
+  · simp
+
+/-- An integer rectifiable chain with finite signed endpoint and zero ambient
+mod-two class is twice an integer rectifiable chain. -/
+theorem TorusIntegerRectifiableOne.exists_half_of_finiteBoundary_modTwoClass_eq_zero
+    (R : TorusIntegerRectifiableOne basis) (d : Torus basis →₀ ℤ)
+    (hR : HasTorusFiniteOrientedBoundary R.toVectorMeasure d) (hZero : R.modTwoClass = 0) :
+    ∃ W : torusIntegerRectifiableOneMeasures basis, R.toRectifiableMeasure = (2 : ℕ) • W := by
+  obtain ⟨P, hP⟩ := exists_torusPolyhedralOneChain_endpoint d hR.degree_eq_zero
+  have hPoly := (torusAmbientEndpoint_polyhedral_eq_zero_iff (torusPolyhedralOneChainModTwo basis P)).mp (by
+    rw [← torusAmbientEndpoint_rectifiable_eq_of_exact_boundary R d hR P hP, hZero, map_zero])
+  let e := d.mapRange (fun k : ℤ => k / 2) (by decide)
+  have hDouble : d = (2 : ℕ) • e := by
+    ext q
+    have hCoeff : (d q : ZMod 2) = 0 := by
+      rw [← hP]
+      exact congrArg (fun v : Torus basis →₀ ZMod 2 => v q) hPoly
+    obtain ⟨k, hk⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd (d q) 2).mp hCoeff
+    rw [two_nsmul, Finsupp.add_apply]
+    change d q = d q / 2 + d q / 2
+    omega
+  have he : torusEndpointDegree basis e = 0 := by
+    have h := hR.degree_eq_zero
+    rw [hDouble, map_nsmul, two_nsmul] at h
+    omega
+  obtain ⟨Q, hQ⟩ := exists_torusPolyhedralOneChain_endpoint e he
+  let Q' : torusIntegerRectifiableOneMeasures basis :=
+    ⟨Q.val, torusPolyhedralOneChains_le_integerRectifiable Q.property⟩
+  obtain ⟨S, hS⟩ := (R.toRectifiableMeasure - (2 : ℕ) • Q').property
+  have hGroup : R.toRectifiableMeasure - (2 : ℕ) • Q' = S.toRectifiableMeasure := Subtype.ext hS.symm
+  have hSC : HasTorusFiniteOrientedBoundary S.toVectorMeasure 0 := by
+    intro ψ hψ
+    let ω : ContinuousOneForm basis := ⟨testDerivative ψ, continuous_testDerivative hψ⟩
+    change vectorMeasureOneFormEval S.toVectorMeasure ω = _
+    rw [hS]
+    change vectorMeasureOneFormEval (R.toVectorMeasure - (2 : ℕ) • Q.val) ω = _
+    rw [← Nat.cast_smul_eq_nsmul ℝ, Nat.cast_ofNat, vectorMeasureOneFormEval_sub, vectorMeasureOneFormEval_smul]
+    change vectorMeasureOneFormEval R.toVectorMeasure (testDerivative ψ) -
+      2 * vectorMeasureOneFormEval Q.val (testDerivative ψ) = _
+    rw [hR ψ hψ, torusPolyhedralEndpoint_spec Q ψ hψ, hQ, hDouble, map_nsmul, map_zero, two_nsmul]
+    ring
+  have hSZero : S.modTwoClass = 0 := by
+    rw [← torusIntegerRectifiableOneReduction_of_presentation, ← hGroup, map_sub, map_nsmul,
+      torusIntegerRectifiableOneReduction_of_presentation, hZero, two_nsmul, torusAmbientFlatChains_add_self, sub_zero]
+  obtain ⟨W, hW⟩ := S.exists_half_of_cycle_modTwoClass_eq_zero hSC hSZero
+  refine ⟨W + Q', ?_⟩
+  rw [nsmul_add]
+  exact sub_eq_iff_eq_add.mp (hGroup.trans hW)
+
+/-- An ambient rectifiable class with finite mod-two endpoints has a unique
+odd carrier up to length zero, regardless of the chosen signed endpoint lifts. -/
+theorem oddCarrier_ae_eq_of_modTwoClass_eq_of_finite_endpoints
+    (R Q : TorusIntegerRectifiableOne basis) (d e : Torus basis →₀ ℤ)
+    (hR : HasTorusFiniteOrientedBoundary R.toVectorMeasure d)
+    (hQ : HasTorusFiniteOrientedBoundary Q.toVectorMeasure e) (hClass : R.modTwoClass = Q.modTwoClass) :
+    R.oddCarrier =ᵐ[(μH[1] : Measure (Torus basis))] Q.oddCarrier := by
+  obtain ⟨S, hS⟩ := (R.toRectifiableMeasure - Q.toRectifiableMeasure).property
+  have hGroup : R.toRectifiableMeasure - Q.toRectifiableMeasure = S.toRectifiableMeasure := Subtype.ext hS.symm
+  have hEnd : HasTorusFiniteOrientedBoundary S.toVectorMeasure (d - e) := by
+    intro ψ hψ
+    let ω : ContinuousOneForm basis := ⟨testDerivative ψ, continuous_testDerivative hψ⟩
+    change vectorMeasureOneFormEval S.toVectorMeasure ω = _
+    rw [hS]
+    change vectorMeasureOneFormEval (R.toVectorMeasure - Q.toVectorMeasure) ω = _
+    rw [vectorMeasureOneFormEval_sub]
+    change vectorMeasureOneFormEval R.toVectorMeasure (testDerivative ψ) -
+      vectorMeasureOneFormEval Q.toVectorMeasure (testDerivative ψ) = _
+    rw [hR ψ hψ, hQ ψ hψ, map_sub]
+  have hZero : S.modTwoClass = 0 := by
+    rw [← torusIntegerRectifiableOneReduction_of_presentation, ← hGroup, map_sub,
+      torusIntegerRectifiableOneReduction_of_presentation, torusIntegerRectifiableOneReduction_of_presentation,
+      hClass, sub_self]
+  obtain ⟨W, hW⟩ := S.exists_half_of_finiteBoundary_modTwoClass_eq_zero (d - e) hEnd hZero
+  apply oddCarrier_ae_eq_of_integralFlatOne_eq
+  apply QuotientAddGroup.eq_iff_sub_mem.mpr
+  apply (mem_torusEvenFlatPresentationRelations _).mpr
+  refine ⟨(W, 0), congrArg (torusIntegerFlatPresentationEval basis) ?_⟩
+  apply Prod.ext
+  · exact (hGroup.trans hW).symm
   · simp
 
 end MinMax.FlatTorus

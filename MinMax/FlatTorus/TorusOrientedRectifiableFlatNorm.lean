@@ -54,6 +54,11 @@ private theorem flatCosts_bddBelow (U : torusIntegerRectifiableOneMeasures basis
     BddBelow (torusOrientedRectifiableFlatCosts U) :=
   ⟨0, fun _ hc => flatCost_nonneg hc⟩
 
+theorem torusOrientedRectifiableFlatNorm_le_cost
+    (U : torusIntegerRectifiableOneMeasures basis) {c : ℝ}
+    (hc : c ∈ torusOrientedRectifiableFlatCosts U) : torusOrientedRectifiableFlatNorm U ≤ c :=
+  csInf_le (flatCosts_bddBelow U) hc
+
 /-- The oriented integral flat norm is nonnegative. -/
 theorem torusOrientedRectifiableFlatNorm_nonneg
     (U : torusIntegerRectifiableOneMeasures basis) :
