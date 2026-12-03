@@ -1,6 +1,7 @@
 import MinMax.FlatTorus.QuotientGeodesicSegments
 import MinMax.FlatTorus.TorusAmbientArcMass
 import MinMax.FlatTorus.TorusFiniteOrientedBoundary
+import MinMax.VolumeSpectrum.FiniteEndpointMatchingDual
 
 /-! # Segment chains matching finite signed endpoints -/
 
@@ -111,5 +112,33 @@ theorem exists_torusPolyhedralOneChain_endpoint_le_paired_dist
     have hReal := ENNReal.toReal_mono hFinite hBound
     rw [ENNReal.toReal_sum (fun _ _ => ENNReal.ofReal_ne_top)] at hReal
     simpa only [Measure.real, ENNReal.toReal_ofReal dist_nonneg] using hReal
+
+/-- A one-Lipschitz test attaining the cost of a pairing bounds that cost by
+the variation of any vector measure with those oriented endpoints. -/
+theorem HasTorusFiniteOrientedBoundary.pairing_cost_le_variation
+    {U : VectorMeasure (Torus basis) Plane} [IsFiniteMeasure U.variation] {d : Torus basis →₀ ℤ}
+    (hU : HasTorusFiniteOrientedBoundary U d)
+    {n : ℕ} {p q : Fin n → Torus basis}
+    (hd : d = ∑ i, (Finsupp.single (q i) 1 - Finsupp.single (p i) 1))
+    (σ : Equiv.Perm (Fin n)) (f : Torus basis → ℝ) (hf : LipschitzWith 1 f)
+    (hCost : (∑ i, dist (p i) (q (σ i))) = ∑ i, (f (q i) - f (p i))) :
+    (∑ i, dist (p i) (q (σ i))) ≤ U.variation.real univ := by
+  have hEval : endpointEval f d = ∑ i, (f (q i) - f (p i)) := by
+    rw [hd, map_sum]
+    simp only [map_sub, endpointEval_single, one_zsmul]
+  rw [hCost, ← hEval]
+  exact (le_abs_self _).trans (hU.abs_endpointEval_le_variation f hf)
+
+/-- A finite signed distributional endpoint can be filled by an oriented
+segment chain of mass at most the variation of the original measure. -/
+theorem HasTorusFiniteOrientedBoundary.exists_polyhedral_correction
+    {U : VectorMeasure (Torus basis) Plane} [IsFiniteMeasure U.variation] {d : Torus basis →₀ ℤ}
+    (hU : HasTorusFiniteOrientedBoundary U d) :
+    ∃ W : torusPolyhedralOneChains basis, torusPolyhedralEndpoint basis W = d ∧
+      W.val.variation.real univ ≤ U.variation.real univ := by
+  obtain ⟨n, p, q, hd⟩ := exists_pairedEndpoints_of_degree_zero d hU.degree_eq_zero
+  obtain ⟨σ, f, hf, hCost⟩ := exists_perm_lipschitzWith_one_sum_dist_eq_sum_sub p q
+  obtain ⟨W, hW, hMass⟩ := exists_torusPolyhedralOneChain_endpoint_le_paired_dist p q σ
+  exact ⟨W, hW.trans hd.symm, hMass.trans (hU.pairing_cost_le_variation hd σ f hf hCost)⟩
 
 end MinMax.FlatTorus
