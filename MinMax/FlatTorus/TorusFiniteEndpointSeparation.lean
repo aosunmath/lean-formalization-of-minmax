@@ -1,5 +1,6 @@
 import MinMax.FlatTorus.TorusEndpointMatching
 import MinMax.FlatTorus.TorusPolyhedralEndpointMass
+import MinMax.VolumeSpectrum.FiniteEndpointCuts
 
 /-! # Separation of a finite mod-two endpoint from zero -/
 
@@ -24,41 +25,10 @@ theorem HasTorusFiniteOrientedBoundary.le_variation_of_isolated_odd_atom
   have hMass := hU.pairing_cost_le_variation hd σ f hf hCost
   apply le_of_not_gt
   intro hSmall
-  let J (i : Fin n) := uIcc (dist (p i) a) (dist (q (σ i)) a)
-  have hJ (i : Fin n) : (volume : Measure ℝ) (J i) ≤ ENNReal.ofReal (dist (p i) (q (σ i))) := by
-    change volume (Icc (min (dist (p i) a) (dist (q (σ i)) a))
-      (max (dist (p i) a) (dist (q (σ i)) a))) ≤ _
-    rw [Real.volume_Icc]
-    apply ENNReal.ofReal_le_ofReal
-    have h := abs_dist_sub_le (p i) (q (σ i)) a
-    rcases le_total (dist (p i) a) (dist (q (σ i)) a) with hle | hle
-    · rw [max_eq_right hle, min_eq_left hle, abs_of_nonpos (sub_nonpos.mpr hle)] at *
-      linarith only [h]
-    · rwa [max_eq_left hle, min_eq_right hle, ← abs_of_nonneg (sub_nonneg.mpr hle)]
-  have hCover : ¬ Ioo (0 : ℝ) r ⊆ ⋃ i, J i := by
-    intro hSub
-    have hLe := (measure_mono (μ := (volume : Measure ℝ)) hSub).trans (measure_iUnion_le _)
-    rw [Real.volume_Ioo, sub_zero, tsum_fintype] at hLe
-    have h := hLe.trans (Finset.sum_le_sum fun i _ => hJ i)
-    rw [← ENNReal.ofReal_sum_of_nonneg (fun _ _ => dist_nonneg)] at h
-    have hSum : 0 ≤ ∑ i, dist (p i) (q (σ i)) := Finset.sum_nonneg fun _ _ => dist_nonneg
-    have hR := (ENNReal.ofReal_le_ofReal_iff hSum).mp h
-    exact (not_le_of_gt (hMass.trans_lt hSmall)) hR
-  obtain ⟨t, ht, htOff⟩ := not_subset.mp hCover
+  obtain ⟨t, ht, hSide⟩ := exists_ball_radius_avoiding_pairs p (fun i => q (σ i)) a (hMass.trans_lt hSmall)
   let g (b : Torus basis) : ZMod 2 := if dist b a < t then 1 else 0
   have hPair (i : Fin n) : g (q (σ i)) = g (p i) := by
-    have hNo : t ∉ J i := fun h => htOff (mem_iUnion.mpr ⟨i, h⟩)
-    have hSide : dist (q (σ i)) a < t ↔ dist (p i) a < t := by
-      constructor
-      · intro h
-        by_contra h'
-        apply hNo
-        exact ⟨(min_le_right _ _).trans h.le, (le_of_not_gt h').trans (le_max_left _ _)⟩
-      · intro h
-        by_contra h'
-        apply hNo
-        exact ⟨(min_le_left _ _).trans h.le, (le_of_not_gt h').trans (le_max_right _ _)⟩
-    simp only [g, hSide]
+    simp only [g, hSide i]
   have hZero : endpointEval g d = 0 := by
     rw [hd, map_sum]
     simp only [map_sub, endpointEval_single, one_zsmul, Finset.sum_sub_distrib]
