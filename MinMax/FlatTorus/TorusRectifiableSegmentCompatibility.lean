@@ -44,6 +44,35 @@ theorem HasTorusRectifiableCarrierClass.of_arc_restriction (γ : EmbeddedTorusAr
           MeasurableSet.empty hStep 0 (by simp)
   exact ⟨fun _ => γ, P, a, hP, hSep, hSubP, hNull, hR, hasSum_ite_eq (0 : ℕ) z⟩
 
+/-- The zero chain represents the empty carrier in any embedded arc chart. -/
+theorem EmbeddedTorusArc.emptyCarrierClass (γ : EmbeddedTorusArc basis) :
+    HasTorusRectifiableCarrierClass (∅ : Set (Torus basis)) 0 := by
+  apply HasTorusRectifiableCarrierClass.of_arc_restriction γ MeasurableSet.empty (empty_subset _)
+  have hStep : IsIntervalStepSet (∅ : Set I) := ⟨{0, 1}, by simp, by simp, by simp⟩
+  simpa only [preimage_empty, map_zero] using
+    hasTorusMeasurableArcRestriction_of_stepSet γ.initialLift γ.path γ.projects
+      MeasurableSet.empty hStep 0 (by simp)
+
+/-- The entire trace of an embedded arc represents the completed class of
+its oriented arc measure. -/
+theorem EmbeddedTorusArc.hasCarrierClass_range_of_arcGenerated (γ : EmbeddedTorusArc basis)
+    (W : torusArcGeneratedOneChains basis)
+    (hW : W.val = torusPathVectorMeasure γ.initialLift γ.path γ.projects) :
+    HasTorusRectifiableCarrierClass (range γ.path) (torusArcGeneratedInAmbientCompletion basis W) := by
+  have hFull : (torusPathVectorMeasure γ.initialLift γ.path γ.projects).restrict (γ.path '' (univ : Set I)) =
+      torusPathVectorMeasure γ.initialLift γ.path γ.projects := by
+    have h := restrict_torusPathVectorMeasure_image_Icc γ.initialLift γ.path γ.projects γ.lipschitz γ.injective 0 1 bot_le
+    have hi : Icc (0 : I) 1 = univ := Icc_bot_top
+    dsimp only at h
+    rw [hi, torusPathVectorMeasure_subarc_unitInterval] at h
+    exact h
+  have hStep : IsIntervalStepSet (univ : Set I) := ⟨{0, 1}, by simp, by simp, by simp⟩
+  apply HasTorusRectifiableCarrierClass.of_arc_restriction γ
+    (isCompact_range γ.path.continuous).isClosed.measurableSet subset_rfl
+  rw [preimage_range]
+  exact hasTorusMeasurableArcRestriction_of_stepSet γ.initialLift γ.path γ.projects
+    MeasurableSet.univ hStep W (hW.trans hFull.symm)
+
 /-- A nondegenerate segment shorter than the systole represents the
 multiplicity-one carrier of its projected trace. -/
 theorem hasTorusRectifiableCarrierClass_torusPolyhedralSegment (a b : Plane) (hne : a ≠ b)
@@ -56,21 +85,9 @@ theorem hasTorusRectifiableCarrierClass_torusPolyhedralSegment (a b : Plane) (hn
   let γ : EmbeddedTorusArc basis := ⟨_, _, path, a, rfl, _, hLip, hInj⟩
   let P := torusPolyhedralSegment basis a b
   let W : torusArcGeneratedOneChains basis := ⟨P.val, arcGeneratedMeasure_of_torusPolyhedralOneChain P⟩
-  have hFull : (torusPathVectorMeasure a path rfl).restrict (path '' (univ : Set I)) =
-      torusPathVectorMeasure a path rfl := by
-    have h := restrict_torusPathVectorMeasure_image_Icc a path rfl hLip hInj 0 1 bot_le
-    have hi : Icc (0 : I) 1 = univ := Icc_bot_top
-    dsimp only at h
-    rw [hi, torusPathVectorMeasure_subarc_unitInterval] at h
-    exact h
-  have hStep : IsIntervalStepSet (univ : Set I) := ⟨{0, 1}, by simp, by simp, by simp⟩
-  have hArc := hasTorusMeasurableArcRestriction_of_stepSet a path rfl MeasurableSet.univ hStep W hFull.symm
-  change HasTorusMeasurableArcRestriction a path rfl univ
-    (torusArcGeneratedInAmbientCompletion basis ⟨P.val, arcGeneratedMeasure_of_torusPolyhedralOneChain P⟩) at hArc
-  rw [torusArcGeneratedInAmbientCompletion_polyhedral] at hArc
-  apply HasTorusRectifiableCarrierClass.of_arc_restriction γ
-    (isCompact_range path.continuous).isClosed.measurableSet subset_rfl
-  change HasTorusMeasurableArcRestriction a path rfl (path ⁻¹' range path) _
-  rwa [preimage_range]
+  have h := γ.hasCarrierClass_range_of_arcGenerated W rfl
+  change HasTorusRectifiableCarrierClass (range path)
+    (torusArcGeneratedInAmbientCompletion basis ⟨P.val, arcGeneratedMeasure_of_torusPolyhedralOneChain P⟩) at h
+  rwa [torusArcGeneratedInAmbientCompletion_polyhedral] at h
 
 end MinMax.FlatTorus

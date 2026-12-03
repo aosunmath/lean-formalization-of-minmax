@@ -7,7 +7,7 @@ import MinMax.FlatTorus.TorusRectifiableSegmentCompatibility
 
 namespace MinMax.FlatTorus
 
-open MeasureTheory Set UniformSpace unitInterval
+open MeasureTheory Set UniformSpace
 open scoped ENNReal
 
 variable {basis : LatticeBasis}
@@ -25,13 +25,8 @@ private theorem hasTorusRectifiableCarrierClass_reduced_segments (s : Finset (Sh
   induction s using Finset.induction_on with
   | empty =>
     obtain ⟨γ⟩ := nonempty_embeddedTorusArc basis
-    have hStep : IsIntervalStepSet (∅ : Set I) := ⟨{0, 1}, by simp, by simp, by simp⟩
-    have hArc : HasTorusMeasurableArcRestriction γ.initialLift γ.path γ.projects (γ.path ⁻¹' ∅) 0 := by
-      simpa only [preimage_empty, map_zero] using
-        hasTorusMeasurableArcRestriction_of_stepSet γ.initialLift γ.path γ.projects
-          MeasurableSet.empty hStep 0 (by simp)
     simpa only [Finset.notMem_empty, iUnion_of_empty, iUnion_empty, Finset.sum_empty, Completion.coe_zero]
-      using HasTorusRectifiableCarrierClass.of_arc_restriction γ MeasurableSet.empty (empty_subset _) hArc
+      using γ.emptyCarrierClass
   | insert P s hP ih =>
     have hTail := ih (fun _ hQ _ hR hne => hDis (Finset.mem_insert_of_mem hQ) (Finset.mem_insert_of_mem hR) hne)
     have hHead : HasTorusRectifiableCarrierClass P.carrier

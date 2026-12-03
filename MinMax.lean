@@ -365,6 +365,7 @@ import MinMax.FlatTorus.TorusRectifiableCountableCover
 import MinMax.FlatTorus.TorusRectifiablePolyhedralCompatibility
 import MinMax.FlatTorus.TorusRectifiableMultiplicity
 import MinMax.FlatTorus.TorusRectifiableLipschitzCover
+import MinMax.FlatTorus.TorusIndicatorCarrierCompatibility
 import MinMax.FlatTorus.QuotientPolyhedralFundamentalTransfer
 import MinMax.FlatTorus.AffinePolyhedralFundamentalDomain
 import MinMax.FlatTorus.AffineLocalPolyhedralOrbitIndicator
