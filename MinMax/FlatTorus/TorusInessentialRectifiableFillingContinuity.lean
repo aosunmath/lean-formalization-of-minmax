@@ -1,6 +1,7 @@
 import MinMax.FlatTorus.CanonicalFillingContinuity
 import MinMax.FlatTorus.TorusCanonicalCarrierIndependence
 import MinMax.FlatTorus.TorusFlatConvergence
+import MinMax.FlatTorus.TorusOrientedRectifiableFlatNorm
 import MinMax.FlatTorus.TorusRectifiableInessentialFilling
 
 /-!
@@ -231,5 +232,24 @@ theorem tendsto_torusRectifiableInessentialFilling_of_flat_decompositions
       atTop (𝓝 (torusRectifiableInessentialFilling hT hTL hTI V).val) :=
   tendsto_torusRectifiableInessentialFilling_of_weak_tendsto S hS hSL hSI U hT hTL hTI V hMass
     (tendsto_oneFormEval_of_flat_decompositions R u hR hu hDecomp)
+
+/-- The canonical fillings are continuous under oriented integral flat convergence
+and convergence of masses, even when their measured-inessential carriers vary. -/
+theorem tendsto_torusRectifiableInessentialFilling_of_orientedFlatNorm
+    (S : ℕ → Set (Torus basis)) (hS : ∀ n, MeasurableSet (S n))
+    (hSL : ∀ n, (μH[1] : Measure (Torus basis)) (S n) < ∞)
+    (hSI : ∀ n, MeasuredArcInessential (S n)) (U : ∀ n, torusRectifiableCyclesOn basis (S n))
+    {T : Set (Torus basis)} (hT : MeasurableSet T)
+    (hTL : (μH[1] : Measure (Torus basis)) T < ∞) (hTI : MeasuredArcInessential T)
+    (V : torusRectifiableCyclesOn basis T)
+    (hMass : Tendsto (fun n => (U n).val.variation.real univ) atTop (𝓝 (V.val.variation.real univ)))
+    (hFlat : Tendsto (fun n => torusOrientedRectifiableFlatNorm
+      ((⟨(U n).val, (U n).property.1⟩ : torusIntegerRectifiableOneMeasures basis) - ⟨V.val, V.property.1⟩))
+      atTop (𝓝 0)) :
+    Tendsto (fun n => (torusRectifiableInessentialFilling (hS n) (hSL n) (hSI n) (U n)).val)
+      atTop (𝓝 (torusRectifiableInessentialFilling hT hTL hTI V).val) :=
+  tendsto_torusRectifiableInessentialFilling_of_weak_tendsto S hS hSL hSI U hT hTL hTI V hMass
+    (tendsto_oneFormEval_of_orientedRectifiableFlatNorm
+      (fun n => ⟨(U n).val, (U n).property.1⟩) ⟨V.val, V.property.1⟩ hFlat)
 
 end MinMax.FlatTorus

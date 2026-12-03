@@ -7,6 +7,7 @@ import MinMax.FlatTorus.TorusRectifiableCycleLoopDecomposition
 namespace MinMax.FlatTorus
 
 open Filter MeasureTheory Set Topology
+open scoped ENNReal
 
 variable {basis : LatticeBasis}
 
@@ -93,5 +94,75 @@ theorem exists_subseq_rectifiableCycles_with_integral_flatFillings
     apply tendsto_iff_dist_tendsto_zero.mpr
     apply squeeze_zero (fun _ => dist_nonneg) hDist
     simpa only [norm_zero] using hwLim.norm
+
+set_option maxHeartbeats 1200000 in
+/-- Integer rectifiable torus chains of uniformly bounded mass and a fixed
+finite signed boundary have a subsequential rectifiable limit with that same
+boundary. Their differences from the limit bound integer densities of vanishing area. -/
+theorem exists_subseq_rectifiableChains_with_fixed_endpoints
+    (R : ℕ → TorusIntegerRectifiableOne basis) (d : Torus basis →₀ ℤ)
+    (hR : ∀ n, HasTorusFiniteOrientedBoundary (R n).toVectorMeasure d)
+    {B : ℝ} (hMass : ∀ n, (R n).toVectorMeasure.variation.real univ ≤ B) :
+    ∃ (S : TorusIntegerRectifiableOne basis) (k : ℕ → ℕ) (u : ℕ → torusIntegerAreaDensities basis),
+      StrictMono k ∧ HasTorusFiniteOrientedBoundary S.toVectorMeasure d ∧ S.toVectorMeasure.variation.real univ ≤ B ∧
+      (∀ ω : ContinuousOneForm basis, Tendsto (fun n => vectorMeasureOneFormEval (R (k n)).toVectorMeasure ω)
+        atTop (𝓝 (vectorMeasureOneFormEval S.toVectorMeasure ω))) ∧ Tendsto (fun n => (u n).val) atTop (𝓝 0) ∧
+      (∀ n (ω : SmoothTorusOneForm basis), areaDensityBoundary ω.val ω.property (u n).val =
+        vectorMeasureOneFormEval (R (k n)).toVectorMeasure ω.val - vectorMeasureOneFormEval S.toVectorMeasure ω.val) ∧
+      Tendsto (fun n => (R (k n)).modTwoClass) atTop (𝓝 S.modTwoClass) := by
+  have hDifference (n : ℕ) : ∃ Q : TorusIntegerRectifiableOne basis,
+      Q.toVectorMeasure = (R n).toVectorMeasure - (R 0).toVectorMeasure :=
+    ((R n).toRectifiableMeasure - (R 0).toRectifiableMeasure).property
+  choose Q hQ using hDifference
+  have hQClosed (n : ℕ) : HasTorusFiniteOrientedBoundary (Q n).toVectorMeasure 0 := by
+    intro ψ hψ
+    let ω : ContinuousOneForm basis := ⟨testDerivative ψ, continuous_testDerivative hψ⟩
+    change vectorMeasureOneFormEval (Q n).toVectorMeasure ω = _
+    rw [hQ n, vectorMeasureOneFormEval_sub]
+    change vectorMeasureOneFormEval (R n).toVectorMeasure (testDerivative ψ) -
+      vectorMeasureOneFormEval (R 0).toVectorMeasure (testDerivative ψ) = _
+    rw [hR n ψ hψ, hR 0 ψ hψ, sub_self, map_zero]
+  have hQMass (n : ℕ) : (Q n).toVectorMeasure.variation.real univ ≤ B + (R 0).toVectorMeasure.variation.real univ := by
+    rw [hQ n]
+    have h := ENNReal.toReal_mono (measure_ne_top ((R n).toVectorMeasure.variation +
+      (R 0).toVectorMeasure.variation) univ)
+      (VectorMeasure.variation_sub_le (μ := (R n).toVectorMeasure) (ν := (R 0).toVectorMeasure) univ)
+    rw [Measure.add_apply, ENNReal.toReal_add (measure_ne_top _ _) (measure_ne_top _ _)] at h
+    calc
+      _ ≤ (R n).toVectorMeasure.variation.real univ + (R 0).toVectorMeasure.variation.real univ := h
+      _ ≤ _ := add_le_add (hMass n) le_rfl
+  obtain ⟨T, k, u, hk, hT, _, _, hWeak, hULim, hTrace, _⟩ :=
+    exists_subseq_rectifiableCycles_with_integral_flatFillings Q hQClosed hQMass
+  obtain ⟨S, hS, _, _⟩ := T.exists_add (R 0)
+  have hSumEval (ω : ContinuousOneForm basis) : vectorMeasureOneFormEval S.toVectorMeasure ω =
+      vectorMeasureOneFormEval T.toVectorMeasure ω + vectorMeasureOneFormEval (R 0).toVectorMeasure ω := by
+    rw [hS, vectorMeasureOneFormEval_add _ _ ω.continuous.measurable ω.norm_coe_le_norm]
+  have hSEnd : HasTorusFiniteOrientedBoundary S.toVectorMeasure d := by
+    intro ψ hψ
+    exact (hSumEval ⟨testDerivative ψ, continuous_testDerivative hψ⟩).trans (by
+      change vectorMeasureOneFormEval T.toVectorMeasure (testDerivative ψ) +
+        vectorMeasureOneFormEval (R 0).toVectorMeasure (testDerivative ψ) = _
+      rw [hT ψ hψ, hR 0 ψ hψ, map_zero, zero_add])
+  have hDiffEval (n : ℕ) (ω : ContinuousOneForm basis) : vectorMeasureOneFormEval (Q n).toVectorMeasure ω =
+      vectorMeasureOneFormEval (R n).toVectorMeasure ω - vectorMeasureOneFormEval (R 0).toVectorMeasure ω := by
+    rw [hQ n, vectorMeasureOneFormEval_sub]
+  have hSWeak (ω : ContinuousOneForm basis) :
+      Tendsto (fun n => vectorMeasureOneFormEval (R (k n)).toVectorMeasure ω) atTop
+        (𝓝 (vectorMeasureOneFormEval S.toVectorMeasure ω)) := by
+    have h := (hWeak ω).add (tendsto_const_nhds (x := vectorMeasureOneFormEval (R 0).toVectorMeasure ω))
+    simpa only [hDiffEval, sub_add_cancel, ← hSumEval] using h
+  have hSMass : S.toVectorMeasure.variation.real univ ≤ B :=
+    torusVectorMeasure_variation_le_of_weak_convergence (fun n => (R (k n)).toVectorMeasure) S.toVectorMeasure
+      (fun n => hMass (k n)) tendsto_const_nhds fun ω _ => hSWeak ω
+  have hSTrace (n : ℕ) (ω : SmoothTorusOneForm basis) : areaDensityBoundary ω.val ω.property (u n).val =
+      vectorMeasureOneFormEval (R (k n)).toVectorMeasure ω.val - vectorMeasureOneFormEval S.toVectorMeasure ω.val := by
+    rw [hTrace n ω, hDiffEval, hSumEval]
+    abel
+  refine ⟨S, k, u, hk, hSEnd, hSMass, hSWeak, hULim, hSTrace, ?_⟩
+  have hDist (n : ℕ) : dist (R (k n)).modTwoClass S.modTwoClass ≤ ‖(u n).val‖ := by
+    rw [dist_eq_norm, (R (k n)).modTwoClass_sub_eq_integerDensityAmbientBoundary S (u n) (hSTrace n)]
+    exact norm_torusIntegerDensityAmbientBoundary_le (u n)
+  exact tendsto_iff_dist_tendsto_zero.mpr (squeeze_zero (fun _ => dist_nonneg) hDist (by
+    simpa only [norm_zero] using hULim.norm))
 
 end MinMax.FlatTorus

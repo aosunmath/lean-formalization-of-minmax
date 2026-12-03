@@ -400,6 +400,7 @@ import MinMax.FlatTorus.TorusRectifiableCycleWindingParity
 import MinMax.FlatTorus.TorusRectifiableRepresentativeClosure
 import MinMax.FlatTorus.TorusAmbientCyclesRectifiable
 import MinMax.FlatTorus.TorusRectifiableInessentialFilling
+import MinMax.FlatTorus.TorusOrientedRectifiableFlatNorm
 import MinMax.FlatTorus.TorusInessentialRectifiableFillingContinuity
 import MinMax.FlatTorus.TorusPolygonalLoopRealization
 import MinMax.FlatTorus.QuotientRelativeEndpointSeparation
