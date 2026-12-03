@@ -386,6 +386,8 @@ import MinMax.FlatTorus.QuotientRectifiableFlatCosts
 import MinMax.FlatTorus.QuotientRectifiableBoundarySpectrum
 import MinMax.FlatTorus.TorusEndpointMatching
 import MinMax.FlatTorus.TorusEndpointPreservingArcApproximation
+import MinMax.FlatTorus.TorusIntegralFlatEndpointParity
+import MinMax.FlatTorus.TorusWeightedArcPolyhedralApproximation
 import MinMax.FlatTorus.TorusRectifiableBoundaryFlatCosts
 import MinMax.FlatTorus.QuotientRelativeMeasurableArc
 import MinMax.FlatTorus.QuotientPolyhedralFundamentalTransfer
