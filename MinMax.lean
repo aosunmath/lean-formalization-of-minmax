@@ -99,6 +99,8 @@ import MinMax.FlatTorus.QuotientCubicalLayer
 import MinMax.FlatTorus.QuotientCubicalDiscretization
 import MinMax.FlatTorus.QuotientCubicalApproximation
 import MinMax.FlatTorus.QuotientCubicalSweepouts
+import MinMax.FlatTorus.QuotientSimplicialSweepouts
+import MinMax.FlatTorus.QuotientSimplicialSpectrum
 import MinMax.FlatTorus.QuotientClassBoundaryMeasure
 import MinMax.FlatTorus.QuotientFourierDensitySweepout
 import MinMax.FlatTorus.QuotientDensitySpectrum
@@ -408,10 +410,15 @@ import MinMax.FlatTorus.TorusOrientedRectifiableFlatNorm
 import MinMax.FlatTorus.TorusOrientedRectifiableFlatCompactness
 import MinMax.FlatTorus.AffineRectifiableCycleTransfer
 import MinMax.FlatTorus.TorusInessentialRectifiableFillingContinuity
+import MinMax.FlatTorus.TorusRectifiableAreaCocycle
 import MinMax.FlatTorus.TorusPolygonalLoopRealization
 import MinMax.FlatTorus.QuotientRelativeEndpointSeparation
 import MinMax.FlatTorus.QuotientRelativeAmbientLifting
 import MinMax.FlatTorus.QuotientRelativeRectifiableCycleTransfer
+import MinMax.FlatTorus.QuotientRegularInvariantCarrier
+import MinMax.FlatTorus.QuotientRelativeRegularMassDescent
+import MinMax.FlatTorus.QuotientRectifiableBoundaryMeasure
+import MinMax.FlatTorus.QuotientRelativeRectifiableSpectrum
 import MinMax.FlatTorus.TorusRectifiableBoundaryFlatCosts
 import MinMax.FlatTorus.QuotientRelativeMeasurableArc
 import MinMax.FlatTorus.QuotientPolyhedralFundamentalTransfer

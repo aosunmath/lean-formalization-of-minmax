@@ -12,11 +12,13 @@ attribute [local instance] torusAmbientPolyhedralFlatGroup
 
 /-- The completed relative polyhedral boundary space is isometric to the
 quotient indicator filling classes with their lifted flat metric. -/
-noncomputable def relativePolyhedralBoundaryCompletionIsometry
+private noncomputable def relativePolyhedralBoundaryCompletionIsometryWithEval
     (hEffective : ∀ g : G, A.linear g = 1 → A.translation g = 0 → g = 1) :
     letI := A.torusMulAction
     letI := quotientLiftedIndicatorFlatMetric (G := G) (basis := basis)
-    A.completedRelativePolyhedralBoundaries ≃ᵢ IndicatorFilling.ComplementQuotient (torusOrbitArea G basis) := by
+    {e : A.completedRelativePolyhedralBoundaries ≃ᵢ IndicatorFilling.ComplementQuotient (torusOrbitArea G basis) //
+      ∀ x : A.completedRelativePolyhedralBoundaries,
+        A.quotientAmbientBoundary (e x) = A.relativePolyhedralTransferOneCompletion x.val} := by
   let _ := A.torusMulAction
   let _ := quotientLiftedIndicatorFlatMetric (G := G) (basis := basis)
   let T := A.relativePolyhedralTransferOneCompletion
@@ -49,12 +51,30 @@ noncomputable def relativePolyhedralBoundaryCompletionIsometry
   let e := (Equiv.ofBijective F hF).trans eQ.symm
   have hEval (x : A.completedRelativePolyhedralBoundaries) : Q (e x) = T x.val :=
     congrArg Subtype.val (eQ.apply_symm_apply (F x))
-  refine ⟨e, Isometry.of_dist_eq ?_⟩
+  refine ⟨⟨e, Isometry.of_dist_eq ?_⟩, hEval⟩
   intro x y
   have hQ := A.dist_quotientAmbientBoundary (e x) (e y)
   change dist (Q (e x)) (Q (e y)) = (Nat.card G : ℝ) * dist (e x) (e y) at hQ
   rw [hEval, hEval, Nat.card_eq_fintype_card] at hQ
   have hT := A.dist_relativePolyhedralTransferOneCompletion_eq_card_mul hEffective x.property y.property
   exact mul_left_cancel₀ (by exact_mod_cast Fintype.card_ne_zero) (hQ.symm.trans hT)
+
+/-- Completion identifies relative boundaries with the quotient flat filling classes. -/
+noncomputable def relativePolyhedralBoundaryCompletionIsometry
+    (hEffective : ∀ g : G, A.linear g = 1 → A.translation g = 0 → g = 1) :
+    letI := A.torusMulAction
+    letI := quotientLiftedIndicatorFlatMetric (G := G) (basis := basis)
+    A.completedRelativePolyhedralBoundaries ≃ᵢ IndicatorFilling.ComplementQuotient (torusOrbitArea G basis) :=
+  (A.relativePolyhedralBoundaryCompletionIsometryWithEval hEffective).val
+
+/-- In the relative boundary isometry, the underlying ambient class is the torus transfer. -/
+theorem quotientAmbientBoundary_relativePolyhedralBoundaryCompletionIsometry
+    (hEffective : ∀ g : G, A.linear g = 1 → A.translation g = 0 → g = 1)
+    (x : A.completedRelativePolyhedralBoundaries) :
+    letI := A.torusMulAction
+    letI := quotientLiftedIndicatorFlatMetric (G := G) (basis := basis)
+    A.quotientAmbientBoundary (A.relativePolyhedralBoundaryCompletionIsometry hEffective x) =
+      A.relativePolyhedralTransferOneCompletion x.val :=
+  (A.relativePolyhedralBoundaryCompletionIsometryWithEval hEffective).property x
 
 end MinMax.FlatTorus.AffineTorusAction

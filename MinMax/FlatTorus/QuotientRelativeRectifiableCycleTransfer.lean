@@ -2,7 +2,6 @@ import MinMax.FlatTorus.AffineRectifiableCycleTransfer
 import MinMax.FlatTorus.QuotientRelativeBoundaryMass
 import MinMax.FlatTorus.QuotientRelativeEndpointCompletion
 import MinMax.FlatTorus.QuotientRelativeTransferCycles
-import MinMax.FlatTorus.TorusFiniteEndpointSeparation
 
 /-! # Rectifiable torus representatives of transferred relative cycles -/
 
@@ -14,27 +13,53 @@ variable {G : Type*} [Group G] [Fintype G] {basis : LatticeBasis} (A : AffineTor
 
 attribute [local instance] torusAmbientPolyhedralFlatGroup
 
+private noncomputable def relativePolyhedralEndpointTransferNormed :
+    NormedAddGroupHom A.RelativePolyhedralEndpointGroup (TorusPolyhedralEndpointGroup basis) := by
+  let _ := A.torusMulAction
+  let T := A.relativePolyhedralTransferOne.mkNormedAddGroupHom (Fintype.card G)
+    A.norm_relativePolyhedralTransferOne_le
+  refine NormedAddGroupHom.lift A.relativePolyhedralBoundaryOne.ker
+    ((torusPolyhedralEndpointQuotientNormed basis).comp T) ?_
+  intro u hu
+  obtain ⟨v, hv⟩ := QuotientAddGroup.mk_surjective u
+  change A.projectRelativePolyhedralOne v = u at hv
+  have hV : A.quotientRelativeEndpointOfPolyhedralLift v = 0 := by
+    rw [← A.relativePolyhedralBoundaryOne_project, hv]
+    exact hu
+  change (A.relativePolyhedralTransferOne u : TorusPolyhedralEndpointGroup basis) = 0
+  apply (QuotientAddGroup.eq_zero_iff _).mpr
+  change torusPolyhedralEndpointModTwo basis (A.relativePolyhedralTransferOne u) = 0
+  rw [← hv, A.relativePolyhedralTransferOne_project]
+  exact A.torusPolyhedralEndpoint_orbitPolyhedralTransfer_eq_zero v hV
+
+/-- A bounded transfer on completed relative endpoints, retaining the interior
+orbit coefficients used by the relative endpoint operator. -/
+noncomputable def relativeEndpointTransferCompletion :
+    NormedAddGroupHom (Completion A.RelativePolyhedralEndpointGroup) (TorusEndpointFlatChains basis) :=
+  A.relativePolyhedralEndpointTransferNormed.completion
+
+/-- Taking the ambient endpoint after transfer factors through the completed relative endpoint. -/
+theorem relativeEndpointTransferCompletion_apply (x : Completion A.RelativePolyhedralOneChains) :
+    A.relativeEndpointTransferCompletion (A.relativeEndpointCompletion x) =
+      torusAmbientEndpoint basis (A.relativePolyhedralTransferOneCompletion x) := by
+  let _ := A.torusMulAction
+  let F := A.relativeEndpointTransferCompletion.comp A.relativeEndpointCompletion
+  let T := (torusAmbientEndpoint basis).comp A.relativePolyhedralTransferOneCompletion
+  change F x = T x
+  refine Completion.induction_on x (isClosed_eq F.continuous T.continuous) ?_
+  intro u
+  change A.relativeEndpointTransferCompletion (A.relativeEndpointCompletion (u : Completion A.RelativePolyhedralOneChains)) =
+    torusAmbientEndpoint basis (A.relativePolyhedralTransferOneCompletion (u : Completion A.RelativePolyhedralOneChains))
+  rw [relativeEndpointCompletion, NormedAddGroupHom.completion_coe, relativeEndpointTransferCompletion,
+    NormedAddGroupHom.completion_coe, A.relativePolyhedralTransferOneCompletion_coe, torusAmbientEndpoint,
+    NormedAddGroupHom.completion_coe]
+  rfl
+
 /-- The transfer of a completed relative quotient cycle is a closed ambient torus cycle. -/
 theorem torusAmbientEndpoint_relativePolyhedralTransferOneCompletion_eq_zero
     (x : Completion A.RelativePolyhedralOneChains) (hx : A.relativeEndpointCompletion x = 0) :
     torusAmbientEndpoint basis (A.relativePolyhedralTransferOneCompletion x) = 0 := by
-  let _ := A.torusMulAction
-  let C : Set (Completion A.RelativePolyhedralOneChains) :=
-    {y | torusAmbientEndpoint basis (A.relativePolyhedralTransferOneCompletion y) = 0}
-  have hC : IsClosed C := isClosed_eq ((torusAmbientEndpoint basis).continuous.comp
-    A.relativePolyhedralTransferOneCompletion.continuous) continuous_const
-  have hPoly : A.relativePolyhedralCyclesInCompletion ⊆ C := by
-    rintro _ ⟨u, hU, rfl⟩
-    obtain ⟨v, hv⟩ := QuotientAddGroup.mk_surjective u
-    change A.projectRelativePolyhedralOne v = u at hv
-    have hV : A.quotientRelativeEndpointOfPolyhedralLift v = 0 := by
-      rw [← A.relativePolyhedralBoundaryOne_project, hv]
-      exact hU
-    change torusAmbientEndpoint basis (A.relativePolyhedralTransferOneCompletion (u : Completion A.RelativePolyhedralOneChains)) = 0
-    rw [← hv, A.relativePolyhedralTransferOneCompletion_coe, A.relativePolyhedralTransferOne_project]
-    exact (torusAmbientEndpoint_polyhedral_eq_zero_iff _).mpr
-      (A.torusPolyhedralEndpoint_orbitPolyhedralTransfer_eq_zero v hV)
-  exact closure_minimal hPoly hC ((A.relativeEndpointCompletion_eq_zero_iff x).mp hx)
+  rw [← A.relativeEndpointTransferCompletion_apply, hx, map_zero]
 
 /-- The torus transfer of a finite-mass completed relative cycle has a closed
 multiplicity-one rectifiable representative attaining the torus relaxed mass.
