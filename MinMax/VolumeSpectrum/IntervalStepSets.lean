@@ -43,7 +43,7 @@ theorem isIntervalStepSet_iUnion_Ioo {J : Type*} [Fintype J] (l r : J → I) :
     · exact (disjoint_left.mp h hu hj).elim
   exact ⟨hImp x y hx hy, hImp y x hy hx⟩
 
-private theorem intervalCell_subset_of_refinement {u v : Finset I} (h₀ : 0 ∈ u) (h₁ : 1 ∈ u)
+theorem intervalCell_subset_of_refinement {u v : Finset I} (h₀ : 0 ∈ u) (h₁ : 1 ∈ u)
     (hSub : u ⊆ v) {p : I × I} (hp : p ∈ intervalCells v) :
     ∃ q ∈ intervalCells u, Ioo p.1 p.2 ⊆ Ioo q.1 q.2 := by
   obtain ⟨_, _, hLt, hDis⟩ := mem_intervalCells.mp hp

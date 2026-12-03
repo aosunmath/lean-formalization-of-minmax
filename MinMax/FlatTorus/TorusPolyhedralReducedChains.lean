@@ -50,16 +50,15 @@ theorem ShortTorusSegment.Subdivision.chain_eq_sum_pieceSegment
   simp only [map_sum, AddSubgroup.subtype_apply]
   exact D.vectorMeasure_eq_sum_pieceSegment
 
-/-- Every mod-two polyhedral torus chain is represented by a finite union of
-short segments with pairwise length-null overlap, counted once. -/
-theorem exists_reduced_polyhedral_shortTorusSegment_family (x : TorusPolyhedralOneChainsModTwo basis) :
-    ∃ t : Finset (ShortTorusSegment basis),
-      ((t : Set (ShortTorusSegment basis)).Pairwise fun P Q =>
-        AEDisjoint (μH[1] : Measure (Torus basis)) P.carrier Q.carrier) ∧
-      x = ∑ P ∈ t, torusPolyhedralOneChainModTwo basis ⟨P.vectorMeasure, P.vectorMeasure_mem_polyhedral⟩ := by
+/-- Refine an oriented polyhedral chain into short segments so that any two
+distinct pieces have identical carriers or length-null overlap. -/
+theorem exists_refined_polyhedral_shortTorusSegment_coefficients (U : torusPolyhedralOneChains basis) :
+    ∃ a : ShortTorusSegment basis →₀ ℤ,
+      ((a.support : Set (ShortTorusSegment basis)).Pairwise fun P Q =>
+        P.carrier = Q.carrier ∨ AEDisjoint (μH[1] : Measure (Torus basis)) P.carrier Q.carrier) ∧
+      U = a.sum fun P n => n • (⟨P.vectorMeasure, P.vectorMeasure_mem_polyhedral⟩ :
+        torusPolyhedralOneChains basis) := by
   classical
-  obtain ⟨U, rfl⟩ := QuotientAddGroup.mk_surjective x
-  change ∃ t, _ ∧ torusPolyhedralOneChainModTwo basis U = _
   obtain ⟨c, hShort, hU⟩ := exists_stronglyShort_coefficients U
   let s := c.support
   obtain ⟨R⟩ := ExactGlobalCutRefinement.exists_canonical s
@@ -98,10 +97,23 @@ theorem exists_reduced_polyhedral_shortTorusSegment_family (x : TorusPolyhedralO
       R.pieceCarrier_eq_or_hausdorffMeasure_inter_eq_zero
         i.1.val i.1.property (hShort _ i.1.property)
         j.1.val j.1.property (hShort _ j.1.property) i.2 j.2
+  exact ⟨a, hOverlap, hRecon⟩
+
+/-- Every mod-two polyhedral torus chain is represented by a finite union of
+short segments with pairwise length-null overlap, counted once. -/
+theorem exists_reduced_polyhedral_shortTorusSegment_family (x : TorusPolyhedralOneChainsModTwo basis) :
+    ∃ t : Finset (ShortTorusSegment basis),
+      ((t : Set (ShortTorusSegment basis)).Pairwise fun P Q =>
+        AEDisjoint (μH[1] : Measure (Torus basis)) P.carrier Q.carrier) ∧
+      x = ∑ P ∈ t, torusPolyhedralOneChainModTwo basis ⟨P.vectorMeasure, P.vectorMeasure_mem_polyhedral⟩ := by
+  classical
+  obtain ⟨U, rfl⟩ := QuotientAddGroup.mk_surjective x
+  change ∃ t, _ ∧ torusPolyhedralOneChainModTwo basis U = _
+  obtain ⟨a, hOverlap, hRecon⟩ := exists_refined_polyhedral_shortTorusSegment_coefficients U
   obtain ⟨t, _, hNull, hSum⟩ := exists_reduced_shortTorusSegment_family a.support a hOverlap
   refine ⟨t, hNull, ?_⟩
   rw [hSum, hRecon]
-  simp only [Finsupp.sum, map_sum, map_zsmul, chain]
+  simp only [Finsupp.sum, map_sum, map_zsmul]
 
 /-- Every mod-two polyhedral chain has a least-variation representative. Its
 variation measure is Hausdorff length on a finite union of short segments. -/

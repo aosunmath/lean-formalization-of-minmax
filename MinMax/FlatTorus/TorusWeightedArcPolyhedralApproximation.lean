@@ -40,22 +40,26 @@ private theorem vectorMeasureOneFormEval_rectifiable_weighted_sum {J : Type*} (s
   rw [← real_intCast_smul_vectorMeasure, vectorMeasureOneFormEval_smul]
 
 /-- Dyadic replacements of each arc preserve the weighted endpoints and
-have masses bounded by the sum of weighted arc lengths. They converge to
-the original weighted measure on smooth torus one-forms. -/
-theorem exists_polyhedral_approximation_of_weighted_embeddedArcs
+have masses bounded by the sum of weighted arc lengths. Their difference
+from the original chain bounds integer fillings tending to zero in `L¹`. -/
+theorem exists_polyhedral_approximation_of_weighted_embeddedArcs_with_filling
     {J : Type*} (s : Finset J) (γ : J → EmbeddedTorusArc basis) (k : J → ℤ) :
     let V (j : J) := torusPathVectorMeasure (γ j).initialLift (γ j).path (γ j).projects
-    ∃ P : ℕ → torusPolyhedralOneChains basis,
+    ∃ (P : ℕ → torusPolyhedralOneChains basis) (u : ℕ → torusIntegerAreaDensities basis),
       (∀ n, torusPolyhedralEndpoint basis (P n) =
         ∑ j ∈ s, k j • (Finsupp.single (γ j).target 1 - Finsupp.single (γ j).source 1)) ∧
       (∀ n, (P n).val.variation.real univ ≤ ∑ j ∈ s, |(k j : ℝ)| * (V j).variation.real univ) ∧
-      ∀ ω : SmoothTorusOneForm basis,
-        Tendsto (fun n => vectorMeasureOneFormEval (P n).val ω.val) atTop
-          (𝓝 (vectorMeasureOneFormEval (∑ j ∈ s, k j • V j) ω.val)) := by
+      Tendsto (fun n => (u n).val) atTop (𝓝 0) ∧
+      ∀ n (ω : SmoothTorusOneForm basis),
+        areaDensityBoundary ω.val ω.property (u n).val =
+          vectorMeasureOneFormEval (∑ j ∈ s, k j • V j) ω.val - vectorMeasureOneFormEval (P n).val ω.val := by
   intro V
   let Q (n : ℕ) (j : J) := torusDyadicArcChain (γ j).initialLift (γ j).path (γ j).projects n
   let P (n : ℕ) := ∑ j ∈ s, k j • Q n j
-  refine ⟨P, ?_, ?_, ?_⟩
+  choose w hInt hBound hEval using fun n j => exists_integral_torus_filling_of_arc_sub_dyadicPolygon
+    (γ j).initialLift (γ j).path (γ j).projects (γ j).lipschitz n
+  let u (n : ℕ) : torusIntegerAreaDensities basis := ∑ j ∈ s, k j • ⟨w n j, hInt n j⟩
+  refine ⟨P, u, ?_, ?_, ?_, ?_⟩
   · intro n
     change torusPolyhedralEndpoint basis (∑ j ∈ s, k j • Q n j) = _
     simp only [map_sum, map_zsmul, Q, endpoint_torusDyadicArcChain]
@@ -87,22 +91,15 @@ theorem exists_polyhedral_approximation_of_weighted_embeddedArcs
       let _ := isFiniteMeasure_variation_torusPathVectorMeasure (γ j).initialLift (γ j).path (γ j).projects (γ j).lipschitz
       exact measure_ne_top _ _
     exact mul_le_mul_of_nonneg_left (ENNReal.toReal_mono hFin (hMass j)) (abs_nonneg _)
-  · intro ω
-    have hLimit (j : J) :
-        Tendsto (fun n => vectorMeasureOneFormEval (Q n j).val ω.val) atTop
-          (𝓝 (vectorMeasureOneFormEval (V j) ω.val)) := by
-      choose u _ hBound hEval using fun n => exists_integral_torus_filling_of_arc_sub_dyadicPolygon
-        (γ j).initialLift (γ j).path (γ j).projects (γ j).lipschitz n
-      have hu : Tendsto u atTop (𝓝 0) :=
-        squeeze_zero_norm hBound (tendsto_dyadicArcFillingBound_zero (γ j).lipConstant)
-      have hWeak := ((areaDensityBoundary ω.val ω.property).continuous.tendsto 0).comp hu
-      rw [map_zero] at hWeak
-      have hEq (n : ℕ) : vectorMeasureOneFormEval (Q n j).val ω.val =
-          vectorMeasureOneFormEval (V j) ω.val - areaDensityBoundary ω.val ω.property (u n) := by
-        rw [hEval n ω]
-        abel
-      simp_rw [hEq]
-      simpa only [sub_zero, Function.comp_apply] using tendsto_const_nhds.sub hWeak
+  · have hLimit (j : J) : Tendsto (fun n => w n j) atTop (𝓝 0) :=
+      squeeze_zero_norm (fun n => hBound n j) (tendsto_dyadicArcFillingBound_zero (γ j).lipConstant)
+    have hU (n : ℕ) : (u n).val = ∑ j ∈ s, k j • w n j := by
+      change (torusIntegerAreaDensities basis).subtype _ = _
+      simp only [map_sum, map_zsmul, AddSubgroup.subtype_apply]
+    simp_rw [hU]
+    simpa only [zsmul_zero, Finset.sum_const_zero] using
+      tendsto_finsetSum s (fun j _ => (hLimit j).const_smul (k j))
+  · intro n ω
     let R (j : J) : torusIntegerRectifiableOneMeasures basis :=
       ⟨V j, torusEmbeddedArcMeasures_le_integerRectifiable (AddSubgroup.subset_closure ⟨γ j, rfl⟩)⟩
     let Q' (n : ℕ) (j : J) : torusIntegerRectifiableOneMeasures basis :=
@@ -114,7 +111,39 @@ theorem exists_polyhedral_approximation_of_weighted_embeddedArcs
     have hR : (∑ j ∈ s, k j • V j) = (∑ j ∈ s, k j • R j).val := by
       change _ = (torusIntegerRectifiableOneMeasures basis).subtype (∑ j ∈ s, k j • R j)
       simp only [map_sum, map_zsmul, AddSubgroup.subtype_apply, R]
-    simp_rw [hRep, hR, vectorMeasureOneFormEval_rectifiable_weighted_sum]
-    exact tendsto_finsetSum s fun j _ => (hLimit j).const_mul (k j : ℝ)
+    change areaDensityBoundary ω.val ω.property ((torusIntegerAreaDensities basis).subtype
+      (∑ j ∈ s, k j • ⟨w n j, hInt n j⟩)) = _
+    simp only [map_sum, map_zsmul, AddSubgroup.subtype_apply, hRep n, hR,
+      vectorMeasureOneFormEval_rectifiable_weighted_sum, ← Finset.sum_sub_distrib]
+    apply Finset.sum_congr rfl
+    intro j _
+    rw [hEval n j ω, zsmul_eq_mul]
+    change (k j : ℝ) * (vectorMeasureOneFormEval (V j) ω.val - vectorMeasureOneFormEval (Q n j).val ω.val) = _
+    exact mul_sub _ _ _
+
+/-- The mass-controlled dyadic approximations converge to the original
+weighted measure on every smooth torus one-form. -/
+theorem exists_polyhedral_approximation_of_weighted_embeddedArcs
+    {J : Type*} (s : Finset J) (γ : J → EmbeddedTorusArc basis) (k : J → ℤ) :
+    let V (j : J) := torusPathVectorMeasure (γ j).initialLift (γ j).path (γ j).projects
+    ∃ P : ℕ → torusPolyhedralOneChains basis,
+      (∀ n, torusPolyhedralEndpoint basis (P n) =
+        ∑ j ∈ s, k j • (Finsupp.single (γ j).target 1 - Finsupp.single (γ j).source 1)) ∧
+      (∀ n, (P n).val.variation.real univ ≤ ∑ j ∈ s, |(k j : ℝ)| * (V j).variation.real univ) ∧
+      ∀ ω : SmoothTorusOneForm basis,
+        Tendsto (fun n => vectorMeasureOneFormEval (P n).val ω.val) atTop
+          (𝓝 (vectorMeasureOneFormEval (∑ j ∈ s, k j • V j) ω.val)) := by
+  intro V
+  obtain ⟨P, u, hEnd, hMass, hU, hEval⟩ :=
+    exists_polyhedral_approximation_of_weighted_embeddedArcs_with_filling s γ k
+  refine ⟨P, hEnd, hMass, fun ω => ?_⟩
+  have hWeak := ((areaDensityBoundary ω.val ω.property).continuous.tendsto 0).comp hU
+  rw [map_zero] at hWeak
+  have hEq (n : ℕ) : vectorMeasureOneFormEval (P n).val ω.val =
+      vectorMeasureOneFormEval (∑ j ∈ s, k j • V j) ω.val - areaDensityBoundary ω.val ω.property (u n).val := by
+    rw [hEval n ω]
+    abel
+  simp_rw [hEq]
+  simpa only [sub_zero, Function.comp_apply] using tendsto_const_nhds.sub hWeak
 
 end MinMax.FlatTorus

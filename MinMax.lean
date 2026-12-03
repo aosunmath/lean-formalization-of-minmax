@@ -281,6 +281,7 @@ import MinMax.FlatTorus.TorusPolyhedralEvenWinding
 import MinMax.FlatTorus.TorusBalancedPolyhedralFlow
 import MinMax.FlatTorus.TorusBalancedPolygonalLoops
 import MinMax.FlatTorus.TorusOrientedPolygonalCycles
+import MinMax.FlatTorus.TorusOrientedPolyhedralNormalForm
 import MinMax.FlatTorus.TorusPolyhedralWindingClasses
 import MinMax.FlatTorus.TorusAmbientEndpointCompletion
 import MinMax.FlatTorus.TorusPolyhedralEndpointMass
@@ -391,6 +392,7 @@ import MinMax.FlatTorus.TorusEndpointMatching
 import MinMax.FlatTorus.TorusEndpointPreservingArcApproximation
 import MinMax.FlatTorus.TorusIntegralFlatEndpointParity
 import MinMax.FlatTorus.TorusWeightedArcPolyhedralApproximation
+import MinMax.FlatTorus.TorusStrictPolyhedralApproximation
 import MinMax.FlatTorus.TorusRectifiableBoundaryFlatCosts
 import MinMax.FlatTorus.QuotientRelativeMeasurableArc
 import MinMax.FlatTorus.QuotientPolyhedralFundamentalTransfer
