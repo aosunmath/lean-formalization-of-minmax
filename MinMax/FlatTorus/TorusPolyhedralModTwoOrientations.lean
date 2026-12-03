@@ -1,7 +1,7 @@
 import MinMax.FlatTorus.TorusDisjointWeightedSegmentMass
 import MinMax.FlatTorus.TorusPolyhedralModTwoVariation
 import MinMax.FlatTorus.TorusStrictPolyhedralApproximation
-import MinMax.VolumeSpectrum.EvenEdgeDegreeOrientation
+import MinMax.VolumeSpectrum.AlmostBalancedEdgeOrientation
 
 /-! # Orienting multiplicity-one torus segment families -/
 
@@ -48,17 +48,18 @@ theorem even_segment_incidence_of_modTwo_boundary_eq_zero
   rw [Nat.cast_add, hc]
   rw [← two_mul, show (2 : ZMod 2) = 0 by decide, zero_mul]
 
-/-- Choosing exactly half of a vertex's incidences as terminal edges
-gives a closed oriented chain with the same mod-two class and least mass. -/
-theorem exists_massExact_oriented_cycle_of_balanced_terminals
+/-- Orienting a reduced segment family preserves its least mass and turns
+the signed endpoint at each vertex into the incidence imbalance. -/
+theorem exists_massExact_orientation_with_terminals
     (s : Finset (ShortTorusSegment basis))
     (hDis : (s : Set (ShortTorusSegment basis)).Pairwise fun P Q =>
       AEDisjoint (μH[1] : Measure (Torus basis)) P.carrier Q.carrier)
-    (t : s → Torus basis) (ht : ∀ P, t P = (P.val.start : Torus basis) ∨ t P = (P.val.finish : Torus basis))
-    (hBal : ∀ q : Torus basis, 2 * segmentEndpointCount s t q =
-      segmentEndpointCount s (fun P => P.val.finish) q + segmentEndpointCount s (fun P => P.val.start) q) :
+    (t : s → Torus basis) (ht : ∀ P, t P = (P.val.start : Torus basis) ∨ t P = (P.val.finish : Torus basis)) :
     let x := ∑ P : s, torusPolyhedralOneChainModTwo basis (torusPolyhedralSegment basis P.val.start P.val.finish)
-    ∃ U : torusPolyhedralOneChains basis, torusPolyhedralEndpoint basis U = 0 ∧
+    ∃ U : torusPolyhedralOneChains basis,
+      (∀ q, torusPolyhedralEndpoint basis U q = 2 * (segmentEndpointCount s t q : ℤ) -
+        ((segmentEndpointCount s (fun P => P.val.start) q : ℤ) +
+          (segmentEndpointCount s (fun P => P.val.finish) q : ℤ))) ∧
       torusPolyhedralOneChainModTwo basis U = x ∧
       U.val.variation.real univ = (torusPolyhedralModTwoVariation x).real univ := by
   classical
@@ -76,8 +77,9 @@ theorem exists_massExact_oriented_cycle_of_balanced_terminals
     · simp only [k, ite_eq_left h, one_zsmul, Q]
     · simp only [k, ite_eq_right h, neg_one_zsmul, Q]
       exact neg_eq_iff_add_eq_zero.mpr (add_self_torusPolyhedralOneChainsModTwo _)
-  have hEnd : torusPolyhedralEndpoint basis U = 0 := by
-    ext q
+  have hEnd (q : Torus basis) : torusPolyhedralEndpoint basis U q = 2 * (segmentEndpointCount s t q : ℤ) -
+      ((segmentEndpointCount s (fun P => P.val.start) q : ℤ) +
+        (segmentEndpointCount s (fun P => P.val.finish) q : ℤ)) := by
     let I (u : Torus basis) : ℤ := if u = q then 1 else 0
     have hCount (f : s → Torus basis) : (∑ P, I (f P)) = (segmentEndpointCount s f q : ℤ) := by
       simp [I, segmentEndpointCount]
@@ -94,13 +96,10 @@ theorem exists_massExact_oriented_cycle_of_balanced_terminals
       · have h' := (ht P).resolve_right h
         simp only [k, ite_eq_right h, h']
         ring
-    change (torusPolyhedralEndpoint basis (∑ P : s, k P • Q P)) q = 0
+    change (torusPolyhedralEndpoint basis (∑ P : s, k P • Q P)) q = _
     rw [map_sum, Finsupp.finsetSum_apply]
     simp only [hEq, Finset.sum_sub_distrib, ← Finset.mul_sum, hCount]
-    have hZ : 2 * (segmentEndpointCount s t q : ℤ) =
-        (segmentEndpointCount s (fun P => P.val.finish) q : ℤ) +
-          (segmentEndpointCount s (fun P => P.val.start) q : ℤ) := by exact_mod_cast (hBal q)
-    linarith only [hZ]
+    ring
   refine ⟨U, hEnd, hClass, ?_⟩
   let c (P : ShortTorusSegment basis) : ℤ := if h : P ∈ s then k ⟨P, h⟩ else 0
   have hSigned : U.val = ∑ P ∈ s, c P • P.vectorMeasure := by
@@ -124,13 +123,36 @@ theorem exists_massExact_oriented_cycle_of_balanced_terminals
   rw [hUnit]
   exact Finset.sum_congr rfl fun P hP => by rw [hAbs P hP, one_mul]
 
-/-- A polyhedral mod-two cycle admits a closed oriented representative of no greater mass. -/
-theorem exists_closed_polyhedral_reorientation_le_mass
-    (U : torusPolyhedralOneChains basis)
-    (hU : torusPolyhedralEndpointModTwo basis (torusPolyhedralOneChainModTwo basis U) = 0) :
-    ∃ V : torusPolyhedralOneChains basis, torusPolyhedralEndpoint basis V = 0 ∧
+/-- Choosing exactly half of a vertex's incidences as terminal edges
+gives a closed oriented chain with the same mod-two class and least mass. -/
+theorem exists_massExact_oriented_cycle_of_balanced_terminals
+    (s : Finset (ShortTorusSegment basis))
+    (hDis : (s : Set (ShortTorusSegment basis)).Pairwise fun P Q =>
+      AEDisjoint (μH[1] : Measure (Torus basis)) P.carrier Q.carrier)
+    (t : s → Torus basis) (ht : ∀ P, t P = (P.val.start : Torus basis) ∨ t P = (P.val.finish : Torus basis))
+    (hBal : ∀ q : Torus basis, 2 * segmentEndpointCount s t q =
+      segmentEndpointCount s (fun P => P.val.finish) q + segmentEndpointCount s (fun P => P.val.start) q) :
+    let x := ∑ P : s, torusPolyhedralOneChainModTwo basis (torusPolyhedralSegment basis P.val.start P.val.finish)
+    ∃ U : torusPolyhedralOneChains basis, torusPolyhedralEndpoint basis U = 0 ∧
+      torusPolyhedralOneChainModTwo basis U = x ∧
+      U.val.variation.real univ = (torusPolyhedralModTwoVariation x).real univ := by
+  intro x
+  obtain ⟨U, hEnd, hU, hMass⟩ := exists_massExact_orientation_with_terminals s hDis t ht
+  refine ⟨U, Finsupp.ext fun q => ?_, hU, hMass⟩
+  have h : 2 * (segmentEndpointCount s t q : ℤ) =
+      (segmentEndpointCount s (fun P => P.val.finish) q : ℤ) +
+        (segmentEndpointCount s (fun P => P.val.start) q : ℤ) := by exact_mod_cast (hBal q)
+  rw [hEnd, h, add_comm, sub_self, Finsupp.zero_apply]
+
+/-- A polyhedral mod-two chain has a least-mass orientation whose finite
+signed endpoint coefficients belong to `{0, 1, -1}`. -/
+theorem exists_polyhedral_reorientation_le_mass_with_unit_endpoints
+    (U : torusPolyhedralOneChains basis) :
+    ∃ V : torusPolyhedralOneChains basis,
       torusPolyhedralOneChainModTwo basis V = torusPolyhedralOneChainModTwo basis U ∧
-      V.val.variation.real univ ≤ U.val.variation.real univ := by
+      V.val.variation.real univ ≤ U.val.variation.real univ ∧
+      ∀ q, torusPolyhedralEndpoint basis V q = 0 ∨
+        torusPolyhedralEndpoint basis V q = 1 ∨ torusPolyhedralEndpoint basis V q = -1 := by
   classical
   let x := torusPolyhedralOneChainModTwo basis U
   obtain ⟨s, hDis, hReduced⟩ := exists_reduced_polyhedral_shortTorusSegment_family x
@@ -138,9 +160,6 @@ theorem exists_closed_polyhedral_reorientation_le_mass
       torusPolyhedralOneChainModTwo basis (torusPolyhedralSegment basis P.val.start P.val.finish) := by
     exact hReduced.trans (Finset.sum_coe_sort s
       (fun P => torusPolyhedralOneChainModTwo basis ⟨P.vectorMeasure, P.vectorMeasure_mem_polyhedral⟩)).symm
-  have hBoundary : torusPolyhedralEndpointModTwo basis
-      (∑ P : s, torusPolyhedralOneChainModTwo basis (torusPolyhedralSegment basis P.val.start P.val.finish)) = 0 :=
-    hClass ▸ hU
   let start (P : ShortTorusSegment basis) : Torus basis := P.start
   let finish (P : ShortTorusSegment basis) : Torus basis := P.finish
   let W := s.image start ∪ s.image finish
@@ -151,39 +170,55 @@ theorem exists_closed_polyhedral_reorientation_le_mass
     unfold segmentEndpointCount
     congr 1
     exact Finset.filter_congr fun e _ => Subtype.ext_iff
-  have hEven (v : W) : Even (MinMax.edgeDegree a b v) := by
-    rw [MinMax.edgeDegree, hCount, hCount, add_comm]
-    exact even_segment_incidence_of_modTwo_boundary_eq_zero s v.val hBoundary
-  obtain ⟨t, ht, hBalance⟩ := MinMax.exists_balanced_orientation a b hEven
+  obtain ⟨t, ht, hBalance⟩ := MinMax.exists_almost_balanced_orientation a b
   have htW (P : s) : (t P).val = (P.val.start : Torus basis) ∨ (t P).val = (P.val.finish : Torus basis) :=
     (ht P).imp (congrArg Subtype.val) (congrArg Subtype.val)
-  have hBal (q : Torus basis) : 2 * segmentEndpointCount s (fun P => (t P).val) q =
-      segmentEndpointCount s (fun P => P.val.finish) q + segmentEndpointCount s (fun P => P.val.start) q := by
-    by_cases hq : q ∈ W
-    · let v : W := ⟨q, hq⟩
-      specialize hBalance v
-      rw [MinMax.edgeDegree, hCount, hCount, hCount] at hBalance
-      have hEven' : Even (segmentEndpointCount s (fun P => P.val.finish) q +
-          segmentEndpointCount s (fun P => P.val.start) q) :=
-        even_segment_incidence_of_modTwo_boundary_eq_zero s q hBoundary
-      obtain ⟨k, hk⟩ := hEven'
-      change segmentEndpointCount s (fun P => (t P).val) q =
-        (segmentEndpointCount s (fun P => P.val.start) q +
-          segmentEndpointCount s (fun P => P.val.finish) q) / 2 at hBalance
-      omega
-    · have hZero (f : s → W) : segmentEndpointCount s (fun e => (f e).val) q = 0 := by
-        unfold segmentEndpointCount
-        apply Finset.card_eq_zero.mpr
-        apply Finset.filter_eq_empty_iff.mpr
-        intro e _ he
-        exact hq (he ▸ (f e).property)
-      change 2 * segmentEndpointCount s (fun P => (t P).val) q =
-        segmentEndpointCount s (fun P => (b P).val) q + segmentEndpointCount s (fun P => (a P).val) q
-      simp only [hZero, mul_zero, add_zero]
-  obtain ⟨V, hV, hVclass, hMass⟩ := exists_massExact_oriented_cycle_of_balanced_terminals s hDis
-    (fun P => (t P).val) htW hBal
+  obtain ⟨V, hEnd, hVclass, hMass⟩ := exists_massExact_orientation_with_terminals s hDis
+    (fun P => (t P).val) htW
   rw [← hClass] at hVclass hMass
-  exact ⟨V, hV, hVclass, hMass.le.trans
-    (ENNReal.toReal_mono (measure_ne_top _ _) (torusPolyhedralModTwoVariation_le x U rfl _))⟩
+  refine ⟨V, hVclass, hMass.le.trans
+    (ENNReal.toReal_mono (measure_ne_top _ _) (torusPolyhedralModTwoVariation_le x U rfl _)), ?_⟩
+  intro q
+  by_cases hq : q ∈ W
+  · let v : W := ⟨q, hq⟩
+    have hImbalance : torusPolyhedralEndpoint basis V q = MinMax.edgeImbalance a b t v := by
+      rw [hEnd, MinMax.edgeImbalance, MinMax.edgeDegree, hCount, hCount, hCount, Nat.cast_add]
+    rw [hImbalance]
+    rcases Nat.even_or_odd (MinMax.edgeDegree a b v) with hEven | hOdd
+    · exact Or.inl ((hBalance v).1 hEven)
+    · exact Or.inr ((hBalance v).2 hOdd)
+  · have hZero (f : s → W) : segmentEndpointCount s (fun e => (f e).val) q = 0 := by
+      unfold segmentEndpointCount
+      apply Finset.card_eq_zero.mpr
+      apply Finset.filter_eq_empty_iff.mpr
+      intro e _ he
+      exact hq (he ▸ (f e).property)
+    left
+    rw [hEnd]
+    change 2 * (segmentEndpointCount s (fun P => (t P).val) q : ℤ) -
+      ((segmentEndpointCount s (fun P => (a P).val) q : ℤ) +
+        (segmentEndpointCount s (fun P => (b P).val) q : ℤ)) = 0
+    simp [hZero]
+
+/-- A polyhedral mod-two cycle admits a closed oriented representative of no greater mass. -/
+theorem exists_closed_polyhedral_reorientation_le_mass
+    (U : torusPolyhedralOneChains basis)
+    (hU : torusPolyhedralEndpointModTwo basis (torusPolyhedralOneChainModTwo basis U) = 0) :
+    ∃ V : torusPolyhedralOneChains basis, torusPolyhedralEndpoint basis V = 0 ∧
+      torusPolyhedralOneChainModTwo basis V = torusPolyhedralOneChainModTwo basis U ∧
+      V.val.variation.real univ ≤ U.val.variation.real univ := by
+  obtain ⟨V, hClass, hMass, hUnit⟩ := exists_polyhedral_reorientation_le_mass_with_unit_endpoints U
+  refine ⟨V, Finsupp.ext fun q => ?_, hClass, hMass⟩
+  have hV : torusPolyhedralEndpointModTwo basis (torusPolyhedralOneChainModTwo basis V) = 0 :=
+    hClass.symm ▸ hU
+  have hCoeff : (torusPolyhedralEndpoint basis V q : ZMod 2) = 0 :=
+    congrArg (fun d : Torus basis →₀ ZMod 2 => d q) hV
+  rw [Finsupp.zero_apply]
+  rcases hUnit q with hZero | hOne | hNeg
+  · exact hZero
+  · rw [hOne] at hCoeff
+    exact False.elim ((by decide : ((1 : ℤ) : ZMod 2) ≠ 0) hCoeff)
+  · rw [hNeg] at hCoeff
+    exact False.elim ((by decide : ((-1 : ℤ) : ZMod 2) ≠ 0) hCoeff)
 
 end MinMax.FlatTorus

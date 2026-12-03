@@ -77,32 +77,29 @@ theorem hasTorusAmbientMassBound_iff_exists_rectifiable_cycle
   · rintro ⟨R, _, rfl, hMass⟩
     exact R.hasAmbientMassBound_modTwoClass.mono_bound hMass
 
-/-- The relaxed mass of a finite-mass completed torus cycle is attained by a
-closed oriented rectifiable representative of multiplicity one. -/
-theorem exists_rectifiable_cycle_attaining_ambientMass
-    (x : TorusAmbientFlatChains basis) (hx : torusAmbientEndpoint basis x = 0)
-    {B : ℝ} (hB : HasTorusAmbientMassBound x B) :
-    ∃ R : TorusIntegerRectifiableOne basis, HasTorusFiniteOrientedBoundary R.toVectorMeasure 0 ∧
-      R.modTwoClass = x ∧ R.toVectorMeasure.variation.real univ = sInf {b | HasTorusAmbientMassBound x b} ∧
-      R.toVectorMeasure.variation = (μH[1] : Measure (Torus basis)).restrict R.oddCarrier := by
+theorem bddBelow_torusAmbientMassBounds (x : TorusAmbientFlatChains basis) :
+    BddBelow {b | HasTorusAmbientMassBound x b} :=
+  ⟨0, fun _ hb => (norm_nonneg x).trans (norm_le_of_hasTorusAmbientMassBound x hb)⟩
+
+/-- If a completed torus chain has finite relaxed mass, its infimum is a mass bound. -/
+theorem hasTorusAmbientMassBound_sInf (x : TorusAmbientFlatChains basis) {B : ℝ}
+    (hB : HasTorusAmbientMassBound x B) : HasTorusAmbientMassBound x (sInf {b | HasTorusAmbientMassBound x b}) := by
   let C := {b | HasTorusAmbientMassBound x b}
   have hC : C.Nonempty := ⟨B, hB⟩
-  have hLower : BddBelow C := ⟨0, fun _ hb => (norm_nonneg x).trans (norm_le_of_hasTorusAmbientMassBound x hb)⟩
-  have hInf : HasTorusAmbientMassBound x (sInf C) := by
-    intro ε hε
-    obtain ⟨b, hb, hLt⟩ := exists_lt_of_csInf_lt hC (lt_add_of_pos_right (sInf C) (half_pos hε))
-    obtain ⟨P, hDist, hMass⟩ := (show HasTorusAmbientMassBound x b from hb) (ε / 2) (half_pos hε)
-    exact ⟨P, hDist.trans (half_lt_self hε), by linarith only [hMass, hLt]⟩
-  obtain ⟨R, hR, hClass, hMass⟩ := exists_rectifiable_cycle_of_ambientMassBound x hx hInf
+  intro ε hε
+  obtain ⟨b, hb, hLt⟩ := exists_lt_of_csInf_lt hC (lt_add_of_pos_right (sInf C) (half_pos hε))
+  obtain ⟨P, hDist, hMass⟩ := (show HasTorusAmbientMassBound x b from hb) (ε / 2) (half_pos hε)
+  exact ⟨P, hDist.trans (half_lt_self hε), by linarith only [hMass, hLt]⟩
+
+/-- A rectifiable representative whose mass attains the ambient relaxed mass
+has variation equal to length on its odd-multiplicity carrier. -/
+theorem TorusIntegerRectifiableOne.variation_eq_restrict_oddCarrier_of_ambientMass_minimal
+    (R : TorusIntegerRectifiableOne basis)
+    (hMass : R.toVectorMeasure.variation.real univ ≤ sInf {b | HasTorusAmbientMassBound R.modTwoClass b}) :
+    R.toVectorMeasure.variation = (μH[1] : Measure (Torus basis)).restrict R.oddCarrier := by
   let μ := (μH[1] : Measure (Torus basis))
-  have hUpper : R.toVectorMeasure.variation.real univ ∈ C := by
-    change HasTorusAmbientMassBound x _
-    rw [← hClass]
-    exact R.hasAmbientMassBound_modTwoClass
-  have hOddBound : μ.real R.oddCarrier ∈ C := by
-    change HasTorusAmbientMassBound x _
-    rw [← hClass]
-    exact R.modTwoClass_spec.hasAmbientMassBound R.measurableSet_oddCarrier R.length_oddCarrier_lt_top
+  have hOddBound : HasTorusAmbientMassBound R.modTwoClass (μ.real R.oddCarrier) :=
+    R.modTwoClass_spec.hasAmbientMassBound R.measurableSet_oddCarrier R.length_oddCarrier_lt_top
   have hOddLe : μ.restrict R.oddCarrier ≤ R.toVectorMeasure.variation := by
     have hRestr : (μ.restrict R.carrier).restrict R.oddCarrier = μ.restrict R.oddCarrier := by
       rw [Measure.restrict_restrict R.measurableSet_oddCarrier, inter_eq_left.mpr fun _ h => h.1]
@@ -121,13 +118,23 @@ theorem exists_rectifiable_cycle_attaining_ambientMass
     · rw [Set.indicator_of_notMem hq]
       exact bot_le
   let _ : IsFiniteMeasure (μ.restrict R.oddCarrier) := ⟨by rw [Measure.restrict_apply_univ]; exact R.length_oddCarrier_lt_top⟩
-  have hMassEq : R.toVectorMeasure.variation = μ.restrict R.oddCarrier := by
-    symm
-    apply Measure.eq_of_le_of_measure_univ_eq hOddLe
-    apply le_antisymm (hOddLe univ)
-    have hReal := hMass.trans (csInf_le hLower hOddBound)
-    rw [Measure.restrict_apply_univ]
-    exact (ENNReal.toReal_le_toReal (measure_ne_top _ _) R.length_oddCarrier_lt_top.ne).mp hReal
-  exact ⟨R, hR, hClass, le_antisymm hMass (csInf_le hLower hUpper), hMassEq⟩
+  symm
+  apply Measure.eq_of_le_of_measure_univ_eq hOddLe
+  apply le_antisymm (hOddLe univ)
+  have hReal := hMass.trans (csInf_le (bddBelow_torusAmbientMassBounds R.modTwoClass) hOddBound)
+  rw [Measure.restrict_apply_univ]
+  exact (ENNReal.toReal_le_toReal (measure_ne_top _ _) R.length_oddCarrier_lt_top.ne).mp hReal
+
+/-- The relaxed mass of a finite-mass completed torus cycle is attained by a
+closed oriented rectifiable representative of multiplicity one. -/
+theorem exists_rectifiable_cycle_attaining_ambientMass
+    (x : TorusAmbientFlatChains basis) (hx : torusAmbientEndpoint basis x = 0)
+    {B : ℝ} (hB : HasTorusAmbientMassBound x B) :
+    ∃ R : TorusIntegerRectifiableOne basis, HasTorusFiniteOrientedBoundary R.toVectorMeasure 0 ∧
+      R.modTwoClass = x ∧ R.toVectorMeasure.variation.real univ = sInf {b | HasTorusAmbientMassBound x b} ∧
+      R.toVectorMeasure.variation = (μH[1] : Measure (Torus basis)).restrict R.oddCarrier := by
+  obtain ⟨R, hR, rfl, hMass⟩ := exists_rectifiable_cycle_of_ambientMassBound x hx (hasTorusAmbientMassBound_sInf x hB)
+  exact ⟨R, hR, rfl, le_antisymm hMass (csInf_le (bddBelow_torusAmbientMassBounds _) R.hasAmbientMassBound_modTwoClass),
+    R.variation_eq_restrict_oddCarrier_of_ambientMass_minimal hMass⟩
 
 end MinMax.FlatTorus
