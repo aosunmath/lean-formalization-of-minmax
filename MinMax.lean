@@ -380,6 +380,8 @@ import MinMax.FlatTorus.QuotientRelativeMirrorCarrier
 import MinMax.FlatTorus.QuotientRegularBorelSection
 import MinMax.FlatTorus.QuotientRelativeCarrierSheets
 import MinMax.FlatTorus.QuotientRelativeCarrierTransfer
+import MinMax.FlatTorus.QuotientRegularCarrierClass
+import MinMax.FlatTorus.QuotientRelativeBoundaryCarrier
 import MinMax.FlatTorus.TorusRectifiableBoundaryFlatCosts
 import MinMax.FlatTorus.QuotientRelativeMeasurableArc
 import MinMax.FlatTorus.QuotientPolyhedralFundamentalTransfer

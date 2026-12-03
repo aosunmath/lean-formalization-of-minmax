@@ -15,9 +15,10 @@ open Filter Function MeasureTheory Metric Set Topology
 variable {G : Type*} [Group G] [Finite G] {basis : LatticeBasis} (A : AffineTorusAction G basis)
 
 set_option maxHeartbeats 1400000 in
-/-- A measurable multiplicity-one length carrier for an invariant indicator boundary
-descends to a measurable length carrier on the effective affine quotient. -/
-theorem exists_quotientBoundaryMeasure_eq_hausdorff_restrict
+/-- The multiplicity-one carrier of an invariant indicator boundary can be
+chosen as the full inverse image of a regular quotient carrier while staying
+inside the original carrier. -/
+theorem exists_quotientBoundaryCarrier_with_full_preimage
     (hEffective : ∀ g : G, A.linear g = 1 → A.translation g = 0 → g = 1)
     (f : IndicatorFilling (latticeArea basis))
     (hf : ∀ g : G, ∀ᵐ x ∂latticeArea basis, f.val (A.smulHomeomorph g⁻¹ x) = f.val x)
@@ -30,7 +31,9 @@ theorem exists_quotientBoundaryMeasure_eq_hausdorff_restrict
     letI := A.orbitMetric
     ∃ T : Set (TorusOrbit G basis), MeasurableSet T ∧
       Disjoint T (torusOrbitProjection G basis '' {x | ∃ g : G, g ≠ 1 ∧ A.smulHomeomorph g x = x}) ∧
-      A.quotientBoundaryMeasure U = (μH[1] : Measure (TorusOrbit G basis)).restrict T := by
+      A.quotientBoundaryMeasure U = (μH[1] : Measure (TorusOrbit G basis)).restrict T ∧
+      torusOrbitProjection G basis ⁻¹' T ⊆ S ∧
+      U.variation = (μH[1] : Measure (Torus basis)).restrict (torusOrbitProjection G basis ⁻¹' T) := by
   let := A.torusMulAction
   let := A.orbitMetric
   classical
@@ -118,9 +121,29 @@ theorem exists_quotientBoundaryMeasure_eq_hausdorff_restrict
     · intro x hx
       have h := (hSat g⁻¹ x).2 hx
       exact ⟨g⁻¹ • x, h, smul_inv_smul g x⟩
-  refine ⟨T, hT, hSep, ?_⟩
+  refine ⟨T, hT, hSep, ?_, hPre.symm ▸ hSub, hPre.symm ▸ hS'⟩
   change A.normalizedOrbitMeasure U.variation = _
   rw [hS']
   exact A.normalizedOrbitMeasure_hausdorff_restrict S' hmS' hStable fun x hx => (hFree x).1 hx.1
+
+/-- A measurable multiplicity-one length carrier for an invariant indicator boundary
+descends to a measurable length carrier on the effective affine quotient. -/
+theorem exists_quotientBoundaryMeasure_eq_hausdorff_restrict
+    (hEffective : ∀ g : G, A.linear g = 1 → A.translation g = 0 → g = 1)
+    (f : IndicatorFilling (latticeArea basis))
+    (hf : ∀ g : G, ∀ᵐ x ∂latticeArea basis, f.val (A.smulHomeomorph g⁻¹ x) = f.val x)
+    (U : VectorMeasure (Torus basis) Plane) [IsFiniteMeasure U.variation]
+    (hU : ∀ ω : SmoothTorusOneForm basis, areaDensityBoundary ω.val ω.property f.val =
+      vectorMeasureOneFormEval U ω.val)
+    (S : Set (Torus basis)) (hSm : MeasurableSet S)
+    (hS : U.variation = (μH[1] : Measure (Torus basis)).restrict S) :
+    letI := A.torusMulAction
+    letI := A.orbitMetric
+    ∃ T : Set (TorusOrbit G basis), MeasurableSet T ∧
+      Disjoint T (torusOrbitProjection G basis '' {x | ∃ g : G, g ≠ 1 ∧ A.smulHomeomorph g x = x}) ∧
+      A.quotientBoundaryMeasure U = (μH[1] : Measure (TorusOrbit G basis)).restrict T := by
+  obtain ⟨T, hT, hReg, hMeasure, _, _⟩ :=
+    A.exists_quotientBoundaryCarrier_with_full_preimage hEffective f hf U hU S hSm hS
+  exact ⟨T, hT, hReg, hMeasure⟩
 
 end MinMax.FlatTorus.AffineTorusAction
