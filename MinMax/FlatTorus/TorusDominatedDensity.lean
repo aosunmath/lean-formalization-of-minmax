@@ -16,7 +16,8 @@ open scoped ENNReal
 
 variable {basis : LatticeBasis}
 
-private theorem unit_eq_or_neg_of_parallelogramDet_eq_zero {v w : Plane}
+/-- Collinear unit vectors in the plane agree up to sign. -/
+theorem unit_eq_or_neg_of_parallelogramDet_eq_zero {v w : Plane}
     (hv : ‖v‖ = 1) (hw : ‖w‖ = 1) (hdet : parallelogramDet v w = 0) :
     w = v ∨ w = -v := by
   have hMul : v 0 * w 1 = v 1 * w 0 := sub_eq_zero.mp hdet

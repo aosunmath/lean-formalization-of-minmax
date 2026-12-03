@@ -210,7 +210,7 @@ theorem hasTorusRectifiableCarrierClass_countableParity
 set has a rectifiable carrier contained in the union of its members. At
 points of finite multiplicity, exactly the odd multiplicities survive. -/
 theorem exists_rectifiableCarrierClass_of_countable_sum
-    {J : Type} [Countable J] (S : J → Set (Torus basis)) (hS : ∀ j, MeasurableSet (S j))
+    {J : Type*} [Countable J] (S : J → Set (Torus basis)) (hS : ∀ j, MeasurableSet (S j))
     (z : J → TorusAmbientFlatChains basis) (hz : ∀ j, HasTorusRectifiableCarrierClass (S j) (z j))
     (hLength : (∑' j, (μH[1] : Measure (Torus basis)) (S j)) < ∞) :
     ∃ T : Set (Torus basis), MeasurableSet T ∧ T ⊆ (⋃ j, S j) ∧
@@ -294,7 +294,7 @@ theorem exists_rectifiableCarrierClass_of_countable_sum
 /-- The flat sum of a countable family with pairwise length-null overlap
 is represented by the union of its carriers. -/
 theorem hasTorusRectifiableCarrierClass_iUnion_of_pairwise
-    {J : Type} [Countable J] (S : J → Set (Torus basis)) (hS : ∀ j, MeasurableSet (S j))
+    {J : Type*} [Countable J] (S : J → Set (Torus basis)) (hS : ∀ j, MeasurableSet (S j))
     (z : J → TorusAmbientFlatChains basis) (hz : ∀ j, HasTorusRectifiableCarrierClass (S j) (z j))
     (hLength : (∑' j, (μH[1] : Measure (Torus basis)) (S j)) < ∞)
     (hDis : Pairwise (AEDisjoint (μH[1] : Measure (Torus basis)) on S)) :
