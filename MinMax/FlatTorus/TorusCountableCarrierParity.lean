@@ -69,6 +69,42 @@ theorem carrierParityPrefix_symmDiff_countableParityCarrier_subset (S : ℕ → 
     simp [Set.symmDiff_def, hEquivalent]
   exact hOutside hp
 
+private theorem mem_carrierParityPrefix_iff_odd_card (S : ℕ → Set α) (p : α) (n : ℕ) :
+    letI := Classical.propDecidable
+    p ∈ carrierParityPrefix S n ↔ Odd ((Finset.range n).filter fun i => p ∈ S i).card := by
+  classical
+  induction n with
+  | zero => simp [carrierParityPrefix]
+  | succ n ih =>
+    by_cases hp : p ∈ S n
+    · have hn : n ∉ (Finset.range n).filter fun i => p ∈ S i :=
+        fun h => Finset.notMem_range_self (Finset.mem_filter.mp h).1
+      rw [Finset.range_add_one, Finset.filter_insert, ite_eq_left hp, Finset.card_insert_of_notMem hn, Nat.odd_add_one]
+      simp [carrierParityPrefix, Set.symmDiff_def, hp, ih]
+    · rw [Finset.range_add_one, Finset.filter_insert, ite_eq_right hp]
+      simp [carrierParityPrefix, Set.symmDiff_def, hp, ih]
+
+/-- At points belonging to only finitely many sets, the eventual parity
+carrier counts exactly the parity of that finite multiplicity. -/
+theorem mem_countableParityCarrier_iff_odd_ncard {S : ℕ → Set α} {p : α}
+    (h : {i | p ∈ S i}.Finite) : p ∈ countableParityCarrier S ↔ Odd {i | p ∈ S i}.ncard := by
+  classical
+  obtain ⟨N, hN⟩ := h.toFinset.exists_nat_subset_range
+  have hStable (n : ℕ) (hn : N ≤ n) : p ∈ carrierParityPrefix S n ↔ Odd {i | p ∈ S i}.ncard := by
+    rw [mem_carrierParityPrefix_iff_odd_card, Set.ncard_eq_toFinset_card _ h]
+    have hEq : ((Finset.range n).filter fun i => p ∈ S i) = h.toFinset := by
+      ext i
+      rw [Finset.mem_filter, Set.Finite.mem_toFinset]
+      change (i ∈ Finset.range n ∧ p ∈ S i) ↔ p ∈ S i
+      exact and_iff_right_of_imp fun hi => Finset.range_mono hn (hN (h.mem_toFinset.mpr hi))
+    rw [hEq]
+  rw [mem_countableParityCarrier_iff]
+  constructor
+  · rintro ⟨n, hn⟩
+    exact (hStable (max N n) (le_max_left _ _)).mp (hn (max N n) (le_max_right _ _))
+  · intro hp
+    exact ⟨N, fun n hn => (hStable n hn).mpr hp⟩
+
 private theorem mem_carrierParityPrefix_of_one_carrier {S : ℕ → Set α} {p : α}
     (hPair : ∀ ⦃i j : ℕ⦄, i ≠ j → p ∈ S i → p ∉ S j) (n : ℕ) :
     p ∈ carrierParityPrefix S n ↔ ∃ i < n, p ∈ S i := by
@@ -171,14 +207,16 @@ theorem hasTorusRectifiableCarrierClass_countableParity
   rwa [hEqual]
 
 /-- A summable family of carrier classes on an arbitrary countable index
-set has a rectifiable carrier contained in the union of its members. -/
+set has a rectifiable carrier contained in the union of its members. At
+points of finite multiplicity, exactly the odd multiplicities survive. -/
 theorem exists_rectifiableCarrierClass_of_countable_sum
     {J : Type} [Countable J] (S : J → Set (Torus basis)) (hS : ∀ j, MeasurableSet (S j))
     (z : J → TorusAmbientFlatChains basis) (hz : ∀ j, HasTorusRectifiableCarrierClass (S j) (z j))
     (hLength : (∑' j, (μH[1] : Measure (Torus basis)) (S j)) < ∞) :
     ∃ T : Set (Torus basis), MeasurableSet T ∧ T ⊆ (⋃ j, S j) ∧
       (μH[1] : Measure (Torus basis)) T < ∞ ∧ HasTorusRectifiableCarrierClass T (∑' j, z j) ∧
-      (Pairwise (AEDisjoint (μH[1] : Measure (Torus basis)) on S) → T =ᵐ[(μH[1] : Measure (Torus basis))] ⋃ j, S j) := by
+      (Pairwise (AEDisjoint (μH[1] : Measure (Torus basis)) on S) → T =ᵐ[(μH[1] : Measure (Torus basis))] ⋃ j, S j) ∧
+      (∀ p, {j | p ∈ S j}.Finite → (p ∈ T ↔ Odd {j | p ∈ S j}.ncard)) := by
   classical
   let μ := (μH[1] : Measure (Torus basis))
   obtain ⟨e, he⟩ := exists_injective_nat J
@@ -217,7 +255,7 @@ theorem exists_rectifiableCarrierClass_of_countable_sum
   let T := countableParityCarrier S'
   have hSub : T ⊆ ⋃ j, S j := (countableParityCarrier_subset_iUnion S').trans hCover
   have hFin : μ T < ∞ := ((measure_mono hSub).trans (measure_iUnion_le S)).trans_lt hLength
-  refine ⟨T, measurableSet_countableParityCarrier S' hSm, hSub, hFin, ?_, ?_⟩
+  refine ⟨T, measurableSet_countableParityCarrier S' hSm, hSub, hFin, ?_, ?_, ?_⟩
   · have h := (hasTorusRectifiableCarrierClass_countableParity S' hSm z' hClass hSum).2
     simpa only [z', tsum_extend_zero he] using h
   · intro hPair
@@ -237,6 +275,21 @@ theorem exists_rectifiableCarrierClass_of_countable_sum
         simpa only [S', he.extend_apply] using hPair (fun hij => hnm (congrArg e hij))
       · simp [hMissing m hm, AEDisjoint]
     · simp [hMissing n hn, AEDisjoint]
+  · intro p hp
+    have hIndex : {n | p ∈ S' n} = e '' {j | p ∈ S j} := by
+      ext n
+      constructor
+      · intro hpn
+        by_cases hn : n ∈ range e
+        · obtain ⟨j, rfl⟩ := hn
+          exact ⟨j, by simpa only [mem_ofPred_eq, S', he.extend_apply] using hpn, rfl⟩
+        · rw [mem_ofPred_eq, hMissing n hn] at hpn
+          exact hpn.elim
+      · rintro ⟨j, hj, rfl⟩
+        simpa only [mem_ofPred_eq, S', he.extend_apply] using hj
+    have hFinite : {n | p ∈ S' n}.Finite := hIndex.symm ▸ hp.image e
+    change (p ∈ countableParityCarrier S') ↔ _
+    rw [mem_countableParityCarrier_iff_odd_ncard hFinite, hIndex, ncard_image_of_injective _ he]
 
 /-- The flat sum of a countable family with pairwise length-null overlap
 is represented by the union of its carriers. -/
@@ -246,7 +299,7 @@ theorem hasTorusRectifiableCarrierClass_iUnion_of_pairwise
     (hLength : (∑' j, (μH[1] : Measure (Torus basis)) (S j)) < ∞)
     (hDis : Pairwise (AEDisjoint (μH[1] : Measure (Torus basis)) on S)) :
     HasTorusRectifiableCarrierClass (⋃ j, S j) (∑' j, z j) := by
-  obtain ⟨_, _, _, _, h, hEq⟩ := exists_rectifiableCarrierClass_of_countable_sum S hS z hz hLength
+  obtain ⟨_, _, _, _, h, hEq, _⟩ := exists_rectifiableCarrierClass_of_countable_sum S hS z hz hLength
   exact h.of_ae_eq (MeasurableSet.iUnion hS) (hEq hDis)
 
 end MinMax.FlatTorus
