@@ -485,6 +485,7 @@ import MinMax.FlatTorus.TorusVarifoldConcentration
 import MinMax.FlatTorus.TorusAmbientCycleFlatAttainment
 import MinMax.FlatTorus.QuotientFinitePerimeterFundamentalTransfer
 import MinMax.FlatTorus.QuotientRelativePolyhedralCarrierClass
+import MinMax.FlatTorus.QuotientRelativeIntrinsicBoundaryMeasure
 import MinMax.FlatTorus.TorusVectorMeasureCompactness
 import MinMax.FlatTorus.TorusDensityFlatCompactness
 import MinMax.FlatTorus.TorusParityMass
