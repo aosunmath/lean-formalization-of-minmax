@@ -356,6 +356,7 @@ import MinMax.FlatTorus.QuotientRelativeEndpointSegments
 import MinMax.FlatTorus.QuotientRelativeStrictApproximation
 import MinMax.FlatTorus.QuotientRelativeZeroComponent
 import MinMax.FlatTorus.QuotientRelativeCycleRegularSupport
+import MinMax.FlatTorus.QuotientRegularCarrierAlgebra
 import MinMax.FlatTorus.QuotientGeodesicSegments
 import MinMax.FlatTorus.TorusRectifiableArcRestriction
 import MinMax.FlatTorus.TorusRectifiableArcMeasurableRestriction
@@ -478,6 +479,9 @@ import MinMax.FlatTorus.CanonicalHalfDifferenceContinuity
 import MinMax.FlatTorus.TorusVectorMeasureMass
 import MinMax.FlatTorus.TorusSmoothCurrent
 import MinMax.FlatTorus.TorusCurrentRiesz
+import MinMax.FlatTorus.TorusFiniteEndpointFlatFaithful
+import MinMax.FlatTorus.TorusVarifoldObstruction
+import MinMax.FlatTorus.TorusVarifoldConcentration
 import MinMax.FlatTorus.TorusVectorMeasureCompactness
 import MinMax.FlatTorus.TorusDensityFlatCompactness
 import MinMax.FlatTorus.TorusParityMass

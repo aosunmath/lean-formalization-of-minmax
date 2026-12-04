@@ -1,4 +1,5 @@
 import MinMax.FlatTorus.TorusParityRepresentatives
+import MinMax.FlatTorus.TorusVariationWeakLimits
 
 /-!
 # Strict limits of half-differences on a common variation measure
@@ -11,7 +12,7 @@ under weak convergence when the two representatives share variation.
 namespace MinMax.FlatTorus
 
 open Filter Function MeasureTheory Set Topology
-open scoped ENNReal InnerProductSpace
+open scoped BoundedContinuousFunction ENNReal InnerProductSpace NNReal
 
 variable {basis : LatticeBasis}
 
@@ -293,5 +294,128 @@ theorem tendsto_halfDifference_mass_of_shared_variations {ι : Type*} {l : Filte
       change |X - vectorMeasureOneFormEval (U n) T| ≤ _ at hApproxUV
       change |Y - vectorMeasureOneFormEval A T| ≤ _ at hApproxAB
       linarith only [hApproxUV, hnT, hApproxAB, hε]
+
+private theorem dist_polar_test_integral_le_gap
+    (U : VectorMeasure (Torus basis) Plane) [IsFiniteMeasure U.variation]
+    {g : Torus basis → Plane} (hg : Measurable g) (hgi : Integrable g U.variation)
+    (hD : U.variation.withDensityᵥ g = U) (hUnit : ∀ᵐ q ∂U.variation, ‖g q‖ = 1)
+    (φ : Torus basis × Plane →ᵇ ℝ) {A L : ℝ} (hL : 0 ≤ L)
+    (hDiff : ∀ q v w, ‖v‖ ≤ 1 → ‖w‖ ≤ 1 → ‖φ (q, v) - φ (q, w)‖ ≤ A + L * ‖v - w‖)
+    (ω : ContinuousOneForm basis) (hω : ∀ q, ‖ω q‖ ≤ 1) {η : ℝ} (hη : 0 < η) :
+    dist (∫ q, φ (q, g q) ∂U.variation) (∫ q, φ (q, formVector ω q) ∂U.variation) ≤
+      A * U.variation.real univ + L *
+        (η * U.variation.real univ + (U.variation.real univ - vectorMeasureOneFormEval U ω) / η) := by
+  let μ := U.variation
+  have hInt (a : Torus basis → Plane) (ha : Measurable a) : Integrable (fun q => φ (q, a q)) μ :=
+    Integrable.of_bound (φ.continuous.measurable.comp (measurable_id.prodMk ha)).aestronglyMeasurable
+      ‖φ‖ (Eventually.of_forall fun q => φ.norm_coe_le_norm (q, a q))
+  have hForm : Integrable (formVector ω) μ :=
+    (continuous_formVector ω).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+  have hNorm : Integrable (fun q => ‖g q - formVector ω q‖) μ := by
+    simpa only [Pi.sub_apply] using (hgi.sub hForm).norm
+  rw [dist_eq_norm, ← integral_sub (hInt g hg) (hInt (formVector ω) (continuous_formVector ω).measurable)]
+  calc
+    _ ≤ ∫ q, A + L * ‖g q - formVector ω q‖ ∂μ := by
+      apply norm_integral_le_of_norm_le ((integrable_const A).add (hNorm.const_mul L))
+      filter_upwards [hUnit] with q hq
+      exact hDiff q (g q) (formVector ω q) hq.le ((norm_formVector ω q).trans_le (hω q))
+    _ ≤ _ := by
+      rw [integral_add (integrable_const A) (hNorm.const_mul L), integral_const_mul,
+        integral_const, smul_eq_mul, mul_comm (μ.real univ) A]
+      exact add_le_add le_rfl (mul_le_mul_of_nonneg_left (integral_norm_sub_formVector_le_gap hg hgi hD hUnit ω hω hη) hL)
+
+/-- Under strict convergence, all bounded continuous tests of position
+and unit orientation converge.
+In particular, even tests give the corresponding unoriented direction tests. -/
+theorem tendsto_torusPolar_test_of_strict_convergence
+    (U : ℕ → VectorMeasure (Torus basis) Plane) (V : VectorMeasure (Torus basis) Plane)
+    [∀ n, IsFiniteMeasure (U n).variation] [IsFiniteMeasure V.variation]
+    {C : ℝ≥0} (hBound : ∀ n, (U n).variation univ ≤ (C : ℝ≥0∞))
+    (hMass : Tendsto (fun n => (U n).variation.real univ) atTop (𝓝 (V.variation.real univ)))
+    (hWeak : ∀ ω : ContinuousOneForm basis, ContDiff ℝ 1 (fun p : Plane => ω (p : Torus basis)) →
+      Tendsto (fun n => vectorMeasureOneFormEval (U n) ω) atTop (𝓝 (vectorMeasureOneFormEval V ω)))
+    (g : ℕ → Torus basis → Plane) (v : Torus basis → Plane)
+    (hg : ∀ n, Measurable (g n)) (hgi : ∀ n, Integrable (g n) (U n).variation)
+    (hD : ∀ n, (U n).variation.withDensityᵥ (g n) = U n) (hUnit : ∀ n, ∀ᵐ q ∂(U n).variation, ‖g n q‖ = 1)
+    (hv : Measurable v) (hvi : Integrable v V.variation) (hvD : V.variation.withDensityᵥ v = V)
+    (hvUnit : ∀ᵐ q ∂V.variation, ‖v q‖ = 1)
+    (φ : Torus basis × Plane →ᵇ ℝ) :
+    Tendsto (fun n => ∫ q, φ (q, g n q) ∂(U n).variation) atTop (𝓝 (∫ q, φ (q, v q) ∂V.variation)) := by
+  have hBoundReal (n : ℕ) : (U n).variation.real univ ≤ (C : ℝ) :=
+    ENNReal.toReal_mono ENNReal.coe_ne_top (hBound n)
+  have hVar := tendsto_torusVectorMeasure_variation_of_strict_convergence U V hBound hMass hWeak
+  have hAll := tendsto_torusVectorMeasure_eval_of_smooth_tests U V hBoundReal hWeak
+  apply Metric.tendsto_nhds.mpr
+  intro ε hε
+  let M := V.variation.real univ + 1
+  have hM : 0 < M := add_pos_of_nonneg_of_pos measureReal_nonneg zero_lt_one
+  let p := ε / (8 * M)
+  have hp : 0 < p := div_pos hε (mul_pos (by norm_num) hM)
+  let S := (univ : Set (Torus basis)) ×ˢ Metric.closedBall (0 : Plane) 1
+  have hS : IsCompact S := isCompact_univ.prod (isCompact_closedBall _ _)
+  obtain ⟨δ, hδ, hUniform⟩ := (Metric.uniformContinuousOn_iff.mp
+    (hS.uniformContinuousOn_of_continuous φ.continuous.continuousOn)) p hp
+  let L := 2 * ‖φ‖ / δ
+  have hL : 0 ≤ L := div_nonneg (by positivity) hδ.le
+  have hDiff (q : Torus basis) (v w : Plane) (hv : ‖v‖ ≤ 1) (hw : ‖w‖ ≤ 1) :
+      ‖φ (q, v) - φ (q, w)‖ ≤ p + L * ‖v - w‖ := by
+    by_cases h : ‖v - w‖ < δ
+    · have hV : (q, v) ∈ S := ⟨mem_univ _, by simpa only [Metric.mem_closedBall, dist_zero_right] using hv⟩
+      have hW : (q, w) ∈ S := ⟨mem_univ _, by simpa only [Metric.mem_closedBall, dist_zero_right] using hw⟩
+      have hDist : dist (q, v) (q, w) < δ := by
+        rw [Prod.dist_eq, dist_self, max_eq_right dist_nonneg, dist_eq_norm]
+        exact h
+      have hSmall := hUniform (q, v) hV (q, w) hW hDist
+      rw [dist_eq_norm] at hSmall
+      exact hSmall.le.trans (le_add_of_nonneg_right (mul_nonneg hL (norm_nonneg _)))
+    · have hBig : 2 * ‖φ‖ ≤ L * ‖v - w‖ := by
+        calc
+          2 * ‖φ‖ = L * δ := by dsimp [L]; field_simp
+          _ ≤ L * ‖v - w‖ := mul_le_mul_of_nonneg_left (le_of_not_gt h) hL
+      have hNorm := (norm_sub_le (φ (q, v)) (φ (q, w))).trans
+        (add_le_add (φ.norm_coe_le_norm _) (φ.norm_coe_le_norm _))
+      exact hNorm.trans (by linarith only [hBig, hp])
+  let a := ε / (8 * (L + 1))
+  let η := a / (2 * M)
+  have ha : 0 < a := div_pos hε (by positivity)
+  have hη : 0 < η := div_pos ha (mul_pos (by norm_num) hM)
+  have hScale : η * M = a / 2 := by dsimp only [η]; field_simp
+  have hBudget : L * a ≤ ε / 8 := by
+    calc
+      L * a ≤ (L + 1) * a := mul_le_mul_of_nonneg_right (le_add_of_nonneg_right zero_le_one) ha.le
+      _ = ε / 8 := by dsimp only [a]; field_simp
+  obtain ⟨ω, hω, hEval⟩ := exists_unitForm_eval_gt V
+    (show V.variation.real univ - (a / 2) * η < V.variation.real univ from
+      sub_lt_self _ (mul_pos (half_pos ha) hη))
+  have hGap : V.variation.real univ - vectorMeasureOneFormEval V ω < (a / 2) * η := by linarith
+  have hNear (m s : ℝ) (hm : m ≤ M) (hs : s ≤ (a / 2) * η) : p * m + L * (η * m + s / η) ≤ ε / 4 := by
+    have hηm := (mul_le_mul_of_nonneg_left hm hη.le).trans_eq hScale
+    have hηs := (div_le_iff₀ hη).mpr hs
+    have hPolar := (mul_le_mul_of_nonneg_left (show η * m + s / η ≤ a by linarith only [hηm, hηs]) hL).trans hBudget
+    have hPosition := mul_le_mul_of_nonneg_left hm hp.le
+    have hpM : p * M = ε / 8 := by dsimp only [p]; field_simp
+    linarith only [hPolar, hPosition, hpM]
+  let ψ : C(Torus basis, ℝ) := ⟨fun q => φ (q, formVector ω q),
+    φ.continuous.comp (continuous_id.prodMk (continuous_formVector ω))⟩
+  have hMid : Tendsto (fun n => ∫ q, ψ q ∂(U n).variation) atTop (𝓝 (∫ q, ψ q ∂V.variation)) :=
+    ((FiniteMeasure.continuous_integral_continuousMap ψ).tendsto (torusVariationFiniteMeasure V)).comp hVar
+  have hLimit := (hMass.sub (hAll ω)).eventually_lt_const hGap
+  have hMEventually := hMass.eventually_lt_const (show V.variation.real univ < M from lt_add_one _)
+  filter_upwards [hLimit, hMEventually, (Metric.tendsto_nhds.mp hMid) (ε / 4) (by positivity)] with n hgn hmn hMidn
+  have hN := (dist_polar_test_integral_le_gap (U n) (hg n) (hgi n) (hD n) (hUnit n) φ hL hDiff ω hω hη).trans
+    (hNear _ _ hmn.le hgn.le)
+  have hV := (dist_polar_test_integral_le_gap V hv hvi hvD hvUnit φ hL hDiff ω hω hη).trans
+    (hNear _ _ (le_add_of_nonneg_right zero_le_one) hGap.le)
+  let a₁ := ∫ q, φ (q, g n q) ∂(U n).variation
+  let a₂ := ∫ q, ψ q ∂(U n).variation
+  let a₃ := ∫ q, ψ q ∂V.variation
+  let a₄ := ∫ q, φ (q, v q) ∂V.variation
+  have ht := (dist_triangle a₁ a₂ a₄).trans (add_le_add le_rfl (dist_triangle a₂ a₃ a₄))
+  change dist a₁ a₄ < ε
+  rw [dist_comm a₃ a₄] at ht
+  change dist a₁ a₂ ≤ ε / 4 at hN
+  change dist a₂ a₃ < ε / 4 at hMidn
+  change dist a₄ a₃ ≤ ε / 4 at hV
+  exact ht.trans_lt (by linarith only [hN, hMidn, hV, hε])
 
 end MinMax.FlatTorus

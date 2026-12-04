@@ -277,4 +277,41 @@ theorem torusVectorMeasure_variation_le_weak_limit_of_smooth_tests
   apply torusVectorMeasure_variation_le_weak_limit U V ν hVariation
   exact fun ω => tendsto_torusVectorMeasure_eval_of_smooth_tests U V hMass hWeak ω
 
+/-- Weak convergence on differentiable one-forms together with convergence
+of the masses gives weak convergence of the entire variation measures. -/
+theorem tendsto_torusVectorMeasure_variation_of_strict_convergence
+    (U : ℕ → VectorMeasure (Torus basis) Plane) (V : VectorMeasure (Torus basis) Plane)
+    [∀ n, IsFiniteMeasure (U n).variation] [IsFiniteMeasure V.variation]
+    {C : ℝ≥0} (hBound : ∀ n, (U n).variation univ ≤ (C : ℝ≥0∞))
+    (hMass : Tendsto (fun n => (U n).variation.real univ) atTop (𝓝 (V.variation.real univ)))
+    (hWeak : ∀ ω : ContinuousOneForm basis,
+      ContDiff ℝ 1 (fun p : Plane => ω (p : Torus basis)) →
+      Tendsto (fun n => vectorMeasureOneFormEval (U n) ω) atTop (𝓝 (vectorMeasureOneFormEval V ω))) :
+    Tendsto (fun n => torusVariationFiniteMeasure (U n)) atTop (𝓝 (torusVariationFiniteMeasure V)) := by
+  have hENN : Tendsto (fun n => (U n).variation univ) atTop (𝓝 (V.variation univ)) := by
+    have hOf := (ENNReal.continuous_ofReal.tendsto (V.variation.real univ)).comp hMass
+    change Tendsto (fun n => ENNReal.ofReal ((U n).variation.real univ)) atTop
+      (𝓝 (ENNReal.ofReal (V.variation.real univ))) at hOf
+    simpa only [measureReal_def, ENNReal.ofReal_toReal (measure_ne_top _ _), Function.comp_apply] using
+      hOf
+  apply tendsto_of_subseq_tendsto
+  intro r hr
+  obtain ⟨ν, k, hk, hν⟩ := exists_subseq_torusVectorMeasure_variation_weak (fun n => U (r n))
+    (fun n => hBound (r n))
+  have hSeq := hr.comp hk.tendsto_atTop
+  have hLe : V.variation ≤ (ν : Measure (Torus basis)) :=
+    torusVectorMeasure_variation_le_weak_limit_of_smooth_tests (fun n => U (r (k n))) V ν
+      (fun n => by exact ENNReal.toReal_mono ENNReal.coe_ne_top (hBound (r (k n))))
+      hν (fun ω hω => (hWeak ω hω).comp hSeq)
+  have hνMass : Tendsto (fun n => (U (r (k n))).variation univ) atTop (𝓝 ((ν : Measure (Torus basis)) univ)) := by
+    have hCast := (ENNReal.continuous_coe.tendsto ν.mass).comp hν.mass
+    change Tendsto (fun n => ((torusVariationFiniteMeasure (U (r (k n)))).mass : ℝ≥0∞)) atTop
+      (𝓝 (ν.mass : ℝ≥0∞)) at hCast
+    simpa only [Function.comp_apply, FiniteMeasure.ennreal_mass, coe_torusVariationFiniteMeasure] using
+      hCast
+  have hEqM : V.variation = (ν : Measure (Torus basis)) :=
+    Measure.eq_of_le_of_measure_univ_eq hLe (tendsto_nhds_unique (hENN.comp hSeq) hνMass)
+  have hEq : torusVariationFiniteMeasure V = ν := Subtype.ext hEqM
+  exact ⟨k, hEq.symm ▸ hν⟩
+
 end MinMax.FlatTorus
