@@ -25,6 +25,14 @@ inductive FlatOrbifoldType where
   | p3m1 | p31m | p4m | p4g | p6m
   deriving DecidableEq
 
+instance : Fintype FlatOrbifoldType where
+  elems := {.p1, .p2, .p3, .p4, .p6, .pm, .cm, .pg, .pmm, .cmm, .pmg, .pgg,
+    .p3m1, .p31m, .p4m, .p4g, .p6m}
+  complete k := by cases k <;> decide
+
+theorem FlatOrbifoldType.card : Fintype.card FlatOrbifoldType = 17 := by
+  decide
+
 /-- The order of the orientation-preserving point group for each affine type. -/
 def FlatOrbifoldType.rotationOrder : FlatOrbifoldType → ℕ
   | .p1 | .pm | .cm | .pg => 1
@@ -206,6 +214,32 @@ theorem isRotationTwoAffineNormalForm_cmm_of_centeredLattice
       c hc ha hb hLat
   exact ⟨E, hR, hS⟩
 
+/-- A reduced reversing action with a half-turn as rotation generator has
+one of the four order-two normal forms. -/
+theorem exists_rotationTwoAffineNormalForm (hLin : Injective A.linear) (r s : G)
+    (hrOrder : orderOf r = 2) (hr : 0 < LinearMap.det (A.linear r).toLinearMap)
+    (hs : LinearMap.det (A.linear s).toLinearMap < 0) :
+    ∃ kind : FlatOrbifoldType, A.IsRotationTwoAffineNormalForm r s kind := by
+  let _ := A.torusMulAction
+  obtain ⟨c, a, b, hc, ha, hb, hLat | hLat⟩ := A.exists_rectangular_or_centered_reflection_periods s hs
+  · obtain ⟨E, hR, t, hS, ht⟩ := A.exists_rectangularHalfTurnNormalForm
+      r s hLin hrOrder hr hs c hc ha hb hLat
+    rcases ht with rfl | rfl | rfl | rfl
+    · refine ⟨.pmm, E, hR, ?_⟩
+      intro p
+      simpa only [rectangularReversingMap, add_zero, neg_zero] using hS p
+    · refine ⟨.pmg, A.isRotationTwoAffineNormalForm_pmg_of_firstShift r s E hR ?_⟩
+      intro p
+      simpa only [rectangularReversingMap, add_zero, neg_zero] using hS p
+    · refine ⟨.pmg, A.isRotationTwoAffineNormalForm_pmg_of_secondShift r s E hR ?_⟩
+      intro p
+      simpa only [rectangularReversingMap, add_zero, neg_zero] using hS p
+    · refine ⟨.pgg, E, hR, ?_⟩
+      intro p
+      simpa only [rectangularReversingMap] using hS p
+  · exact ⟨.cmm, A.isRotationTwoAffineNormalForm_cmm_of_centeredLattice hLin r s hr
+      ((orderOf_injective A.linear hLin r).trans hrOrder) hs c hc ha hb hLat⟩
+
 /-- Every translation-reduced reversing affine action whose rotation subgroup
 has order two has one of the `pmm`, `cmm`, `pmg`, or `pgg` models.
 The result includes a generator of the rotation subgroup and a four-element
@@ -226,26 +260,8 @@ theorem exists_rotationCardTwoAffineNormalForm [Finite G] {b : LatticeBasis}
     (orderOf_injective B.linear Subtype.val_injective r).symm.trans
       (hOrder.trans hCard)
   have hGroup := B.affineHalfTurnGroup_cases r s hrOrder hs hGen
-  refine ⟨r, hr, hOrder.trans hCard, hGroup, ?_⟩
-  obtain ⟨c, a, b', hc, ha, hb', hLat | hLat⟩ :=
-    B.exists_rectangular_or_centered_reflection_periods s hs
-  · obtain ⟨E, hR, t, hS, ht⟩ := B.exists_rectangularHalfTurnNormalForm
-      r s Subtype.val_injective hrOrder hr hs c hc ha hb' hLat
-    rcases ht with rfl | rfl | rfl | rfl
-    · refine ⟨.pmm, E, hR, ?_⟩
-      intro p
-      simpa only [rectangularReversingMap, add_zero, neg_zero] using hS p
-    · refine ⟨.pmg, B.isRotationTwoAffineNormalForm_pmg_of_firstShift r s E hR ?_⟩
-      intro p
-      simpa only [rectangularReversingMap, add_zero, neg_zero] using hS p
-    · refine ⟨.pmg, B.isRotationTwoAffineNormalForm_pmg_of_secondShift r s E hR ?_⟩
-      intro p
-      simpa only [rectangularReversingMap, add_zero, neg_zero] using hS p
-    · refine ⟨.pgg, E, hR, ?_⟩
-      intro p
-      simpa only [rectangularReversingMap] using hS p
-  · refine ⟨.cmm, B.isRotationTwoAffineNormalForm_cmm_of_centeredLattice
-      Subtype.val_injective r s hr (hOrder.trans hCard) hs c hc ha hb' hLat⟩
+  exact ⟨r, hr, hOrder.trans hCard, hGroup,
+    B.exists_rotationTwoAffineNormalForm Subtype.val_injective r s hrOrder hr hs⟩
 
 end AffineTorusAction
 
