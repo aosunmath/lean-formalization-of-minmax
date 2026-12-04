@@ -249,10 +249,7 @@ import MinMax.FlatTorus.FlatOrbifoldReflectionUniqueness
 import MinMax.FlatTorus.FlatOrbifoldHigherReversingUniqueness
 import MinMax.FlatTorus.FlatOrbifoldReversingUniqueness
 import MinMax.FlatTorus.FlatOrbifoldClassificationUniqueness
-import MinMax.FlatTorus.FlatOrbifoldPlaneConjugacy
-import MinMax.FlatTorus.FlatOrbifoldTypeInvariant
-import MinMax.FlatTorus.FlatOrbifoldSameTypeConjugacy
-import MinMax.FlatTorus.FlatOrbifoldAffineStraightening
+import MinMax.FlatTorus.FlatOrbifoldAffineClassification
 import MinMax.FlatTorus.FlatOrbifoldRealizations
 import MinMax.FlatTorus.TranslationQuotient
 import MinMax.FlatTorus.TranslationReducedOrbitMetric
