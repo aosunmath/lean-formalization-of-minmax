@@ -13,18 +13,19 @@ variable {G : Type*} [Group G] [Fintype G] {basis : LatticeBasis} (A : AffineTor
 
 attribute [local instance] torusAmbientPolyhedralFlatGroup
 
-/-- The intrinsic regular carrier of a completed finite-perimeter relative
-boundary represents that boundary, gives its perimeter measure, and attains
-its relaxed relative mass. -/
-theorem exists_intrinsic_quotientRelativeBoundaryCarrier
+/-- The intrinsic relative carrier lifts to the odd carrier of a minimizing
+closed representative of the transferred torus boundary. -/
+theorem exists_intrinsic_quotientRelativeBoundaryCarrier_with_transfer
     (hEffective : ∀ g : G, A.linear g = 1 → A.translation g = 0 → g = 1) :
     letI := A.torusMulAction
     letI := A.orbitMetric
     ∀ x : A.FinitePerimeterQuotientRelativeBoundary hEffective,
-      ∃ T : Set (TorusOrbit G basis), MeasurableSet T ∧
-        A.HasQuotientRegularCarrierClass T x.val.val ∧
-        A.quotientRelativeBoundaryMeasure hEffective x = (μH[1] : Measure (TorusOrbit G basis)).restrict T ∧
-        ∀ B : ℝ, A.HasRelativePolyhedralMassBound x.val.val B ↔ (μH[1] : Measure (TorusOrbit G basis)).real T ≤ B := by
+      ∃ (T : Set (TorusOrbit G basis)) (W : TorusIntegerRectifiableOne basis),
+        MeasurableSet T ∧ A.HasQuotientRegularCarrierClass T x.val.val ∧
+        HasTorusFiniteOrientedBoundary W.toVectorMeasure 0 ∧
+        W.modTwoClass = A.relativePolyhedralTransferOneCompletion x.val.val ∧
+        W.toVectorMeasure.variation.real univ = sInf {b | HasTorusAmbientMassBound W.modTwoClass b} ∧
+        W.oddCarrier =ᵐ[(μH[1] : Measure (Torus basis))] torusOrbitProjection G basis ⁻¹' T := by
   let _ := A.torusMulAction
   let _ := A.orbitMetric
   let _ := quotientLiftedIndicatorFlatMetric (G := G) (basis := basis)
@@ -78,7 +79,6 @@ theorem exists_intrinsic_quotientRelativeBoundaryCarrier
   obtain ⟨T, hT, hTC, hParity⟩ := A.exists_quotientRegularCarrierClass_of_projectedCarrier hEffective
     R.oddCarrier R.measurableSet_oddCarrier R.length_oddCarrier_lt_top hCarrier
   rw [hProj] at hTC
-  obtain ⟨hReg, _⟩ := hTC.exists_lipschitz_cover A
   let q := torusOrbitProjection G basis
   let E := q ⁻¹' A.regularOrbitLocus
   let μ := (μH[1] : Measure (Torus basis))
@@ -94,6 +94,26 @@ theorem exists_intrinsic_quotientRelativeBoundaryCarrier
   have hEq : W.oddCarrier =ᵐ[μ] q ⁻¹' T := by
     rw [hParity]
     exact hWReg.trans (hOdd.mono fun p hp => propext ⟨fun h => ⟨hp.mp h.1, h.2⟩, fun h => ⟨hp.mpr h.1, h.2⟩⟩)
+  exact ⟨T, W, hT, hTC, hW, hWClass, hWMin, hEq⟩
+
+/-- The intrinsic regular carrier of a completed finite-perimeter relative
+boundary represents that boundary, gives its perimeter measure, and attains
+its relaxed relative mass. -/
+theorem exists_intrinsic_quotientRelativeBoundaryCarrier
+    (hEffective : ∀ g : G, A.linear g = 1 → A.translation g = 0 → g = 1) :
+    letI := A.torusMulAction
+    letI := A.orbitMetric
+    ∀ x : A.FinitePerimeterQuotientRelativeBoundary hEffective,
+      ∃ T : Set (TorusOrbit G basis), MeasurableSet T ∧
+        A.HasQuotientRegularCarrierClass T x.val.val ∧
+        A.quotientRelativeBoundaryMeasure hEffective x = (μH[1] : Measure (TorusOrbit G basis)).restrict T ∧
+        ∀ B : ℝ, A.HasRelativePolyhedralMassBound x.val.val B ↔ (μH[1] : Measure (TorusOrbit G basis)).real T ≤ B := by
+  let _ := A.torusMulAction
+  let _ := A.orbitMetric
+  intro x
+  obtain ⟨T, W, hT, hTC, hW, hWClass, hWMin, hEq⟩ :=
+    A.exists_intrinsic_quotientRelativeBoundaryCarrier_with_transfer hEffective x
+  obtain ⟨hReg, _⟩ := hTC.exists_lipschitz_cover A
   obtain ⟨hMeasure, hMass⟩ := A.quotientRegularCarrier_measure_and_mass_of_transfer_oddCarrier hEffective
     x W T hW hWClass hWMin hT hReg hTC hEq
   exact ⟨T, hT, hTC, hMeasure, hMass⟩

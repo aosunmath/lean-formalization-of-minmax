@@ -14,7 +14,8 @@ variable {G : Type*} [Group G] {basis : LatticeBasis} (A : AffineTorusAction G b
 
 attribute [local instance] torusAmbientPolyhedralFlatGroup
 
-private theorem exists_rectifiable_presentation_of_polyhedral (P : torusPolyhedralOneChains basis) :
+/-- A torus polyhedral current has a rectifiable presentation with the same mod-two class. -/
+theorem exists_rectifiable_presentation_of_polyhedral (P : torusPolyhedralOneChains basis) :
     ∃ R : TorusIntegerRectifiableOne basis, R.toVectorMeasure = P.val ∧
       R.modTwoClass = (torusPolyhedralOneChainModTwo basis P : TorusAmbientFlatChains basis) := by
   obtain ⟨R, hR⟩ := torusPolyhedralOneChains_le_integerRectifiable P.property

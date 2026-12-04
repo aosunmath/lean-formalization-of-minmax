@@ -23,9 +23,10 @@ variable {G : Type*} [Group G] [Fintype G] {basis : LatticeBasis}
 attribute [local instance] torusAmbientPolyhedralFlatGroup
 
 /-- Every finite relative polyhedral chain is represented by an intrinsic
-regular quotient carrier, and its intrinsic variation is Hausdorff length on
-that carrier. -/
-theorem exists_hasQuotientRegularCarrierClass_relativePolyhedralVariation
+regular quotient carrier.  Its intrinsic variation is Hausdorff length on that
+carrier, while the variation of its ambient transfer is Hausdorff length on the
+full preimage of the same carrier. -/
+theorem exists_hasQuotientRegularCarrierClass_relativePolyhedralVariation_and_ambientVariation
     (hEffective : ∀ g : G, A.linear g = 1 → A.translation g = 0 → g = 1)
     (x : A.RelativePolyhedralOneChains) :
     letI := A.torusMulAction
@@ -36,7 +37,10 @@ theorem exists_hasQuotientRegularCarrierClass_relativePolyhedralVariation
       A.HasQuotientRegularCarrierClass T
         (x : Completion A.RelativePolyhedralOneChains) ∧
       A.relativePolyhedralVariation x =
-        (μH[1] : Measure (TorusOrbit G basis)).restrict T := by
+        (μH[1] : Measure (TorusOrbit G basis)).restrict T ∧
+      torusPolyhedralModTwoVariation (A.relativePolyhedralTransferOne x) =
+        (μH[1] : Measure (Torus basis)).restrict
+          (torusOrbitProjection G basis ⁻¹' T) := by
   classical
   let _ := A.torusMulAction
   let _ := A.orbitMetric
@@ -84,6 +88,26 @@ theorem exists_hasQuotientRegularCarrierClass_relativePolyhedralVariation
       exact hMapR g z hz
     · intro z hz
       exact ⟨g⁻¹ • z, hMapR g⁻¹ z hz, smul_inv_smul g z⟩
+  have hStableIff (g : G) (z : Torus basis) : g • z ∈ R ↔ z ∈ R := by
+    constructor
+    · intro hz
+      rw [← hStable g] at hz
+      obtain ⟨y, hy, hgy⟩ := hz
+      simpa only [(A.smulHomeomorph g).injective hgy] using hy
+    · intro hz
+      rw [← hStable g]
+      exact ⟨z, hz, rfl⟩
+  have hPreR : q ⁻¹' (q '' R) = R := by
+    apply subset_antisymm ?_ (subset_preimage_image q R)
+    rintro z ⟨y, hy, he⟩
+    obtain ⟨g, hg⟩ := Quotient.exact he
+    change g • z = y at hg
+    exact (hStableIff g z).mp (hg.symm ▸ hy)
+  have hq : Measurable q :=
+    (continuous_torusOrbitProjection G basis).measurable
+  have hqRm : MeasurableSet (q '' R) :=
+    (hq.measurableSet_preimage_iff_of_surjective
+      Quotient.mk''_surjective).mp (hPreR.symm ▸ hRm)
 
   let E (i : s × G) : Set (Torus basis) :=
     {A.smulHomeomorph i.2 (i.1.val.start : Torus basis),
@@ -296,6 +320,38 @@ theorem exists_hasQuotientRegularCarrierClass_relativePolyhedralVariation
   have hTRAE : q '' R =ᵐ[(μH[1] : Measure (TorusOrbit G basis))] T := by
     apply ae_eq_set.mpr
     exact ⟨hRTNull, by rw [sdiff_eq_empty.mpr hTSub, measure_empty]⟩
+  have hImageDiffm : MeasurableSet ((q '' R) \ T) := hqRm.diff hTm
+  have hNormalizedDiffNull :
+      A.normalizedOrbitMeasure (μ.restrict R) ((q '' R) \ T) = 0 := by
+    rw [A.normalizedOrbitMeasure_hausdorff_restrict R hRm hStable
+      (fun z hz =>
+        (A.mem_regularOrbitLocus_torusOrbitProjection_iff z).mp hz.2),
+      Measure.restrict_apply hImageDiffm,
+      inter_eq_left.mpr sdiff_subset]
+    exact hRTNull
+  have hRestrictedLiftNull :
+      (μ.restrict R) (q ⁻¹' ((q '' R) \ T)) = 0 := by
+    rw [A.normalizedOrbitMeasure_apply (μ.restrict R) _ hImageDiffm,
+      div_eq_mul_inv] at hNormalizedDiffNull
+    exact (mul_eq_zero.mp hNormalizedDiffNull).resolve_right
+      (ENNReal.inv_ne_zero.mpr (ENNReal.natCast_ne_top _))
+  have hLiftDiffm : MeasurableSet (R \ q ⁻¹' T) :=
+    hRm.diff (hTm.preimage
+      (continuous_torusOrbitProjection G basis).measurable)
+  have hLiftNull : μ (R \ q ⁻¹' T) = 0 := by
+    have h := hRestrictedLiftNull
+    change (μ.restrict R) (q ⁻¹' (q '' R) \ q ⁻¹' T) = 0 at h
+    rw [hPreR, Measure.restrict_apply hLiftDiffm,
+      inter_eq_left.mpr sdiff_subset] at h
+    exact h
+  have hPreTSub : q ⁻¹' T ⊆ R := by
+    intro z hz
+    rw [← hPreR]
+    exact hTSub hz
+  have hRPreTAE : R =ᵐ[μ] q ⁻¹' T := by
+    apply ae_eq_set.mpr
+    exact ⟨hLiftNull,
+      by rw [sdiff_eq_empty.mpr hPreTSub, measure_empty]⟩
 
   have hzSum : A.projectRelativePolyhedralOneCompletion (∑' P : s, z P) =
       (x : Completion A.RelativePolyhedralOneChains) := by
@@ -321,8 +377,35 @@ theorem exists_hasQuotientRegularCarrierClass_relativePolyhedralVariation
       (x : Completion A.RelativePolyhedralOneChains) :=
     ⟨V, ∑' P : s, z P, hVm, hVfinite, hVInj, rfl, hTregular,
       hVClass, hzSum⟩
-  refine ⟨T, hTm, hTregular, hTClass, ?_⟩
-  rw [hVariation]
-  exact Measure.restrict_congr_set hTRAE
+  refine ⟨T, hTm, hTregular, hTClass, ?_, ?_⟩
+  · rw [hVariation]
+    exact Measure.restrict_congr_set hTRAE
+  · rw [hx,
+      A.torusPolyhedralModTwoVariation_relativeTransfer_sum_of_aeDisjoint
+        s hLiftInj hLiftDis,
+      hMeasureR]
+    exact Measure.restrict_congr_set hRPreTAE
+
+/-- Every finite relative polyhedral chain is represented by an intrinsic
+regular quotient carrier, and its intrinsic variation is Hausdorff length on
+that carrier. -/
+theorem exists_hasQuotientRegularCarrierClass_relativePolyhedralVariation
+    (hEffective : ∀ g : G, A.linear g = 1 → A.translation g = 0 → g = 1)
+    (x : A.RelativePolyhedralOneChains) :
+    letI := A.torusMulAction
+    letI := A.orbitMetric
+    ∃ T : Set (TorusOrbit G basis),
+      MeasurableSet T ∧
+      T ⊆ A.regularOrbitLocus ∧
+      A.HasQuotientRegularCarrierClass T
+        (x : Completion A.RelativePolyhedralOneChains) ∧
+      A.relativePolyhedralVariation x =
+        (μH[1] : Measure (TorusOrbit G basis)).restrict T := by
+  let _ := A.torusMulAction
+  let _ := A.orbitMetric
+  obtain ⟨T, hTm, hTregular, hTClass, hVariation, _⟩ :=
+    A.exists_hasQuotientRegularCarrierClass_relativePolyhedralVariation_and_ambientVariation
+      hEffective x
+  exact ⟨T, hTm, hTregular, hTClass, hVariation⟩
 
 end MinMax.FlatTorus.AffineTorusAction

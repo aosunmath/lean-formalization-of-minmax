@@ -65,6 +65,43 @@ theorem exists_quotientRegularCarrierClass_of_completedRelativeBoundary
   obtain ⟨T, hT, hTC, _⟩ := A.exists_quotientRegularCarrierClass_of_projectedCarrier hEffective S hS hSL hSC
   exact ⟨T, hT, congrArg Subtype.val hY ▸ hTC⟩
 
+/-- A relative cycle with finite-mass torus transfer is the sum of a closed
+relative polyhedral chain and a completed relative boundary of finite perimeter. -/
+theorem exists_finitePerimeterBoundary_add_polyhedralCycle
+    (hEffective : ∀ g : G, A.linear g = 1 → A.translation g = 0 → g = 1)
+    (x : Completion A.RelativePolyhedralOneChains) (hx : x ∈ A.completedRelativeCycles)
+    {B : ℝ} (hB : HasTorusAmbientMassBound (A.relativePolyhedralTransferOneCompletion x) B) :
+    letI := A.torusMulAction
+    ∃ (p : A.RelativePolyhedralOneChains) (y : A.FinitePerimeterQuotientRelativeBoundary hEffective),
+      A.relativePolyhedralBoundaryOne p = 0 ∧ y.val.val + (p : Completion A.RelativePolyhedralOneChains) = x := by
+  let _ := A.torusMulAction
+  let _ := A.orbitMetric
+  let _ := quotientLiftedIndicatorFlatMetric (G := G) (basis := basis)
+  obtain ⟨p, hPcycle, hp⟩ := A.exists_polyhedralCycle_sub_mem_completedRelativeBoundaries hEffective x hx
+  let X := A.relativePolyhedralTransferOneCompletion
+  let y : A.completedRelativePolyhedralBoundaries := ⟨x - (p : Completion A.RelativePolyhedralOneChains), hp⟩
+  obtain ⟨Q, hQ, _⟩ := exists_torusPolyhedralModTwoVariation_realization (A.relativePolyhedralTransferOne p)
+  have hP : HasTorusAmbientMassBound (X (p : Completion A.RelativePolyhedralOneChains)) (Q.val.variation.real univ) := by
+    intro δ hδ
+    refine ⟨Q, ?_, lt_add_of_pos_right _ hδ⟩
+    rw [hQ]
+    change dist (A.relativePolyhedralTransferOne p : TorusAmbientFlatChains basis)
+      (A.relativePolyhedralTransferOneCompletion (p : Completion A.RelativePolyhedralOneChains)) < δ
+    simpa only [A.relativePolyhedralTransferOneCompletion_coe, dist_self] using hδ
+  have hy : HasTorusAmbientMassBound (X y.val) (B + Q.val.variation.real univ) := by
+    rw [show X y.val = X x + X (p : Completion A.RelativePolyhedralOneChains) by
+      change X (x - (p : Completion A.RelativePolyhedralOneChains)) = _
+      rw [map_sub, sub_eq_add_neg, neg_eq_iff_add_eq_zero.mpr (torusAmbientFlatChains_add_self _)]]
+    exact hB.add hP
+  let e := A.relativePolyhedralBoundaryCompletionIsometry hEffective
+  have hY : torusIndicatorBoundaryInAmbientCompletion basis (liftTorusOrbitFillingClass (e y)) = X y.val :=
+    A.quotientAmbientBoundary_relativePolyhedralBoundaryCompletionIsometry hEffective y
+  have hYFinite : torusIndicatorClassPerimeter (liftTorusOrbitFillingClass (e y)) ≠ ∞ := by
+    rw [← hY] at hy
+    have hNonneg := (norm_nonneg _).trans (norm_le_of_hasTorusAmbientMassBound _ hy)
+    exact ne_top_of_le_ne_top ENNReal.ofReal_ne_top ((hasTorusAmbientMassBound_iff_indicatorPerimeter_le _ hNonneg).mp hy)
+  exact ⟨p, ⟨y, hYFinite⟩, hPcycle, sub_add_cancel _ _⟩
+
 /-- Every finite-mass completed relative cycle is the relative class of a
 measurable rectifiable carrier in the regular quotient. -/
 theorem exists_quotientRegularCarrierClass_of_finiteMassRelativeCycle
@@ -77,32 +114,9 @@ theorem exists_quotientRegularCarrierClass_of_finiteMassRelativeCycle
   let _ := A.torusMulAction
   let _ := A.orbitMetric
   let _ := quotientLiftedIndicatorFlatMetric (G := G) (basis := basis)
-  obtain ⟨p, _, hp⟩ := A.exists_polyhedralCycle_sub_mem_completedRelativeBoundaries hEffective x hx
-  let X := A.relativePolyhedralTransferOneCompletion
-  let y : A.completedRelativePolyhedralBoundaries := ⟨x - (p : Completion A.RelativePolyhedralOneChains), hp⟩
-  obtain ⟨Q, hQ, _⟩ := exists_torusPolyhedralModTwoVariation_realization (A.relativePolyhedralTransferOne p)
-  have hP : HasTorusAmbientMassBound (X (p : Completion A.RelativePolyhedralOneChains)) (Q.val.variation.real univ) := by
-    intro δ hδ
-    refine ⟨Q, ?_, lt_add_of_pos_right _ hδ⟩
-    rw [hQ]
-    change dist (A.relativePolyhedralTransferOne p : TorusAmbientFlatChains basis)
-      (A.relativePolyhedralTransferOneCompletion (p : Completion A.RelativePolyhedralOneChains)) < δ
-    simpa only [A.relativePolyhedralTransferOneCompletion_coe, dist_self] using hδ
-  have hy : HasTorusAmbientMassBound (X y.val) ((Fintype.card G : ℝ) * B + Q.val.variation.real univ) := by
-    rw [show X y.val = X x + X (p : Completion A.RelativePolyhedralOneChains) by
-      change X (x - (p : Completion A.RelativePolyhedralOneChains)) = _
-      rw [map_sub, sub_eq_add_neg, neg_eq_iff_add_eq_zero.mpr (torusAmbientFlatChains_add_self _)]]
-    exact (hB.transfer A).add hP
-  let e := A.relativePolyhedralBoundaryCompletionIsometry hEffective
-  have hY : torusIndicatorBoundaryInAmbientCompletion basis (liftTorusOrbitFillingClass (e y)) = X y.val :=
-    A.quotientAmbientBoundary_relativePolyhedralBoundaryCompletionIsometry hEffective y
-  have hYFinite : torusIndicatorClassPerimeter (liftTorusOrbitFillingClass (e y)) ≠ ∞ := by
-    rw [← hY] at hy
-    have hNonneg := (norm_nonneg _).trans (norm_le_of_hasTorusAmbientMassBound _ hy)
-    exact ne_top_of_le_ne_top ENNReal.ofReal_ne_top ((hasTorusAmbientMassBound_iff_indicatorPerimeter_le _ hNonneg).mp hy)
-  obtain ⟨T, hT, hTC⟩ := A.exists_quotientRegularCarrierClass_of_completedRelativeBoundary hEffective ⟨y, hYFinite⟩
+  obtain ⟨p, y, _, hX⟩ := A.exists_finitePerimeterBoundary_add_polyhedralCycle hEffective x hx (hB.transfer A)
+  obtain ⟨T, hT, hTC⟩ := A.exists_quotientRegularCarrierClass_of_completedRelativeBoundary hEffective y
   obtain ⟨S, hS, _, hSC, _⟩ := A.exists_hasQuotientRegularCarrierClass_relativePolyhedralVariation hEffective p
-  have hX : y.val + (p : Completion A.RelativePolyhedralOneChains) = x := sub_add_cancel _ _
   exact ⟨T ∆ S, hT.symmDiff hS, hX ▸ hTC.symmDiff A hT hS hSC⟩
 
 /-- If the full preimage of a regular carrier agrees with the odd carrier

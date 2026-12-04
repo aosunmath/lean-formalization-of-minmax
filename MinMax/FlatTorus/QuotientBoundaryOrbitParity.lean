@@ -15,7 +15,8 @@ variable {G : Type*} [Group G] {basis : LatticeBasis}
 
 attribute [local instance] torusAmbientPolyhedralFlatGroup
 
-private theorem ae_eq_of_restrict_eq {α : Type*} [MeasurableSpace α]
+/-- Measurable sets with the same restricted measure agree almost everywhere. -/
+theorem ae_eq_of_restrict_eq {α : Type*} [MeasurableSpace α]
     (μ : Measure α) {S T : Set α} (hS : MeasurableSet S) (hT : MeasurableSet T)
     (h : μ.restrict S = μ.restrict T) : S =ᵐ[μ] T := by
   rw [ae_eq_set]
