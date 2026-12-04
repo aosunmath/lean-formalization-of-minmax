@@ -211,6 +211,28 @@ noncomputable def TorusIntegralFlatSweepout.toQuotientDensity {ι : Type} [Finty
     rw [← torusIntegralFlatBoundaryMeasure_ball (s.slice x) q r]
     exact hNo x q
 
+theorem TorusIntegralFlatSweepout.maxMass_toQuotientDensity {ι : Type} [Fintype ι] [DecidableEq ι]
+    {K : UnitGridComplex ι} {n : ℕ} (s : TorusIntegralFlatSweepout basis K n) :
+    s.toQuotientDensity.maxMass (trivialAction basis) = s.maxMass := by
+  let _ := (trivialAction basis).torusMulAction
+  exact iSup_congr fun x => (torusIntegralFlatBoundaryMeasure_univ (s.slice x)).symm
+
+theorem QuotientDensitySweepout.maxMass_toTorusIntegralFlat {ι : Type} [Fintype ι] [DecidableEq ι]
+    {K : UnitGridComplex ι} {n : ℕ} (s : (trivialAction basis).QuotientDensitySweepout K n) :
+    (QuotientDensitySweepout.toTorusIntegralFlat s).maxMass = s.maxMass (trivialAction basis) := by
+  let _ := (trivialAction basis).torusMulAction
+  apply iSup_congr
+  intro x
+  let e := torusIntegralFlatQuotientHomeomorph basis
+  let t := QuotientDensitySweepout.toTorusIntegralFlat s
+  rw [torusIntegralFlatBoundaryMeasure_univ]
+  have hClass : (⟨e.symm (t.slice x).val,
+      (t.slice x).property⟩ : FinitePerimeterQuotientIndicatorClass TrivialGroup basis) = s.slice x := by
+    apply FinitePerimeterQuotientIndicatorClass.ext
+    change e.symm (e (s.slice x).val) = (s.slice x).val
+    exact e.symm_apply_apply _
+  rw [hClass]
+
 /-- The torus width defined using the integral-flat endpoint, its zero
 component, and the double cover of complementary torus fillings. -/
 noncomputable def torusIntegralFlatWidth (basis : LatticeBasis) : ℕ → ℝ≥0∞
@@ -229,20 +251,11 @@ private theorem torusIntegralFlatWidth_succ_eq_polygonWidth (basis : LatticeBasi
     ext M
     constructor
     · rintro ⟨ι, f, d, K, s, hs⟩
-      refine ⟨ι, f, d, K, @TorusIntegralFlatSweepout.toQuotientDensity basis ι f d K n s, ?_⟩
-      refine (iSup_congr fun x => ?_).trans hs
-      exact (torusIntegralFlatBoundaryMeasure_univ (s.slice x)).symm
+      exact ⟨ι, f, d, K, @TorusIntegralFlatSweepout.toQuotientDensity basis ι f d K n s,
+        (@TorusIntegralFlatSweepout.maxMass_toQuotientDensity basis ι f d K n s).trans hs⟩
     · rintro ⟨ι, f, d, K, s, hs⟩
-      let t := @QuotientDensitySweepout.toTorusIntegralFlat basis ι f d K n s
-      refine ⟨ι, f, d, K, t, ?_⟩
-      refine (iSup_congr fun x => ?_).trans hs
-      rw [torusIntegralFlatBoundaryMeasure_univ]
-      let e := torusIntegralFlatQuotientHomeomorph basis
-      have hClass : (⟨e.symm (t.slice x).val, (t.slice x).property⟩ : FinitePerimeterQuotientIndicatorClass TrivialGroup basis) = s.slice x := by
-        apply FinitePerimeterQuotientIndicatorClass.ext
-        change e.symm (e (s.slice x).val) = (s.slice x).val
-        exact e.symm_apply_apply _
-      rw [hClass]
+      exact ⟨ι, f, d, K, @QuotientDensitySweepout.toTorusIntegralFlat basis ι f d K n s,
+        (@QuotientDensitySweepout.maxMass_toTorusIntegralFlat basis ι f d K n s).trans hs⟩
   rw [hWidth, A.quotientDensityWidth_eq_quotientPolygonWidth (trivialAction_effective basis),
     quotientPolygonWidth_trivialAction]
 
@@ -252,6 +265,25 @@ theorem torusIntegralFlatWidth_eq_polygonWidth (basis : LatticeBasis) (p : ℕ) 
   cases p with
   | zero => exact torusDensityWidth_eq_polygonWidth basis 0
   | succ n => exact torusIntegralFlatWidth_succ_eq_polygonWidth basis n
+
+/-- The manuscript's Fourier family gives a detecting integral-flat
+sweepout with maximal mass at most the chosen polygon's half-perimeter. -/
+theorem exists_torusIntegralFlatSweepout_fourier (P : LatticePolygon basis) (n : ℕ)
+    (hP : n + 2 ≤ P.latticePointCount) :
+    ∃ s : TorusIntegralFlatSweepout basis (ProjectiveSignedSimplex.parameterComplex (n + 1)) n,
+      s.maxMass ≤ P.halfPerimeter := by
+  let A := trivialAction basis
+  let _ := A.frequencyMulAction
+  let Q := trivialInvariantPolygon P
+  have hQ : n + 2 ≤ Q.orbitCount A.frequencyPhase := by
+    rw [orbitCount_trivialAction]
+    exact hP
+  obtain ⟨s, hs⟩ := A.exists_quotientDensitySweepout_fourier
+    (ProjectiveSignedSimplex.parameterComplex (n + 1)) n
+    (ProjectiveSignedSimplex.parameterComplexHomeomorph (n + 1)) Q hQ
+  refine ⟨QuotientDensitySweepout.toTorusIntegralFlat s, ?_⟩
+  rw [QuotientDensitySweepout.maxMass_toTorusIntegralFlat]
+  exact hs.trans_eq (quotientCost_trivialAction Q)
 
 theorem torusIntegralFlatWidth_pairs (basis : LatticeBasis) (k : ℕ) :
     torusIntegralFlatWidth basis (2 * k + 1) = torusIntegralFlatWidth basis (2 * k + 2) := by

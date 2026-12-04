@@ -494,6 +494,8 @@ import MinMax.FlatTorus.TorusRectifiableAssociatedPolygon
 import MinMax.FlatTorus.QuotientRelativeCycleFlatAttainment
 import MinMax.FlatTorus.QuotientRelativeVarifoldTransfer
 import MinMax.FlatTorus.TorusIntegralFlatSpectrum
+import MinMax.FlatTorus.TorusIntegralFlatSimplicialSpectrum
+import MinMax.FlatTorus.TorusInessentialCarrierWinding
 import MinMax.FlatTorus.TorusVarifoldLocalEquivariantMaps
 import MinMax.FlatTorus.TranslationReductionStabilizers
 import MinMax.FlatTorus.TorusVectorMeasureCompactness

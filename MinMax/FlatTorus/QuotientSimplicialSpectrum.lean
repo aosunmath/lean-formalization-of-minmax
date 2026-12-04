@@ -37,7 +37,9 @@ noncomputable def quotientSimplicialDensityWidth (n : ℕ) : ℝ≥0∞ :=
     (K : Set (Finset ι)) (_ : @IsDownwardClosed ι K),
       ∃ s : @QuotientSimplicialDensitySweepout _ _ _ _ A ι f d K n, s.maxMass A = M}
 
-private noncomputable def cubicalParameterHomeomorph
+/-- The cubical realization of a finite simplicial complex is homeomorphic
+to its simplex realization. -/
+noncomputable def cubicalParameterHomeomorph
     {ι : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι] (K : Set (Finset ι)) (hK : IsDownwardClosed K) :
     (simplexCubicalComplex K hK).skeleton (Fintype.card ι) ≃ₜ simplexRealization K :=
   (Homeomorph.setCongr (ProjectiveSignedSimplex.skeleton_card_eq_geometricCarrier _)).trans
