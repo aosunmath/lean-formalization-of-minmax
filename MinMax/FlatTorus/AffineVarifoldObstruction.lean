@@ -6,7 +6,7 @@ import MinMax.FlatTorus.TorusVarifoldObstruction
 
 namespace MinMax.FlatTorus.AffineTorusAction
 
-open Function MeasureTheory ProjectiveSignSimplices Set TopologicalSpace Topology
+open Function MeasureTheory ProjectiveSignSimplices Set SingularCoverCocycle TopologicalSpace Topology
 open scoped ENNReal
 
 variable {G : Type*} [Group G] [Finite G] {basis : LatticeBasis} (A : AffineTorusAction G basis)
@@ -15,7 +15,7 @@ attribute [local instance] torusAmbientPolyhedralFlatGroup torusIndicatorFlatMet
 
 /-- If every associated rectifiable polygon of an invariant torus family has at most
 `n + 1` compatible frequency orbits, the degree-`n + 1` class of its filling cover vanishes. -/
-theorem not_detectsCoverPower_of_invariant_flatVarifold_orbit_count
+theorem coverPower_vanishes_of_invariant_flatVarifold_orbit_count
     {X : Type*} [TopologicalSpace X] [CompactSpace X] [T2Space X] [PseudoMetrizableSpace X]
     (n : ℕ) (f : X → IndicatorFilling (latticeArea basis))
     (hFinite : ∀ x, torusAreaDensityPerimeter (f x).val ≠ ∞)
@@ -37,17 +37,19 @@ theorem not_detectsCoverPower_of_invariant_flatVarifold_orbit_count
     let hClass : Continuous (fun x => IndicatorFilling.project μ (f x)) := by
       apply (isometry_torusIndicatorBoundaryInAmbientCompletion (basis := basis)).isEmbedding.isInducing.continuous_iff.mpr
       exact continuous_fst.comp hF
-    ¬ DetectsCoverPower (IndicatorFilling.isAddQuotientCoveringMap_project μ hμ) n ⟨_, hClass⟩ := by
-  intro μ hμ hClass hDetect
+    let σ : C(X, IndicatorFilling.ComplementQuotient μ) := ⟨_, hClass⟩
+    let q := IndicatorFilling.isAddQuotientCoveringMap_project μ hμ
+    let π := CoverPullback.project σ q
+    let hp := CoverPullback.isAddQuotientCoveringMap_project σ q
+    (¬ DetectsCoverPower q n σ) ∧
+      ∀ (g : X → CoverPullback.Pullback q σ) (hg : ∀ x, π (g x) = x),
+        ∃ φ : Cochain X n, ∀ s, edgePower hp g hg s = coboundary φ s := by
+  intro μ hμ hClass σ q π hp
   let _ := A.frequencyMulAction
-  let σ : C(X, IndicatorFilling.ComplementQuotient μ) := ⟨_, hClass⟩
-  let q := IndicatorFilling.isAddQuotientCoveringMap_project μ hμ
   let Z := CoverPullback.Pullback q σ
   let _ := CoverPullback.compactSpace σ q
-  let π := CoverPullback.project σ q
   let τ := fun z : Z => (1 : ZMod 2) +ᵥ z
   let E := CoverPullback.lift σ q
-  have hp := CoverPullback.isAddQuotientCoveringMap_project σ q
   have hτ : Involutive τ := by
     intro z
     change (1 : ZMod 2) +ᵥ ((1 : ZMod 2) +ᵥ z) = z
@@ -75,7 +77,8 @@ theorem not_detectsCoverPower_of_invariant_flatVarifold_orbit_count
     π τ (hp.continuous_const_vadd 1) hτ (CoverPullback.project_vadd σ q 1) f hfInv hClass E
     (CoverPullback.lift_spec σ q) hComp W hW hM S hS hCarrier P hPD
     (fun x => hCount x (A.invariantPolygon_of_density (f x) (hfInv x) _ (P x) (hPD x)) rfl)
-  exact (EquivariantSphere.not_detectsCoverPower_of_odd_unit_map hp n F.continuous hUnit hOdd _)
-    (CoverPullback.detectsCoverPower_project σ q hDetect)
+  refine ⟨fun hDetect => (EquivariantSphere.not_detectsCoverPower_of_odd_unit_map hp n F.continuous hUnit hOdd _)
+    (CoverPullback.detectsCoverPower_project σ q hDetect), ?_⟩
+  exact fun g hg => EquivariantSphere.coverPower_eq_coboundary_of_odd_unit_map hp n g hg F.continuous hUnit hOdd
 
 end MinMax.FlatTorus.AffineTorusAction

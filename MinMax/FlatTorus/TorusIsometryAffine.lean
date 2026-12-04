@@ -149,4 +149,21 @@ theorem affineTorusActionOfIsometricMulAction_smul {G : Type*} [Group G]
     (affineTorusActionOfIsometricMulAction G basis hIso).torusMulAction.smul g q = g • q :=
   (affineTorusActionWithSmul G basis hIso).property g q
 
+/-- The affine presentation of a faithful torus action is effective. -/
+theorem effective_affineTorusActionOfIsometricMulAction {G : Type*} [Group G]
+    {basis : LatticeBasis} [MulAction G (Torus basis)] [FaithfulSMul G (Torus basis)]
+    (hIso : ∀ g : G, Isometry (fun x : Torus basis => g • x)) :
+    let A := affineTorusActionOfIsometricMulAction G basis hIso
+    ∀ g, A.linear g = 1 → A.translation g = 0 → g = 1 := by
+  intro A g hL ht
+  apply FaithfulSMul.eq_of_smul_eq_smul (α := Torus basis)
+  intro q
+  rw [one_smul, ← affineTorusActionOfIsometricMulAction_smul hIso g q]
+  change A.linearTorus g q + A.translation g = q
+  rw [ht, add_zero]
+  induction q using QuotientAddGroup.induction_on with
+  | H x =>
+    rw [AffineTorusAction.linearTorus, mapTorus_coe, hL]
+    rfl
+
 end MinMax.FlatTorus

@@ -25,6 +25,14 @@ inductive FlatOrbifoldType where
   | p3m1 | p31m | p4m | p4g | p6m
   deriving DecidableEq
 
+/-- The order of the orientation-preserving point group for each affine type. -/
+def FlatOrbifoldType.rotationOrder : FlatOrbifoldType → ℕ
+  | .p1 | .pm | .cm | .pg => 1
+  | .p2 | .pmm | .cmm | .pmg | .pgg => 2
+  | .p3 | .p3m1 | .p31m => 3
+  | .p4 | .p4m | .p4g => 4
+  | .p6 | .p6m => 6
+
 namespace AffineTorusAction
 
 variable {G : Type*} [Group G] {basis : LatticeBasis}
