@@ -42,6 +42,7 @@ import MinMax.FlatTorus.AffineDensityPhase
 import MinMax.FlatTorus.AffineDensitySymmetry
 import MinMax.FlatTorus.AffineDensityLocalMap
 import MinMax.FlatTorus.AffineRectifiableLocalMap
+import MinMax.FlatTorus.AffineVarifoldObstruction
 import MinMax.FlatTorus.AffineAssociatedPolygon
 import MinMax.FlatTorus.QuotientDensityObstruction
 import MinMax.FlatTorus.FourierFilling
@@ -231,10 +232,18 @@ import MinMax.FlatTorus.TorusStrictFourierApproximation
 import MinMax.FlatTorus.TorusIndicatorFourierApproximation
 import MinMax.FlatTorus.TorusIntegerBoundaryDecomposition
 import MinMax.FlatTorus.CrystallographicRestriction
+import MinMax.FlatTorus.EuclideanCrystallographicReduction
+import MinMax.FlatTorus.EuclideanTranslationLattice
+import MinMax.FlatTorus.EuclideanCocompactTranslation
+import MinMax.FlatTorus.EuclideanPlaneDiscreteness
+import MinMax.FlatTorus.EuclideanPointGroupQuotient
+import MinMax.FlatTorus.EuclideanCrystallographicTheorem
+import MinMax.FlatTorus.FlatOrbifoldNormalForms
 import MinMax.FlatTorus.TranslationQuotient
 import MinMax.FlatTorus.TranslationReducedOrbitMetric
 import MinMax.FlatTorus.CyclicRotationStrata
 import MinMax.FlatTorus.Winding
+import MinMax.FlatTorus.TorusIsometryAffine
 import MinMax.VolumeSpectrum.LipschitzArcLength
 import MinMax.VolumeSpectrum.SimpleArcMeasure
 import MinMax.VolumeSpectrum.IntervalMeasureApproximation
@@ -489,6 +498,7 @@ import MinMax.FlatTorus.QuotientRelativePolyhedralCarrierClass
 import MinMax.FlatTorus.QuotientRelativeIntrinsicBoundaryMeasure
 import MinMax.FlatTorus.QuotientRelativeIntrinsicCycleMeasure
 import MinMax.FlatTorus.QuotientIntrinsicBoundarySpectrum
+import MinMax.FlatTorus.QuotientIntrinsicSimplicialSpectrum
 import MinMax.FlatTorus.RectangularHalfTurnStabilizers
 import MinMax.FlatTorus.TorusIntegralFlatFillingCover
 import MinMax.FlatTorus.TorusRectifiableAssociatedPolygon
@@ -497,6 +507,7 @@ import MinMax.FlatTorus.QuotientRelativeVarifoldTransfer
 import MinMax.FlatTorus.TorusIntegralFlatSpectrum
 import MinMax.FlatTorus.TorusIntegralFlatSimplicialSpectrum
 import MinMax.FlatTorus.TorusInessentialCarrierWinding
+import MinMax.FlatTorus.TorusRectifiableCarrierInessentialIff
 import MinMax.FlatTorus.TorusVarifoldLocalEquivariantMaps
 import MinMax.FlatTorus.TranslationReductionStabilizers
 import MinMax.FlatTorus.TorusVectorMeasureCompactness

@@ -399,6 +399,25 @@ theorem polygonWidth_three_eq_min_diagonal {basis : LatticeBasis} {A x : ℝ} (h
   rw [show polygonWidth basis 3 = polygonWidth basis 4 from polygonWidth_pairs basis 1]
   exact polygonWidth_four_eq_min_diagonal hA hx hShortest hu hv
 
+/-- The square lattice and the rectangular lattice of height two lie on
+opposite sides of the third-width threshold. -/
+theorem shearDiagonalSum_square_and_height_two :
+    shearDiagonalSum 1 0 = 2 * Real.sqrt 2 ∧ shearDiagonalSum 1 0 < 4 ∧
+      shearDiagonalSum 2 0 = 2 * Real.sqrt 5 ∧ 4 < shearDiagonalSum 2 0 := by
+  have hSquare : shearDiagonalSum 1 0 = 2 * Real.sqrt 2 := by
+    norm_num [shearDiagonalSum, shearLength]
+    ring
+  have hHeightTwo : shearDiagonalSum 2 0 = 2 * Real.sqrt 5 := by
+    norm_num [shearDiagonalSum, shearLength]
+    ring
+  have hSquareBound : Real.sqrt 2 < Real.sqrt 4 := Real.sqrt_lt_sqrt (by norm_num) (by norm_num)
+  have hHeightTwoBound : Real.sqrt 4 < Real.sqrt 5 := Real.sqrt_lt_sqrt (by norm_num) (by norm_num)
+  have hRoot : Real.sqrt 4 = 2 := by
+    convert Real.sqrt_sq (show 0 ≤ (2 : ℝ) by norm_num) using 1
+    norm_num
+  rw [hRoot] at hSquareBound hHeightTwoBound
+  exact ⟨hSquare, by linarith, hHeightTwo, by linarith⟩
+
 /-- Below the horizontal segment value, the third polygon width determines the shear
 at fixed normalized height. -/
 theorem eq_shear_of_polygonWidth_three_eq_of_lt_four {basis₁ basis₂ : LatticeBasis} {A x y : ℝ}
