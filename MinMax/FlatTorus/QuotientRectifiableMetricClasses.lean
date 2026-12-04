@@ -1,6 +1,7 @@
 import MinMax.FlatTorus.QuotientRectifiableMetricParity
 import MinMax.FlatTorus.QuotientMetricRegularCarrier
 import MinMax.FlatTorus.QuotientRelativeMetricPolyhedralDescent
+import MinMax.FlatTorus.TorusPolyhedralMetricAction
 
 /-! # Projected rectifiable relative metric classes -/
 
@@ -202,6 +203,17 @@ noncomputable def relativeProjectedRectifiableMetricToCompletion :
     exact (congrArg F hEq).symm.trans hZero
   · exact A.signedProjectedRectifiableMetricToCompletion_eq_zero_of_relativeVanishing hEffective
 
+/-- Send a signed rectifiable torus vector measure to its mod-two projected
+relative action class. -/
+noncomputable def torusRectifiableToRelativeProjectedMetric :
+    letI := A.torusMulAction
+    letI := A.orbitMetric
+    torusIntegerRectifiableOneMeasures basis →+ A.RelativeProjectedRectifiableMetricActions :=
+  letI := A.torusMulAction
+  letI := A.orbitMetric
+  (QuotientAddGroup.mk' A.projectedRectifiableMetricRelations).comp
+    A.quotientRectifiableToMetricAction.rangeRestrict
+
 /-- The relative metric class of the intrinsic pushforward of a rectifiable
 torus current. -/
 noncomputable def relativeProjectedRectifiableMetricClass (R : TorusIntegerRectifiableOne basis) :
@@ -210,7 +222,92 @@ noncomputable def relativeProjectedRectifiableMetricClass (R : TorusIntegerRecti
     A.RelativeProjectedRectifiableMetricActions :=
   letI := A.torusMulAction
   letI := A.orbitMetric
-  QuotientAddGroup.mk (A.quotientRectifiableToMetricAction.rangeRestrict R.toRectifiableMeasure)
+  A.torusRectifiableToRelativeProjectedMetric R.toRectifiableMeasure
+
+@[simp] theorem torusRectifiableToRelativeProjectedMetric_of_presentation (R : TorusIntegerRectifiableOne basis) :
+    letI := A.torusMulAction
+    letI := A.orbitMetric
+    A.torusRectifiableToRelativeProjectedMetric R.toRectifiableMeasure =
+      A.relativeProjectedRectifiableMetricClass R := rfl
+
+/-- Every class has a signed rectifiable torus presentation. -/
+theorem exists_relativeProjectedRectifiableMetricClass_presentation :
+    letI := A.torusMulAction
+    letI := A.orbitMetric
+    ∀ T : A.RelativeProjectedRectifiableMetricActions,
+      ∃ R : TorusIntegerRectifiableOne basis, A.relativeProjectedRectifiableMetricClass R = T := by
+  let _ := A.torusMulAction
+  let _ := A.orbitMetric
+  intro T
+  obtain ⟨t, rfl⟩ := QuotientAddGroup.mk_surjective T
+  obtain ⟨r, hr⟩ := t.property
+  obtain ⟨R, hR⟩ := r.property
+  have h : R.toRectifiableMeasure = r := Subtype.ext hR
+  refine ⟨R, ?_⟩
+  change QuotientAddGroup.mk (A.quotientRectifiableToMetricAction.rangeRestrict R.toRectifiableMeasure) = _
+  rw [h]
+  exact congrArg QuotientAddGroup.mk (Subtype.ext hr)
+
+/-- Addition of projected rectifiable classes can be tested on relative
+Lipschitz pairs. -/
+theorem relativeProjectedRectifiableMetricClass_eq_add_of_relativeTests
+    (T R S : TorusIntegerRectifiableOne basis) :
+    letI := A.torusMulAction
+    letI := A.orbitMetric
+    (∀ f π, A.IsRelativeCoefficientTest f →
+      (A.quotientRectifiableMetricOneCurrent T).action f π =
+        (A.quotientRectifiableMetricOneCurrent R).action f π +
+          (A.quotientRectifiableMetricOneCurrent S).action f π) →
+    A.relativeProjectedRectifiableMetricClass T =
+      A.relativeProjectedRectifiableMetricClass R + A.relativeProjectedRectifiableMetricClass S := by
+  let _ := A.torusMulAction
+  let _ := A.orbitMetric
+  intro h
+  let F := A.quotientRectifiableToMetricAction.rangeRestrict
+  let b : A.SignedProjectedRectifiableMetricAction :=
+    F T.toRectifiableMeasure - (F R.toRectifiableMeasure + F S.toRectifiableMeasure)
+  have hb : b ∈ A.relativeVanishingProjectedRectifiableMetricActions := by
+    change ∀ f, A.IsRelativeCoefficientTest f → ∀ π, b.val f π = 0
+    intro f hf π
+    change A.quotientRectifiableToMetricAction T.toRectifiableMeasure f π -
+      (A.quotientRectifiableToMetricAction R.toRectifiableMeasure f π +
+        A.quotientRectifiableToMetricAction S.toRectifiableMeasure f π) = 0
+    simp only [A.quotientRectifiableToMetricAction_of_presentation]
+    exact sub_eq_zero.mpr (h f π hf)
+  let m := QuotientAddGroup.mk' A.projectedRectifiableMetricRelations
+  have hle : A.relativeVanishingProjectedRectifiableMetricActions ≤
+      A.projectedRectifiableMetricRelations := le_sup_right
+  have hz : m b = 0 := (QuotientAddGroup.eq_zero_iff _).mpr (hle hb)
+  change m (F T.toRectifiableMeasure) = m (F R.toRectifiableMeasure) + m (F S.toRectifiableMeasure)
+  exact sub_eq_zero.mp (by simpa only [b, map_sub, map_add] using hz)
+
+/-- A signed projected rectifiable action represents zero modulo two if it
+agrees with a doubled action on every relative test. -/
+theorem relativeProjectedRectifiableMetricClass_eq_zero_of_two_relativeTests
+    (T R : TorusIntegerRectifiableOne basis) :
+    letI := A.torusMulAction
+    letI := A.orbitMetric
+    (∀ f π, A.IsRelativeCoefficientTest f →
+      (A.quotientRectifiableMetricOneCurrent T).action f π =
+        2 * (A.quotientRectifiableMetricOneCurrent R).action f π) →
+    A.relativeProjectedRectifiableMetricClass T = 0 := by
+  let _ := A.torusMulAction
+  let _ := A.orbitMetric
+  intro h
+  let F := A.quotientRectifiableToMetricAction.rangeRestrict
+  let t := F T.toRectifiableMeasure
+  let r := F R.toRectifiableMeasure
+  have hVan : t - (2 : ℕ) • r ∈ A.relativeVanishingProjectedRectifiableMetricActions := by
+    change ∀ f, A.IsRelativeCoefficientTest f → ∀ π, (t - (2 : ℕ) • r).val f π = 0
+    intro f hf π
+    change A.quotientRectifiableToMetricAction T.toRectifiableMeasure f π -
+      (2 : ℕ) • A.quotientRectifiableToMetricAction R.toRectifiableMeasure f π = 0
+    simp only [A.quotientRectifiableToMetricAction_of_presentation]
+    rw [h f π hf, two_nsmul, two_mul, sub_self]
+  change (QuotientAddGroup.mk' A.projectedRectifiableMetricRelations) t = 0
+  apply (QuotientAddGroup.eq_zero_iff _).mpr
+  apply AddSubgroup.mem_sup.mpr
+  exact ⟨(2 : ℕ) • r, ⟨r, rfl⟩, t - (2 : ℕ) • r, hVan, add_sub_cancel _ _⟩
 
 @[simp] theorem relativeProjectedRectifiableMetricToCompletion_class (R : TorusIntegerRectifiableOne basis) :
     letI := A.torusMulAction
@@ -239,5 +336,70 @@ theorem exists_relativeProjectedRectifiableMetric_of_finiteMassCycle
   obtain ⟨R, hR, _⟩ := A.exists_relativeCycle_rectifiableMetricRepresentative hEffective x hx hB
   exact ⟨A.relativeProjectedRectifiableMetricClass R,
     (A.relativeProjectedRectifiableMetricToCompletion_class hEffective R).trans hR⟩
+
+private theorem orientedSegmentSumToMetricAction_eq_projectedRectifiable
+    (S : OrientedSegmentSum) (R : TorusIntegerRectifiableOne basis)
+    (hR : R.toVectorMeasure = (signedSegmentSumToTorusPolyhedral basis S).val) :
+    letI := A.torusMulAction
+    letI := A.orbitMetric
+    A.orientedSegmentSumToMetricAction S = A.quotientRectifiableToMetricAction R.toRectifiableMeasure := by
+  let _ := A.torusMulAction
+  let _ := A.orbitMetric
+  obtain ⟨T, hT⟩ := exists_metricOneCurrent_signedSegmentSum (basis := basis) S
+  have hAct : T.action = R.metricOneCurrent.action := by
+    apply metricOneCurrent_action_eq_of_smooth_torus_tests
+    intro f π _ hπ
+    have hπ' : ContDiff ℝ 2 (fun p : Plane => π (p : Torus basis)) := hπ.of_le (by simp)
+    rw [hT, signedSegmentSumToTorusMetricAction_smooth S f π hπ', ← hR]
+    exact (R.metricOneCurrent_represents f π hπ').symm
+  rw [A.quotientRectifiableToMetricAction_of_presentation]
+  funext f π
+  rw [A.orientedSegmentSumToMetricAction_eq_torus_pullback S f π, ← hT, hAct]
+  rfl
+
+private theorem signedSegmentMetricActions_le_signedProjectedRectifiableMetricActions :
+    letI := A.torusMulAction
+    letI := A.orbitMetric
+    A.signedSegmentMetricActions ≤ A.signedProjectedRectifiableMetricActions := by
+  let _ := A.torusMulAction
+  let _ := A.orbitMetric
+  intro T hT
+  obtain ⟨S, rfl⟩ := hT
+  obtain ⟨R, hR, _⟩ := exists_rectifiable_presentation_of_polyhedral (signedSegmentSumToTorusPolyhedral basis S)
+  exact ⟨R.toRectifiableMeasure, (A.orientedSegmentSumToMetricAction_eq_projectedRectifiable S R hR).symm⟩
+
+/-- A finite projected segment action defines a projected rectifiable
+action class, with the same doubling and mirror relations. -/
+noncomputable def relativeSegmentMetricToProjectedRectifiable :
+    letI := A.torusMulAction
+    letI := A.orbitMetric
+    A.RelativeSegmentMetricCurrentClasses →+ A.RelativeProjectedRectifiableMetricActions := by
+  let _ := A.torusMulAction
+  let _ := A.orbitMetric
+  let I := AddSubgroup.inclusion A.signedSegmentMetricActions_le_signedProjectedRectifiableMetricActions
+  let m := QuotientAddGroup.mk' A.projectedRectifiableMetricRelations
+  refine QuotientAddGroup.lift A.relativeMetricActionRelations (m.comp I) ?_
+  intro T hT
+  obtain ⟨U, V, hEq, hV⟩ := (A.relativeSegmentMetricCurrentClass_mk_eq_zero_iff T).mp
+    ((QuotientAddGroup.eq_zero_iff T).mpr hT)
+  change m (I T) = 0
+  apply (QuotientAddGroup.eq_zero_iff _).mpr
+  rw [hEq, map_add, map_nsmul]
+  apply AddSubgroup.mem_sup.mpr
+  exact ⟨(2 : ℕ) • I U, ⟨I U, rfl⟩, I V, hV, rfl⟩
+
+theorem relativeSegmentMetricToProjectedRectifiable_signedPolyhedral
+    (P : torusPolyhedralOneChains basis) (R : TorusIntegerRectifiableOne basis)
+    (hR : R.toVectorMeasure = P.val) :
+    letI := A.torusMulAction
+    letI := A.orbitMetric
+    A.relativeSegmentMetricToProjectedRectifiable (A.signedPolyhedralToRelativeMetric P) =
+      A.relativeProjectedRectifiableMetricClass R := by
+  let _ := A.torusMulAction
+  let _ := A.orbitMetric
+  obtain ⟨S, rfl⟩ := surjective_signedSegmentSumToTorusPolyhedral P
+  rw [A.signedPolyhedralToRelativeMetric_segmentSum]
+  apply congrArg (QuotientAddGroup.mk' A.projectedRectifiableMetricRelations)
+  exact Subtype.ext (A.orientedSegmentSumToMetricAction_eq_projectedRectifiable S R hR)
 
 end MinMax.FlatTorus.AffineTorusAction

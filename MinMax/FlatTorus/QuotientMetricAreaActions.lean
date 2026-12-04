@@ -9,7 +9,7 @@ namespace MinMax.FlatTorus.AffineTorusAction
 open MeasureTheory
 open MinMax.MetricCurrent
 
-variable {G : Type*} [Group G] [Fintype G] {basis : LatticeBasis} (A : AffineTorusAction G basis)
+variable {G : Type*} [Group G] [Finite G] {basis : LatticeBasis} (A : AffineTorusAction G basis)
 
 /-- The projected metric area action of an integrable signed torus density. -/
 noncomputable def quotientMetricAreaAction (u : Lp ℝ 1 (latticeArea basis)) :

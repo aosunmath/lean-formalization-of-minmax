@@ -130,9 +130,10 @@ theorem isTorusRectifiableOrientation_push (g : G) {S : Set (Torus basis)}
 one-current has a direct integer rectifiable presentation.  Its odd carrier is
 the pointwise affine image of the original odd carrier; no boundary hypothesis
 is needed. -/
-theorem exists_integerRectifiableOne_push (g : G) (R : TorusIntegerRectifiableOne basis) :
+theorem exists_integerRectifiableOne_push_with_carrier (g : G) (R : TorusIntegerRectifiableOne basis) :
     ∃ Q : TorusIntegerRectifiableOne basis,
       Q.toVectorMeasure = A.pushVectorMeasure g R.toVectorMeasure ∧
+      Q.carrier = A.smulHomeomorph g '' R.carrier ∧
       Q.oddCarrier = A.smulHomeomorph g '' R.oddCarrier := by
   let μ := (μH[1] : Measure (Torus basis))
   let e := A.smulHomeomorph g
@@ -179,7 +180,7 @@ theorem exists_integerRectifiableOne_push (g : G) (R : TorusIntegerRectifiableOn
     rfl
   let Q : TorusIntegerRectifiableOne basis :=
     ⟨C, hC, hLen, hRect, m, hm, v, hv, hI⟩
-  refine ⟨Q, ?_, ?_⟩
+  refine ⟨Q, ?_, rfl, ?_⟩
   · change (μ.restrict C).withDensityᵥ (fun q => (m q : ℝ) • v q) =
       A.pushVectorMeasure g R.toVectorMeasure
     rw [← hPres.map_eq]
@@ -193,5 +194,14 @@ theorem exists_integerRectifiableOne_push (g : G) (R : TorusIntegerRectifiableOn
       simpa only [Q, m, hLeft] using hOdd
     · rintro ⟨x, ⟨hx, hOdd⟩, rfl⟩
       exact ⟨⟨x, hx, rfl⟩, by simpa only [Q, m, hLeft] using hOdd⟩
+
+/-- Affine transport commutes with the odd-multiplicity carrier of any
+integer rectifiable one-current. -/
+theorem exists_integerRectifiableOne_push (g : G) (R : TorusIntegerRectifiableOne basis) :
+    ∃ Q : TorusIntegerRectifiableOne basis,
+      Q.toVectorMeasure = A.pushVectorMeasure g R.toVectorMeasure ∧
+      Q.oddCarrier = A.smulHomeomorph g '' R.oddCarrier := by
+  obtain ⟨Q, hMeasure, _, hOdd⟩ := A.exists_integerRectifiableOne_push_with_carrier g R
+  exact ⟨Q, hMeasure, hOdd⟩
 
 end MinMax.FlatTorus.AffineTorusAction

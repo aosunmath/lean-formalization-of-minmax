@@ -170,4 +170,25 @@ theorem relativePolyhedralTransferOneCompletion_injOn_finiteMassCycles
   obtain ⟨hReg, _⟩ := hSC.exists_lipschitz_cover A
   exact (HasQuotientRegularCarrierClass.of_ae_eq A hT hS hReg hTC hAE).unique A hSC
 
+/-- Transfer detects every completed relative cycle. If the transfer of a
+difference vanishes, exact mass scaling gives the difference mass zero. -/
+theorem relativePolyhedralTransferOneCompletion_injOn_completedRelativeCycles
+    (hEffective : ∀ g : G, A.linear g = 1 → A.translation g = 0 → g = 1) :
+    InjOn A.relativePolyhedralTransferOneCompletion A.completedRelativeCycles := by
+  let _ := A.torusMulAction
+  let _ := A.orbitMetric
+  intro x hx y hy he
+  have hd : x - y ∈ A.completedRelativeCycles := by
+    change A.relativeEndpointCompletion (x - y) = 0
+    change A.relativeEndpointCompletion x = 0 at hx
+    change A.relativeEndpointCompletion y = 0 at hy
+    rw [map_sub, hx, hy, sub_zero]
+  have hz : A.relativePolyhedralTransferOneCompletion (x - y) = 0 := by
+    rw [map_sub, he, sub_self]
+  have hm : A.HasRelativePolyhedralMassBound (x - y) 0 := by
+    apply (A.hasRelativePolyhedralMassBound_iff_transfer hEffective (x - y) hd 0).mpr
+    rw [hz, mul_zero]
+    exact hasTorusAmbientMassBound_zero basis
+  exact sub_eq_zero.mp (norm_le_zero_iff.mp (A.norm_le_of_hasRelativePolyhedralMassBound _ hm))
+
 end MinMax.FlatTorus.AffineTorusAction

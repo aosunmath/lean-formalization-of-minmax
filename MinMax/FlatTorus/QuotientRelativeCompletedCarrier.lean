@@ -18,14 +18,16 @@ variable {G : Type*} [Group G] [Fintype G] {basis : LatticeBasis} (A : AffineTor
 
 attribute [local instance] torusAmbientPolyhedralFlatGroup
 
-/-- A finite-perimeter completed relative boundary has a measurable
-rectifiable carrier representing the original relative class. -/
-theorem exists_quotientRegularCarrierClass_of_completedRelativeBoundary
+/-- A completed relative boundary of finite perimeter is the projection of
+the boundary of a finite-perimeter torus filling. -/
+theorem exists_finitePerimeterFilling_of_completedRelativeBoundary
     (hEffective : ∀ g : G, A.linear g = 1 → A.translation g = 0 → g = 1) :
     letI := A.torusMulAction
     letI := A.orbitMetric
     ∀ x : A.FinitePerimeterQuotientRelativeBoundary hEffective,
-      ∃ T : Set (TorusOrbit G basis), MeasurableSet T ∧ A.HasQuotientRegularCarrierClass T x.val.val := by
+      ∃ u : FinitePerimeterFilling basis,
+        A.projectRelativePolyhedralOneCompletion (torusIndicatorBoundaryInAmbientCompletion basis
+          (IndicatorFilling.project (latticeArea basis) u.val)) = x.val.val := by
   let _ := A.torusMulAction
   let _ := A.orbitMetric
   let _ := quotientLiftedIndicatorFlatMetric (G := G) (basis := basis)
@@ -59,11 +61,25 @@ theorem exists_quotientRegularCarrierClass_of_completedRelativeBoundary
   let y : A.completedRelativePolyhedralBoundaries := ⟨A.projectRelativePolyhedralOneCompletion (J u.val), hu'⟩
   have hY : y = x.val :=
     (A.isClosedEmbedding_relativePolyhedralBoundaryTransfer hEffective).injective (hTransfer'.trans hTor)
+  exact ⟨u, congrArg Subtype.val hY⟩
+
+/-- A finite-perimeter completed relative boundary has a measurable
+rectifiable carrier representing the original relative class. -/
+theorem exists_quotientRegularCarrierClass_of_completedRelativeBoundary
+    (hEffective : ∀ g : G, A.linear g = 1 → A.translation g = 0 → g = 1) :
+    letI := A.torusMulAction
+    letI := A.orbitMetric
+    ∀ x : A.FinitePerimeterQuotientRelativeBoundary hEffective,
+      ∃ T : Set (TorusOrbit G basis), MeasurableSet T ∧ A.HasQuotientRegularCarrierClass T x.val.val := by
+  let _ := A.torusMulAction
+  let _ := A.orbitMetric
+  intro x
+  obtain ⟨u, hUClass⟩ := A.exists_finitePerimeterFilling_of_completedRelativeBoundary hEffective x
   obtain ⟨U, hUfin, hU⟩ := (torusAreaDensityPerimeter_ne_top_iff u.val.val).mp u.property
   let _ := hUfin
   obtain ⟨S, hS, hSL, _, hSC⟩ := exists_rectifiableCarrierClass_of_areaIndicatorBoundary u.val U hU
   obtain ⟨T, hT, hTC, _⟩ := A.exists_quotientRegularCarrierClass_of_projectedCarrier hEffective S hS hSL hSC
-  exact ⟨T, hT, congrArg Subtype.val hY ▸ hTC⟩
+  exact ⟨T, hT, hUClass ▸ hTC⟩
 
 /-- A relative cycle with finite-mass torus transfer is the sum of a closed
 relative polyhedral chain and a completed relative boundary of finite perimeter. -/

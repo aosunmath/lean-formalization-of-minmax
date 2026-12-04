@@ -2,6 +2,7 @@ import MinMax.FlatTorus.QuotientRegularRectifiableLifts
 import MinMax.FlatTorus.QuotientRelativePolyhedralEndpoints
 import MinMax.FlatTorus.QuotientGeodesicSegments
 import MinMax.FlatTorus.TorusRectifiableMetricAction
+import MinMax.FlatTorus.QuotientRegularMeasureDescent
 
 /-!
 # A single regular sheet for rectifiable quotient currents
@@ -124,6 +125,44 @@ theorem exists_borel_regularOrbit_sheet_partition :
     A.preimage_regularOrbitLocus_eq_iUnion_smul_sheet F hFImage,
     A.pairwise_disjoint_smul_sheet F hFInj hFImage,
     hFLength, hFRectifiable⟩
+
+/-- The normalized quotient of an affine-invariant measure agrees on the
+regular locus with the pushforward of its restriction to any Borel sheet. -/
+theorem normalizedOrbitMeasure_apply_eq_regularSheet
+    (μ : Measure (Torus basis)) (hInv : ∀ g : G, μ.map (A.smulHomeomorph g) = μ)
+    (F : Set (Torus basis)) (hF : MeasurableSet F)
+    (hInj : letI := A.torusMulAction; Set.InjOn (torusOrbitProjection G basis) F)
+    (hImage : letI := A.torusMulAction; torusOrbitProjection G basis '' F = A.regularOrbitLocus) :
+    letI := A.torusMulAction
+    letI := A.orbitMetric
+    ∀ E : Set (TorusOrbit G basis), MeasurableSet E → E ⊆ A.regularOrbitLocus →
+      A.normalizedOrbitMeasure μ E = μ (torusOrbitProjection G basis ⁻¹' E ∩ F) := by
+  let _ := A.torusMulAction
+  let _ := A.orbitMetric
+  intro E hE hReg
+  let q := torusOrbitProjection G basis
+  let S (g : G) := q ⁻¹' E ∩ A.smulHomeomorph g '' F
+  have hS (g : G) : MeasurableSet (S g) :=
+    (hE.preimage (continuous_torusOrbitProjection G basis).measurable).inter
+      ((A.smulHomeomorph g).measurableEmbedding.measurableSet_image.mpr hF)
+  have hD : Pairwise (Disjoint on S) :=
+    (A.pairwise_disjoint_smul_sheet F hInj hImage).mono
+      (fun _ _ h => h.mono inter_subset_right inter_subset_right)
+  have hUnion : q ⁻¹' E = ⋃ g : G, S g := by
+    change q ⁻¹' E = ⋃ g : G, q ⁻¹' E ∩ A.smulHomeomorph g '' F
+    rw [← inter_iUnion, ← A.preimage_regularOrbitLocus_eq_iUnion_smul_sheet F hImage,
+      inter_eq_left.mpr (preimage_mono hReg)]
+  have hMeasure (g : G) : μ (S g) = μ (q ⁻¹' E ∩ F) := by
+    have hPreimage : A.smulHomeomorph g ⁻¹' S g = q ⁻¹' E ∩ F := by
+      change A.smulHomeomorph g ⁻¹' (q ⁻¹' E ∩ A.smulHomeomorph g '' F) = _
+      rw [preimage_inter, preimage_image_eq _ (A.smulHomeomorph g).injective, ← preimage_comp]
+      rw [show q ∘ A.smulHomeomorph g = q from funext (A.torusOrbitProjection_affine g)]
+    rw [← hPreimage, ← Measure.map_apply (A.smulHomeomorph g).continuous.measurable (hS g), hInv g]
+  conv_lhs => rw [A.normalizedOrbitMeasure_apply μ E hE, hUnion, measure_iUnion hD hS]
+  simp only [hMeasure, ENNReal.tsum_const, ENat.card_eq_coe_natCard, ENat.toENNReal_coe]
+  rw [div_eq_mul_inv, mul_comm, ← mul_assoc, ENNReal.inv_mul_cancel
+    (Nat.cast_ne_zero.mpr (Nat.card_ne_zero.mpr ⟨inferInstance, inferInstance⟩))
+    (ENNReal.natCast_ne_top (Nat.card G)), one_mul]
 
 /-- The full preimage of the regular quotient locus is measurable. -/
 theorem measurableSet_preimage_regularOrbitLocus :
