@@ -250,4 +250,44 @@ theorem exists_odd_plane_map_of_fixed_realizedHalfWindings
     hComplement W hW hm carrier hCarrierMeasurable hCarrier P hP k
     (fun x => hPolygon x ▸ ha)
 
+/-- The complementary filling double cover itself has the odd circle map
+on a compact stratum with a fixed nonempty half-winding set. -/
+theorem exists_odd_plane_map_on_torusFillingCover
+    {X : Type*} [TopologicalSpace X] [CompactSpace X] [T2Space X]
+    [PseudoMetrizableSpace X] [Nonempty X]
+    (c : X → TorusFiniteMassAmbientCycle basis)
+    (hZero : ∀ x, (c x).val ∈ connectedComponentIn
+      {y : TorusAmbientFlatChains basis | torusAmbientEndpoint basis y = 0} 0)
+    (hF : Continuous fun x => ((c x).val, (c x).varifold))
+    (S : Set (lattice basis)) (hS : ∀ x, torusRealizedNonzeroHalfWindings (c x) = S)
+    (hSN : S.Nonempty) :
+    let μ := latticeArea basis
+    let hμ : μ univ ≠ 0 := by
+      rw [latticeArea_univ, ENNReal.ofReal_ne_zero_iff]
+      exact abs_pos.mpr (signedLatticeArea_ne_zero basis)
+    let q := IndicatorFilling.isAddQuotientCoveringMap_project μ hμ
+    ∃ σ : C(X, IndicatorFilling.ComplementQuotient μ),
+      (∀ x, torusIndicatorBoundaryInAmbientCompletion basis (σ x) = (c x).val) ∧
+      ∃ ψ : C(CoverPullback.Pullback q σ, Plane), (∀ z, ‖ψ z‖ = 1) ∧
+        ∀ z, ψ ((1 : ZMod 2) +ᵥ z) = -ψ z := by
+  intro μ hμ q
+  obtain ⟨σ, _, _, _, _, _, _, hσ, _⟩ :=
+    exists_densityPresentation_of_zeroComponent_flatVarifold c hZero hF
+  let _ := CoverPullback.compactSpace σ q
+  let π := CoverPullback.project σ q
+  let τ := fun z : CoverPullback.Pullback q σ => (1 : ZMod 2) +ᵥ z
+  let E := CoverPullback.lift σ q
+  have hp := CoverPullback.isAddQuotientCoveringMap_project σ q
+  have hτ : Function.Involutive τ := by
+    intro z
+    change (1 : ZMod 2) +ᵥ ((1 : ZMod 2) +ᵥ z) = z
+    rw [← add_vadd, show (1 : ZMod 2) + 1 = 0 from by decide, zero_vadd]
+  have hE (z : CoverPullback.Pullback q σ) :
+      torusIndicatorBoundaryInAmbientCompletion basis (IndicatorFilling.project μ (E z)) = (c (π z)).val := by
+    rw [show IndicatorFilling.project μ (E z) = σ (π z) from CoverPullback.lift_spec σ q z, hσ]
+  have hComp (z : CoverPullback.Pullback q σ) : E (τ z) = IndicatorFilling.complement μ (E z) :=
+    (CoverPullback.lift_vadd σ q 1 z).trans (IndicatorFilling.vadd_eq_complement_of_ne_zero μ (by decide) _)
+  exact ⟨σ, hσ, exists_odd_plane_map_of_fixed_realizedHalfWindings c hZero hF S hS hSN
+    π hp.surjective τ (hp.continuous_const_vadd 1) hτ (CoverPullback.project_vadd σ q 1) E hE hComp⟩
+
 end MinMax.FlatTorus

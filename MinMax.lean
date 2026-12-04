@@ -41,6 +41,7 @@ import MinMax.FlatTorus.AffineDensityRepresentatives
 import MinMax.FlatTorus.AffineDensityPhase
 import MinMax.FlatTorus.AffineDensitySymmetry
 import MinMax.FlatTorus.AffineDensityLocalMap
+import MinMax.FlatTorus.AffineRectifiableLocalMap
 import MinMax.FlatTorus.AffineAssociatedPolygon
 import MinMax.FlatTorus.QuotientDensityObstruction
 import MinMax.FlatTorus.FourierFilling
