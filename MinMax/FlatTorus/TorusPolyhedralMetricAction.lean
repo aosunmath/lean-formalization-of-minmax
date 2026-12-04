@@ -81,7 +81,8 @@ noncomputable def signedSegmentSumToTorusMetricAction (basis : LatticeBasis) :
     AddMonoidHom.mk' (fun n : ℤ => n • (torusSegmentMetricOneCurrent basis ab.1 ab.2).action)
       (fun n m => add_zsmul _ n m)
 
-private theorem exists_metricOneCurrent_signedSegmentSum (S : AffineTorusAction.OrientedSegmentSum) :
+/-- A signed finite torus segment family acts by a bundled metric one-current. -/
+theorem exists_metricOneCurrent_signedSegmentSum (S : AffineTorusAction.OrientedSegmentSum) :
     ∃ T : MetricOneCurrent (Torus basis), T.action = signedSegmentSumToTorusMetricAction basis S := by
   induction S using Finsupp.induction_linear with
   | zero =>
@@ -103,7 +104,9 @@ private noncomputable def torusPolyhedralSmoothEvaluation (η : ContinuousOneFor
   map_zero' := vectorMeasureOneFormEval_zero η
   map_add' U V := vectorMeasureOneFormEval_add U.val V.val η.continuous.measurable η.norm_coe_le_norm
 
-private theorem signedSegmentSumToTorusMetricAction_smooth
+/-- On smooth coordinate tests, a signed segment sum acts by its classical
+oriented torus vector measure. -/
+theorem signedSegmentSumToTorusMetricAction_smooth
     (S : AffineTorusAction.OrientedSegmentSum) (f π : LipschitzTest (Torus basis))
     (hπ : ContDiff ℝ 2 (fun p : Plane => π (p : Torus basis))) :
     let fC : C(Torus basis, ℝ) := ⟨f, f.lipschitzWith.continuous⟩

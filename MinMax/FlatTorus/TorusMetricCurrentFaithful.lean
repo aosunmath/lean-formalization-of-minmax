@@ -26,6 +26,8 @@ private theorem exists_metric_tests_of_latticeCovector (z : lattice basis)
     ∃ (f g π ρ : LipschitzTest (Torus basis))
       (_hπ : ContDiff ℝ 2 (fun p : Plane => π (p : Torus basis)))
       (_hρ : ContDiff ℝ 2 (fun p : Plane => ρ (p : Torus basis))),
+      ContDiff ℝ 1 (fun p : Plane => f (p : Torus basis)) ∧
+      ContDiff ℝ 1 (fun p : Plane => g (p : Torus basis)) ∧
       (∀ q, a q = 0 → f q = 0 ∧ g q = 0) ∧
       ∀ q, a q • (detInBasis basis z).toContinuousLinearMap =
         (f q • testDerivative π q) + (g q • testDerivative ρ q) := by
@@ -55,7 +57,9 @@ private theorem exists_metric_tests_of_latticeCovector (z : lattice basis)
     (((ha.mul hS₁).mul hc).neg)
   obtain ⟨π, hπ⟩ := exists_test_of_smooth_periodic hS₁
   obtain ⟨ρ, hρ⟩ := exists_test_of_smooth_periodic hC₁
-  refine ⟨f, g, π, ρ, by simpa only [hπ] using hS₂, by simpa only [hρ] using hC₂, ?_, ?_⟩
+  refine ⟨f, g, π, ρ, by simpa only [hπ] using hS₂, by simpa only [hρ] using hC₂,
+    by simpa only [hf] using (ha.mul hC₁).mul hc,
+    by simpa only [hg] using (((ha.mul hS₁).mul hc).neg), ?_, ?_⟩
   · intro q hq
     simp [hf, hg, hq]
   intro q
@@ -88,7 +92,7 @@ theorem RepresentsTorusVectorMeasure.restrict_vectorMeasure_eq
       let η : ContinuousOneForm basis :=
         ⟨fun q => a q • (detInBasis basis z).toContinuousLinearMap, a.continuous.smul continuous_const⟩
       vectorMeasureOneFormFunctional U η = vectorMeasureOneFormFunctional V η := by
-    obtain ⟨f, g, π, ρ, hπ, hρ, hSupp, hDecompose⟩ := exists_metric_tests_of_latticeCovector z a ha
+    obtain ⟨f, g, π, ρ, hπ, hρ, _, _, hSupp, hDecompose⟩ := exists_metric_tests_of_latticeCovector z a ha
     let F := smoothBoundaryOneForm ⟨f, f.lipschitzWith.continuous⟩ ⟨π, π.lipschitzWith.continuous⟩ hπ
     let G := smoothBoundaryOneForm ⟨g, g.lipschitzWith.continuous⟩ ⟨ρ, ρ.lipschitzWith.continuous⟩ hρ
     have hF : vectorMeasureOneFormFunctional U F = vectorMeasureOneFormFunctional V F := by
@@ -148,5 +152,67 @@ theorem RepresentsTorusVectorMeasure.vectorMeasure_eq
     (hEq : T.action = S.action) : U = V := by
   simpa only [VectorMeasure.restrict_univ] using hT.restrict_vectorMeasure_eq hS isOpen_univ
     (fun f π _ => congrFun (congrFun hEq f) π)
+
+/-- Every differentiable periodic one-form is a sum of forms obtained from
+Lipschitz test pairs with differentiable coefficients and twice differentiable
+coordinates. -/
+theorem exists_sum_smoothBoundaryOneForms (η : SmoothTorusOneForm basis) :
+    ∃ forms : Fin 2 × Fin 2 → SmoothTorusOneForm basis,
+      (∀ i, ∃ (f π : LipschitzTest (Torus basis))
+        (_hf : ContDiff ℝ 1 (fun p : Plane => f (p : Torus basis)))
+        (hπ : ContDiff ℝ 2 (fun p : Plane => π (p : Torus basis))),
+        (forms i).val = smoothBoundaryOneForm ⟨f, f.lipschitzWith.continuous⟩ ⟨π, π.lipschitzWith.continuous⟩ hπ) ∧
+      (∑ i, (forms i).val) = η.val := by
+  let a (i : Fin 2) : C(Torus basis, ℝ) :=
+    if i = 0 then ⟨fun q => η.val q (basis 1),
+      (ContinuousLinearMap.apply ℝ ℝ (basis 1)).continuous.comp η.val.continuous⟩
+    else ⟨fun q => -η.val q (basis 0),
+      ((ContinuousLinearMap.apply ℝ ℝ (basis 0)).continuous.comp η.val.continuous).neg⟩
+  have h₀ (q : Torus basis) : a 0 q = η.val q (basis 1) := by
+    simp [a]
+    rfl
+  have h₁ (q : Torus basis) : a 1 q = -η.val q (basis 0) := by
+    simp [a]
+    rfl
+  have ha (i : Fin 2) : ContDiff ℝ 1 (fun p : Plane => a i (p : Torus basis)) := by
+    fin_cases i
+    · change ContDiff ℝ 1 (fun p : Plane => a 0 (p : Torus basis))
+      simp only [h₀]
+      exact (ContinuousLinearMap.apply ℝ ℝ (basis 1)).contDiff.comp η.property
+    · change ContDiff ℝ 1 (fun p : Plane => a 1 (p : Torus basis))
+      simp only [h₁]
+      exact ((ContinuousLinearMap.apply ℝ ℝ (basis 0)).contDiff.comp η.property).neg
+  choose f g π ρ hπ hρ hf hg _ hDecompose using
+    fun i => exists_metric_tests_of_latticeCovector (latticeBasisVector basis i) (a i) (ha i)
+  let F (i : Fin 2) : SmoothTorusOneForm basis :=
+    ⟨smoothBoundaryOneForm ⟨f i, (f i).lipschitzWith.continuous⟩ ⟨π i, (π i).lipschitzWith.continuous⟩ (hπ i),
+      contDiff_smoothBoundaryOneForm _ _ (hf i) (hπ i)⟩
+  let H (i : Fin 2) : SmoothTorusOneForm basis :=
+    ⟨smoothBoundaryOneForm ⟨g i, (g i).lipschitzWith.continuous⟩ ⟨ρ i, (ρ i).lipschitzWith.continuous⟩ (hρ i),
+      contDiff_smoothBoundaryOneForm _ _ (hg i) (hρ i)⟩
+  let W (i : Fin 2 × Fin 2) := if i.2 = 0 then F i.1 else H i.1
+  refine ⟨W, ?_, ?_⟩
+  · intro i
+    by_cases hi : i.2 = 0
+    · exact ⟨f i.1, π i.1, hf i.1, hπ i.1, by simp only [W, ite_eq_left hi, F]⟩
+    · exact ⟨g i.1, ρ i.1, hg i.1, hρ i.1, by simp only [W, ite_eq_right hi, H]⟩
+  · have hPair (i : Fin 2) : (∑ j : Fin 2, (W (i, j)).val) =
+        (⟨fun q => a i q • (detInBasis basis (latticeBasisVector basis i)).toContinuousLinearMap,
+          (a i).continuous.smul continuous_const⟩ : ContinuousOneForm basis) := by
+      rw [Fin.sum_univ_two]
+      exact ContinuousMap.ext (fun q => (hDecompose i q).symm)
+    rw [Fintype.sum_prod_type]
+    simp_rw [hPair]
+    rw [Fin.sum_univ_two]
+    ext q v
+    change a 0 q * detInBasis basis (latticeBasisVector basis 0) v +
+      a 1 q * detInBasis basis (latticeBasisVector basis 1) v = η.val q v
+    have hv := congrArg (η.val q) (basis.sum_repr v)
+    rw [map_sum, Fin.sum_univ_two] at hv
+    simp only [map_smul, smul_eq_mul] at hv
+    simp only [h₀, h₁, latticeBasisVector, detInBasis_apply, Module.Basis.repr_self]
+    rw [← hv]
+    norm_num
+    ring
 
 end MinMax.FlatTorus

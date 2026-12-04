@@ -38,7 +38,9 @@ theorem MetricOneCurrent.action_eq_of_eqOn_open_coordinate (T : MetricOneCurrent
   exact hZero
 
 omit [MeasurableSpace X] in
-private theorem LipschitzTest.exists_lipschitzExtension_along_isometry {φ : X → Y} {U : Set X}
+/-- A real Lipschitz test on an isometric sheet extends to the target with
+the same Lipschitz bound. -/
+theorem LipschitzTest.exists_lipschitzExtension_along_isometry {φ : X → Y} {U : Set X}
     (hIso : Isometry (fun x : U => φ x.val)) (f : LipschitzTest X) :
     ∃ g : LipschitzTest Y,
       g.lipschitzConstant = f.lipschitzConstant ∧ ∀ x ∈ U, g (φ x) = f x := by
@@ -69,6 +71,19 @@ private theorem LipschitzTest.exists_lipschitzExtension_along_isometry {φ : X �
   rw [← he hy]
   simp only [F, dite_eq_left hy, hEq]
 
+/-- Tests which agree across a chart give equal actions whenever the current's
+control is concentrated in the chart and the source coefficient is zero off it. -/
+theorem MetricOneCurrent.pushforward_action_eq_of_eqOn
+    [BorelSpace X] [MeasurableSpace Y] [BorelSpace Y]
+    (T : MetricOneCurrent X) {φ : X → Y} {K : ℝ≥0} (hφ : LipschitzWith K φ)
+    {U : Set X} (hU : IsOpen U) (hControl : ∀ᵐ x ∂(T.control : Measure X), x ∈ U)
+    (f π : LipschitzTest X) (g ρ : LipschitzTest Y) (hf : ∀ x, f x ≠ 0 → x ∈ U)
+    (hg : ∀ x ∈ U, g (φ x) = f x) (hρ : ∀ x ∈ U, ρ (φ x) = π x) :
+    (T.pushforward φ hφ).action g ρ = T.action f π := by
+  change T.action (g.comp φ hφ) (ρ.comp φ hφ) = T.action f π
+  rw [T.action_eq_of_ae_coefficient (hControl.mono fun x hx => hg x hx)]
+  exact T.action_eq_of_eqOn_open_coordinate f hU hf fun x hx => hρ x hx
+
 /-- On an open isometric chart containing the controlling measure, every
 source test localized in the chart can be recovered from the pushforward. -/
 theorem MetricOneCurrent.exists_pushforward_test_of_isometryOn
@@ -82,10 +97,7 @@ theorem MetricOneCurrent.exists_pushforward_test_of_isometryOn
       (T.pushforward φ hφ).action g ρ = T.action f π := by
   obtain ⟨g, hg, hgU⟩ := f.exists_lipschitzExtension_along_isometry hIso
   obtain ⟨ρ, hρ, hρU⟩ := π.exists_lipschitzExtension_along_isometry hIso
-  refine ⟨g, ρ, hg, hρ, ?_⟩
-  change T.action (g.comp φ hφ) (ρ.comp φ hφ) = T.action f π
-  rw [T.action_eq_of_ae_coefficient (hControl.mono fun x hx => hgU x hx)]
-  exact T.action_eq_of_eqOn_open_coordinate f hU hf fun x hx => hρU x hx
+  exact ⟨g, ρ, hg, hρ, T.pushforward_action_eq_of_eqOn hφ hU hControl f π g ρ hf hgU hρU⟩
 
 omit [MeasurableSpace X] in
 /-- A chart coefficient extends by zero on the relative set whenever its
@@ -143,9 +155,6 @@ theorem MetricOneCurrent.exists_relativePushforward_test_of_isometryOn
       (T.pushforward φ hφ).action g ρ = T.action f π := by
   obtain ⟨g, hg, hgU⟩ := f.exists_relativeExtension_along_isometry hIso hDisjoint hCross
   obtain ⟨ρ, _, hρU⟩ := π.exists_lipschitzExtension_along_isometry hIso
-  refine ⟨g, ρ, hg, ?_⟩
-  change T.action (g.comp φ hφ) (ρ.comp φ hφ) = T.action f π
-  rw [T.action_eq_of_ae_coefficient (hControl.mono fun x hx => hgU x hx)]
-  exact T.action_eq_of_eqOn_open_coordinate f hU hf fun x hx => hρU x hx
+  exact ⟨g, ρ, hg, T.pushforward_action_eq_of_eqOn hφ hU hControl f π g ρ hf hgU hρU⟩
 
 end MinMax.MetricCurrent

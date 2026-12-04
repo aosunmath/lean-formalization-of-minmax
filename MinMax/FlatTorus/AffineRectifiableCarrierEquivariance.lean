@@ -12,7 +12,8 @@ variable {G : Type*} [Group G] {basis : LatticeBasis} (A : AffineTorusAction G b
 
 attribute [local instance] torusAmbientPolyhedralFlatGroup
 
-private theorem pushVectorMeasure_restrict_image (g : G) (U : VectorMeasure (Torus basis) Plane)
+/-- Affine pushforward commutes with restriction to the image of a measurable set. -/
+theorem pushVectorMeasure_restrict_image (g : G) (U : VectorMeasure (Torus basis) Plane)
     {S : Set (Torus basis)} (hS : MeasurableSet S) :
     A.pushVectorMeasure g (U.restrict S) = (A.pushVectorMeasure g U).restrict (A.smulHomeomorph g '' S) := by
   let e := A.smulHomeomorph g
