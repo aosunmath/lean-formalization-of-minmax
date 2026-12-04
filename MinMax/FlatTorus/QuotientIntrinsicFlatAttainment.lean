@@ -33,7 +33,8 @@ private theorem exists_lift_eq_of_invariant_finitePerimeterFilling (v : FinitePe
   obtain ⟨u, hu, _⟩ := A.existsUnique_quotientFilling_of_ae_affineInvariant v.val hInv
   exact ⟨⟨u, by rw [hu]; exact v.property⟩, hu⟩
 
-private theorem norm_lift_finitePerimeterFilling : letI := A.torusMulAction
+/-- Lifting a quotient filling multiplies its area by the group order. -/
+theorem norm_lift_finitePerimeterFilling : letI := A.torusMulAction
     ∀ v : A.QuotientFinitePerimeterFilling, ‖(liftTorusOrbitFilling v.val).val‖ =
       (Fintype.card G : ℝ) * ‖v.val.val‖ := by
   let _ := A.torusMulAction
@@ -43,7 +44,8 @@ private theorem norm_lift_finitePerimeterFilling : letI := A.torusMulAction
     eLpNorm_comp_measurePreserving hm measurePreserving_torusOrbitProjection_scaled,
     eLpNorm_one_smul_measure, ENNReal.toReal_mul, ENNReal.toReal_natCast, Nat.card_eq_fintype_card]
 
-private theorem transfer_quotientRelativeFillingProjection : letI := A.torusMulAction
+/-- The transfer of a relative filling boundary is the boundary of its torus lift. -/
+theorem transfer_quotientRelativeFillingProjection : letI := A.torusMulAction
     ∀ v : IndicatorFilling (torusOrbitArea G basis),
       A.relativePolyhedralTransferOneCompletion (A.quotientRelativeFillingProjection hEffective v).val =
         torusIndicatorBoundaryInAmbientCompletion basis (IndicatorFilling.project _ (liftTorusOrbitFilling v)) := by
@@ -56,6 +58,18 @@ private theorem transfer_quotientRelativeFillingProjection : letI := A.torusMulA
   rw [← A.quotientAmbientBoundary_relativePolyhedralBoundaryCompletionIsometry hEffective x, hx]
   change torusIndicatorBoundaryInAmbientCompletion basis (liftTorusOrbitFillingClass (IndicatorFilling.project _ v)) = _
   rw [liftTorusOrbitFillingClass_project]
+
+/-- The quotient area of a finite-perimeter filling bounds the relative
+flat norm of its boundary. -/
+theorem norm_quotientRelativeFillingProjection_le_area : letI := A.torusMulAction
+    ∀ v : A.QuotientFinitePerimeterFilling,
+      ‖(A.quotientRelativeFillingProjection hEffective v.val).val‖ ≤ ‖v.val.val‖ := by
+  let _ := A.torusMulAction
+  intro v
+  have h := norm_torusIndicatorBoundaryInAmbientCompletion_le_area (liftTorusOrbitFilling v.val)
+  rw [← A.transfer_quotientRelativeFillingProjection hEffective, A.norm_transfer_completedRelativeBoundary hEffective,
+    A.norm_lift_finitePerimeterFilling v] at h
+  exact (mul_le_mul_iff_of_pos_left (Nat.cast_pos.mpr (Fintype.card_pos (α := G)) : (0 : ℝ) < Fintype.card G)).mp h
 
 /-- Intrinsic costs of decomposing a relative boundary into a regular carrier and
 the boundary of a quotient filling, with equality imposed in the relative chain group. -/
