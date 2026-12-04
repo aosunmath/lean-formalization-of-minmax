@@ -244,6 +244,7 @@ import MinMax.FlatTorus.FlatOrbifoldOtherNormalForms
 import MinMax.FlatTorus.FlatOrbifoldRotationNormalForms
 import MinMax.FlatTorus.FlatOrbifoldClassification
 import MinMax.FlatTorus.FlatOrbifoldConjugacy
+import MinMax.FlatTorus.FlatOrbifoldReductionConjugacy
 import MinMax.FlatTorus.FlatOrbifoldReflectionUniqueness
 import MinMax.FlatTorus.FlatOrbifoldHigherReversingUniqueness
 import MinMax.FlatTorus.FlatOrbifoldReversingUniqueness
