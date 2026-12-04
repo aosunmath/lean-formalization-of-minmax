@@ -67,6 +67,24 @@ theorem exists_pos_relativeCompletedCycle_boundaryNeighborhood
   change y ∈ A.completedRelativeBoundarySubgroup
   simpa only [sub_add_cancel] using A.completedRelativeBoundarySubgroup.add_mem hB hx
 
+/-- Every completed relative cycle differs from a finite polyhedral
+relative cycle by a completed relative boundary. -/
+theorem exists_polyhedralCycle_sub_mem_completedRelativeBoundaries
+    (hEffective : ∀ g : G, A.linear g = 1 → A.translation g = 0 → g = 1)
+    (x : Completion A.RelativePolyhedralOneChains) (hx : x ∈ A.completedRelativeCycles) :
+    ∃ u : A.RelativePolyhedralOneChains, A.relativePolyhedralBoundaryOne u = 0 ∧
+      x - (u : Completion A.RelativePolyhedralOneChains) ∈ A.completedRelativePolyhedralBoundaries := by
+  obtain ⟨δ, hδ, hFill⟩ := A.exists_pos_relativeCompletedCycle_flatGap hEffective
+  obtain ⟨_, ⟨u, hu, rfl⟩, hDist⟩ :=
+    (Metric.mem_closure_iff.mp ((A.relativeEndpointCompletion_eq_zero_iff x).mp hx)) δ hδ
+  have hU : A.relativeEndpointCompletion (u : Completion A.RelativePolyhedralOneChains) = 0 := by
+    exact (A.relativeEndpointCompletion_eq_zero_iff _).mpr (subset_closure ⟨u, hu, rfl⟩)
+  refine ⟨u, hu, hFill _ ?_ ?_⟩
+  · change A.relativeEndpointCompletion (x - (u : Completion A.RelativePolyhedralOneChains)) = 0
+    rw [map_sub, (show A.relativeEndpointCompletion x = 0 from hx), hU, sub_zero]
+  · rw [← dist_eq_norm]
+    exact hDist
+
 private theorem subset_completedRelativeBoundaries_of_preconnected
     (hEffective : ∀ g : G, A.linear g = 1 → A.translation g = 0 → g = 1)
     (S : Set (Completion A.RelativePolyhedralOneChains)) (hS : IsPreconnected S)

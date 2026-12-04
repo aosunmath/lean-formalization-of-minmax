@@ -91,6 +91,28 @@ theorem hasTorusAmbientMassBound_sInf (x : TorusAmbientFlatChains basis) {B : �
   obtain ⟨P, hDist, hMass⟩ := (show HasTorusAmbientMassBound x b from hb) (ε / 2) (half_pos hε)
   exact ⟨P, hDist.trans (half_lt_self hε), by linarith only [hMass, hLt]⟩
 
+/-- Length on the odd carrier is bounded by the oriented variation measure. -/
+theorem TorusIntegerRectifiableOne.restrict_oddCarrier_le_variation
+    (R : TorusIntegerRectifiableOne basis) :
+    (μH[1] : Measure (Torus basis)).restrict R.oddCarrier ≤ R.toVectorMeasure.variation := by
+  let μ := (μH[1] : Measure (Torus basis))
+  have hRestr : (μ.restrict R.carrier).restrict R.oddCarrier = μ.restrict R.oddCarrier := by
+    rw [Measure.restrict_restrict R.measurableSet_oddCarrier, inter_eq_left.mpr fun _ h => h.1]
+  rw [← hRestr, ← withDensity_indicator_one R.measurableSet_oddCarrier, R.variation_toVectorMeasure]
+  apply withDensity_mono
+  refine Eventually.of_forall fun q => ?_
+  by_cases hq : q ∈ R.oddCarrier
+  · rw [Set.indicator_of_mem hq]
+    change 1 ≤ ((R.multiplicity q).natAbs : ℝ≥0∞)
+    have hn : (R.multiplicity q).natAbs ≠ 0 := by
+      obtain ⟨k, hk⟩ := hq.2
+      intro hzero
+      have hz := Int.natAbs_eq_zero.mp hzero
+      omega
+    exact_mod_cast Nat.one_le_iff_ne_zero.mpr hn
+  · rw [Set.indicator_of_notMem hq]
+    exact bot_le
+
 /-- A rectifiable representative whose mass attains the ambient relaxed mass
 has variation equal to length on its odd-multiplicity carrier. -/
 theorem TorusIntegerRectifiableOne.variation_eq_restrict_oddCarrier_of_ambientMass_minimal
@@ -100,23 +122,7 @@ theorem TorusIntegerRectifiableOne.variation_eq_restrict_oddCarrier_of_ambientMa
   let μ := (μH[1] : Measure (Torus basis))
   have hOddBound : HasTorusAmbientMassBound R.modTwoClass (μ.real R.oddCarrier) :=
     R.modTwoClass_spec.hasAmbientMassBound R.measurableSet_oddCarrier R.length_oddCarrier_lt_top
-  have hOddLe : μ.restrict R.oddCarrier ≤ R.toVectorMeasure.variation := by
-    have hRestr : (μ.restrict R.carrier).restrict R.oddCarrier = μ.restrict R.oddCarrier := by
-      rw [Measure.restrict_restrict R.measurableSet_oddCarrier, inter_eq_left.mpr fun _ h => h.1]
-    rw [← hRestr, ← withDensity_indicator_one R.measurableSet_oddCarrier, R.variation_toVectorMeasure]
-    apply withDensity_mono
-    refine Eventually.of_forall fun q => ?_
-    by_cases hq : q ∈ R.oddCarrier
-    · rw [Set.indicator_of_mem hq]
-      change 1 ≤ ((R.multiplicity q).natAbs : ℝ≥0∞)
-      have hn : (R.multiplicity q).natAbs ≠ 0 := by
-        obtain ⟨k, hk⟩ := hq.2
-        intro hzero
-        have hz := Int.natAbs_eq_zero.mp hzero
-        omega
-      exact_mod_cast Nat.one_le_iff_ne_zero.mpr hn
-    · rw [Set.indicator_of_notMem hq]
-      exact bot_le
+  have hOddLe := R.restrict_oddCarrier_le_variation
   let _ : IsFiniteMeasure (μ.restrict R.oddCarrier) := ⟨by rw [Measure.restrict_apply_univ]; exact R.length_oddCarrier_lt_top⟩
   symm
   apply Measure.eq_of_le_of_measure_univ_eq hOddLe

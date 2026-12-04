@@ -133,4 +133,26 @@ theorem exists_relativePolyhedralVariation_eq_hausdorff_restrict
     rw [hMeasure, A.normalizedOrbitMeasure_hausdorff_restrict T hTm hStable
       (fun z hz => (A.mem_regularOrbitLocus_torusOrbitProjection_iff z).mp hz.2), hProj]
 
+/-- A reduced relative polyhedral transfer has zero length over the singular orbits. -/
+theorem torusPolyhedralModTwoVariation_relativeTransfer_singular_eq_zero
+    (hEffective : ∀ g : G, A.linear g = 1 → A.translation g = 0 → g = 1)
+    (x : A.RelativePolyhedralOneChains) :
+    letI := A.torusMulAction
+    letI := A.orbitMetric
+    torusPolyhedralModTwoVariation (A.relativePolyhedralTransferOne x)
+      (torusOrbitProjection G basis ⁻¹' A.regularOrbitLocus)ᶜ = 0 := by
+  let _ := A.torusMulAction
+  let _ := A.orbitMetric
+  obtain ⟨s, _, hD, hVar⟩ := A.exists_relativePolyhedralVariation_eq_hausdorff_restrict hEffective x
+  let D := (⋃ P ∈ s, torusOrbitProjection G basis '' P.carrier) ∩ A.regularOrbitLocus
+  let μ := torusPolyhedralModTwoVariation (A.relativePolyhedralTransferOne x)
+  have hReg : MeasurableSet A.regularOrbitLocus := A.isOpen_regularOrbitLocus.measurableSet
+  have hNull : A.normalizedOrbitMeasure μ A.regularOrbitLocusᶜ = 0 := by
+    change A.relativePolyhedralVariation x A.regularOrbitLocusᶜ = 0
+    rw [hVar, Measure.restrict_apply hReg.compl]
+    exact measure_mono_null (show A.regularOrbitLocusᶜ ∩ D ⊆ ∅ from fun _ hx => (hx.1 hx.2.2).elim)
+      measure_empty
+  rw [A.normalizedOrbitMeasure_apply μ _ hReg.compl, preimage_compl, div_eq_mul_inv] at hNull
+  exact (mul_eq_zero.mp hNull).resolve_right (ENNReal.inv_ne_zero.mpr (ENNReal.natCast_ne_top _))
+
 end MinMax.FlatTorus.AffineTorusAction
