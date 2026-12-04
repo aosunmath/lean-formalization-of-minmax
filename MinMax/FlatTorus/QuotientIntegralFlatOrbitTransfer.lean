@@ -43,6 +43,37 @@ private theorem signedAffineIntegerAreaDensity_mul (g h : G) (u : torusIntegerAr
     rw [mul_inv_rev, mul_smul]
   rw [h₁, h₂, h₃, hx, hδ, mul_assoc]
 
+private theorem densityParity_signedAffineIntegerAreaDensity
+    (g : G) (u : torusIntegerAreaDensities basis) :
+    densityParity (A.signedAffineIntegerAreaDensity g u).val =
+      A.transportDensity g 1 (densityParity u.val) := by
+  let v := A.signedAffineIntegerAreaDensity g u
+  let w := A.transportDensity g 1 u.val
+  rw [A.transportDensity_one_densityParity]
+  rcases det_isometry_eq_one_or_neg_one (A.linear g) with hDet | hDet
+  · change densityParity (A.transportDensity g _ u.val) = _
+    rw [hDet]
+  · have hV : v.val = -w := by
+      change A.transportDensity g (LinearMap.det (A.linear g).toLinearMap) u.val = -A.transportDensity g 1 u.val
+      rw [hDet]
+      simp only [transportDensity, neg_one_smul, one_smul]
+    have hInt : ∀ᵐ x ∂latticeArea basis, ∃ k : ℤ, w x = k := by
+      have h := ae_integerDensity_neg v.property
+      simpa only [hV, neg_neg] using h
+    rw [hV, densityParity_neg _ hInt]
+
+/-- The parity filling of an invariant signed top density is invariant
+under the ordinary, unsigned affine action on indicators. -/
+theorem transportIndicatorFilling_densityParity_of_signedInvariant
+    (g : G) (u : torusIntegerAreaDensities basis)
+    (hInv : A.transportDensity g (LinearMap.det (A.linear g).toLinearMap) u.val = u.val) :
+    A.transportIndicatorFilling g (densityParityFilling u.val u.property) =
+      densityParityFilling u.val u.property := by
+  have h : A.signedAffineIntegerAreaDensity g u = u := Subtype.ext hInv
+  apply Subtype.ext
+  change A.transportDensity g 1 (densityParity u.val) = densityParity u.val
+  rw [← A.densityParity_signedAffineIntegerAreaDensity, h]
+
 /-- The mod-two boundary of a signed affine top-density push is the affine
 push of the original mod-two boundary, without any boundary mass assumption. -/
 private theorem ambientBoundary_signedAffineIntegerAreaDensity
@@ -50,29 +81,34 @@ private theorem ambientBoundary_signedAffineIntegerAreaDensity
     torusIntegerDensityAmbientBoundary basis (A.signedAffineIntegerAreaDensity g u) =
       A.pushAmbientFlatChain g (torusIntegerDensityAmbientBoundary basis u) := by
   let v := A.signedAffineIntegerAreaDensity g u
-  let w := A.transportDensity g 1 u.val
-  have hSigned : densityParity v.val = A.transportDensity g 1 (densityParity u.val) := by
-    rw [A.transportDensity_one_densityParity]
-    rcases det_isometry_eq_one_or_neg_one (A.linear g) with hDet | hDet
-    · change densityParity (A.transportDensity g _ u.val) = _
-      rw [hDet]
-    · have hV : v.val = -w := by
-        change A.transportDensity g (LinearMap.det (A.linear g).toLinearMap) u.val = -A.transportDensity g 1 u.val
-        rw [hDet]
-        simp only [transportDensity, neg_one_smul, one_smul]
-      have hInt : ∀ᵐ x ∂latticeArea basis, ∃ k : ℤ, w x = k := by
-        have h := ae_integerDensity_neg v.property
-        simpa only [hV, neg_neg] using h
-      rw [hV, densityParity_neg _ hInt]
   change torusIndicatorBoundaryInAmbientCompletion basis
     (IndicatorFilling.project _ (densityParityFilling v.val v.property)) =
     A.pushAmbientFlatChain g (torusIndicatorBoundaryInAmbientCompletion basis
       (IndicatorFilling.project _ (densityParityFilling u.val u.property)))
   rw [A.pushAmbientFlatChain_indicatorBoundary, A.transportIndicatorComplementClass_project]
   exact congrArg (torusIndicatorBoundaryInAmbientCompletion basis)
-    (congrArg (IndicatorFilling.project (latticeArea basis)) (Subtype.ext hSigned))
+    (congrArg (IndicatorFilling.project (latticeArea basis))
+      (Subtype.ext (A.densityParity_signedAffineIntegerAreaDensity g u)))
 
 variable [Fintype G]
+
+/-- Transfer of a projected density boundary is the parity boundary of the
+signed affine orbit sum of that density. -/
+theorem relativeTransfer_projectedDensityBoundary_eq_of_signedOrbitSum
+    (u v : torusIntegerAreaDensities basis)
+    (hV : v.val = ∑ g : G, A.transportDensity g (LinearMap.det (A.linear g).toLinearMap) u.val) :
+    A.relativePolyhedralTransferOneCompletion
+      (A.projectRelativePolyhedralOneCompletion (torusIntegerDensityAmbientBoundary basis u)) =
+        torusIntegerDensityAmbientBoundary basis v := by
+  classical
+  have hv : v = ∑ g : G, A.signedAffineIntegerAreaDensity g u := by
+    apply Subtype.ext
+    have hSum : (∑ g : G, A.signedAffineIntegerAreaDensity g u).val =
+        ∑ g : G, A.transportDensity g (LinearMap.det (A.linear g).toLinearMap) u.val :=
+      map_sum (torusIntegerAreaDensities basis).subtype _ _
+    exact hV.trans hSum.symm
+  rw [A.relativePolyhedralTransferOneCompletion_project, hv]
+  simp only [map_sum, A.ambientBoundary_signedAffineIntegerAreaDensity, A.orbitAmbientTransfer_apply]
 
 /-- The affine orbit sum of an integer rectifiable torus measure has an
 integer rectifiable presentation whose parity class is the orbit transfer. -/

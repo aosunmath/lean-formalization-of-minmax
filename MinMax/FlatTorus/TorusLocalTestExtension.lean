@@ -14,6 +14,76 @@ open Filter Function MeasureTheory Metric Set Topology
 
 variable {basis : LatticeBasis}
 
+/-- A compactly supported scalar test inside an injective covering sheet
+extends by zero to a smooth torus test with the same pointwise bound. -/
+theorem exists_differentiableTorusTest_extending_planar (V : Set Plane) (hV : IsOpen V)
+    (hInj : InjOn (fun p : Plane => (p : Torus basis)) V)
+    (ψ : Plane → ℝ) (hψ : ContDiff ℝ 1 ψ) (hψC : HasCompactSupport ψ)
+    (hSupp : tsupport ψ ⊆ V) (B : ℝ) (hB : 0 ≤ B) (hBound : ∀ p, ‖ψ p‖ ≤ B) :
+    ∃ η : C(Torus basis, ℝ), η ∈ differentiableTestAlgebra basis ∧
+      (∀ p ∈ V, η (p : Torus basis) = ψ p) ∧
+      tsupport (fun q => η q) ⊆ (fun p : Plane => (p : Torus basis)) '' tsupport ψ ∧
+      (∀ q, ‖η q‖ ≤ B) := by
+  classical
+  let π (p : Plane) := (p : Torus basis)
+  let K := π '' tsupport ψ
+  have hπ : Continuous π := QuotientAddGroup.continuous_mk
+  have hK : IsClosed K := (hψC.isCompact.image hπ).isClosed
+  let η (q : Torus basis) : ℝ :=
+    if h : q ∈ π '' V then ψ (Classical.choose h) else 0
+  have hIn (p : Plane) (hp : p ∈ V) : η (π p) = ψ p := by
+    have he : π p ∈ π '' V := mem_image_of_mem π hp
+    have hChoice := Classical.choose_spec he
+    dsimp only [η]
+    rw [dite_eq_left he, hInj hChoice.1 hp hChoice.2]
+  have hOut (q : Torus basis) (hq : q ∉ K) : η q = 0 := by
+    by_cases h : q ∈ π '' V
+    · have hChoice := Classical.choose_spec h
+      have hOff : Classical.choose h ∉ tsupport ψ := fun hOn => hq ⟨_, hOn, hChoice.2⟩
+      dsimp only [η]
+      rw [dite_eq_left h]
+      exact notMem_support.mp (fun he => hOff (subset_tsupport ψ he))
+    · exact dite_eq_right h
+  have hη : ContDiff ℝ 1 (η ∘ π) := by
+    apply contDiff_iff_contDiffAt.mpr
+    intro x
+    by_cases hx : π x ∈ K
+    · obtain ⟨y, hy, he⟩ := hx
+      let d := y - x
+      have hDiag : x + d = y := by dsimp [d]; abel
+      have hz : π d = 0 := by
+        change (y : Torus basis) = (x : Torus basis) at he
+        change ((y - x : Plane) : Torus basis) = 0
+        rw [QuotientAddGroup.mk_sub, he, sub_self]
+      have hπd (p : Plane) : π (p + d) = π p := by
+        change ((p + d : Plane) : Torus basis) = (p : Torus basis)
+        rw [QuotientAddGroup.mk_add, show (d : Torus basis) = 0 from hz, add_zero]
+      have hL : ContDiff ℝ 1 (fun p => ψ (p + d)) := hψ.comp (contDiff_id.add contDiff_const)
+      apply hL.contDiffAt.congr_of_eventuallyEq
+      have hNear := (continuous_id.add continuous_const).continuousAt (x := x).eventually
+        (hV.mem_nhds (hDiag.symm ▸ hSupp hy))
+      filter_upwards [hNear] with p hp
+      change η (π p) = ψ (p + d)
+      rw [← hπd p, hIn (p + d) hp]
+    · apply (contDiffAt_const (c := (0 : ℝ))).congr_of_eventuallyEq
+      filter_upwards [hπ.continuousAt (x := x).eventually (hK.isOpen_compl.mem_nhds hx)] with p hp
+      exact hOut (π p) hp
+  have hCont : Continuous η :=
+    (QuotientAddGroup.isQuotientMap_mk (lattice basis).toAddSubgroup).continuous_iff.mpr hη.continuous
+  refine ⟨⟨η, hCont⟩, hη, hIn, ?_, ?_⟩
+  · apply hK.closure_subset_iff.mpr
+    intro q hq
+    by_contra h
+    exact hq (hOut q h)
+  · intro q
+    change ‖η q‖ ≤ B
+    by_cases h : q ∈ π '' V
+    · obtain ⟨p, hp, rfl⟩ := h
+      rw [hIn p hp]
+      exact hBound p
+    · rw [hOut q (fun hK => h ((image_mono (f := π) hSupp) hK)), norm_zero]
+      exact hB
+
 /-- A compactly supported test inside an injective covering sheet extends by
 zero to a smooth torus test with the same pointwise bound. -/
 theorem exists_smoothTorusOneForm_extending_planar_test (V : Set Plane) (hV : IsOpen V)

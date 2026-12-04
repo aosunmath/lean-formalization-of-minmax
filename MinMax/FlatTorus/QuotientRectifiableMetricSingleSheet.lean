@@ -55,13 +55,14 @@ theorem preimage_regularOrbitLocus_eq_iUnion_smul_sheet
     exact hyRegular
 
 omit [Finite G] in
-/-- Distinct translates of an injective regular orbit sheet are disjoint. -/
-theorem pairwise_disjoint_smul_sheet
+/-- Distinct translates of an injective sheet over a regular orbit set are
+disjoint. -/
+theorem pairwise_disjoint_smul_regular_partial_sheet
     (F : Set (Torus basis))
     (hFInj : letI := A.torusMulAction
       Set.InjOn (torusOrbitProjection G basis) F)
     (hFImage : letI := A.torusMulAction
-      torusOrbitProjection G basis '' F = A.regularOrbitLocus) :
+      torusOrbitProjection G basis '' F ⊆ A.regularOrbitLocus) :
     letI := A.torusMulAction
     Pairwise (Disjoint on fun g : G => A.smulHomeomorph g '' F) := by
   let _ := A.torusMulAction
@@ -84,13 +85,24 @@ theorem pairwise_disjoint_smul_sheet
   change k • y = x at hkz
   have hFix : (k⁻¹ * g) • y = y := by
     rw [mul_smul, hgy, ← hkz, inv_smul_smul]
-  have hyRegular : q y ∈ A.regularOrbitLocus := by
-    rw [← hFImage]
-    exact mem_image_of_mem q hyF
+  have hyRegular : q y ∈ A.regularOrbitLocus := hFImage (mem_image_of_mem q hyF)
   have hStab := A.stabilizer_eq_bot_of_projection_mem_regularOrbitLocus y hyRegular
   have hm : k⁻¹ * g ∈ MulAction.stabilizer G y := hFix
   rw [hStab, Subgroup.mem_bot] at hm
   exact hgk (inv_mul_eq_one.mp hm).symm
+
+omit [Finite G] in
+/-- Distinct translates of a regular orbit sheet are disjoint. -/
+theorem pairwise_disjoint_smul_sheet
+    (F : Set (Torus basis))
+    (hFInj : letI := A.torusMulAction
+      Set.InjOn (torusOrbitProjection G basis) F)
+    (hFImage : letI := A.torusMulAction
+      torusOrbitProjection G basis '' F = A.regularOrbitLocus) :
+    letI := A.torusMulAction
+    Pairwise (Disjoint on fun g : G => A.smulHomeomorph g '' F) := by
+  let _ := A.torusMulAction
+  exact A.pairwise_disjoint_smul_regular_partial_sheet F hFInj hFImage.le
 
 /-- A length-preserving rectifiable regular Borel sheet whose affine
 translates are an exact disjoint partition of the regular preimage. -/
