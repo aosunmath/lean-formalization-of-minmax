@@ -606,6 +606,9 @@ import MinMax.FlatTorus.QuotientIntrinsicRectifiableLift
 import MinMax.FlatTorus.QuotientIntrinsicRectifiableCycles
 import MinMax.FlatTorus.QuotientIntrinsicRectifiableFlatDistance
 import MinMax.FlatTorus.QuotientIntrinsicMetricCycleEquivalence
+import MinMax.FlatTorus.QuotientIntrinsicMetricZeroComponent
+import MinMax.FlatTorus.QuotientIntrinsicMetricSpectrum
+import MinMax.FlatTorus.PlanarTopDegreeCurrent
 import MinMax.FlatTorus.QuotientIntrinsicBoundarySpectrum
 import MinMax.FlatTorus.QuotientIntrinsicSimplicialSpectrum
 import MinMax.FlatTorus.RectangularHalfTurnStabilizers
@@ -740,6 +743,7 @@ import MinMax.VolumeSpectrum.ScaledGridFaces
 import MinMax.VolumeSpectrum.ScaledGridGluing
 import MinMax.VolumeSpectrum.FiniteOrbitFundamentalDomain
 import MinMax.VolumeSpectrum.CoverPowerOverBase
+import MinMax.VolumeSpectrum.CoverPowerPullbackComposition
 import MinMax.VolumeSpectrum.IndicatorCoverProximity
 import MinMax.VolumeSpectrum.IndicatorClassL1Metric
 import MinMax.VolumeSpectrum.InvariantCoverPathLift
