@@ -32,19 +32,27 @@ def IsRegularPlanarFilling (U : PlanarIntegerSheetFilling) :
 /-- The cost of an intrinsic decomposition is the control mass of its
 one-current remainder plus the area of its planar filling. The doubling
 witness has its own intrinsic remainder and integer planar filling. -/
-def relativeIntrinsicMixedFlatCosts (T : TorusIntegerFlatPresentation basis) :
+def relativeIntrinsicMixedActionCosts :
     letI := A.torusMulAction
     letI := A.orbitMetric
-    Set (MetricOneCurrent (TorusOrbit G basis)) → Set ℝ := by
+    ({f : LipschitzTest (TorusOrbit G basis) // A.IsRelativeCoefficientTest f} →
+      LipschitzTest (TorusOrbit G basis) → ℝ) → Set (MetricOneCurrent (TorusOrbit G basis)) → Set ℝ := by
   let _ := A.torusMulAction
   let _ := A.orbitMetric
-  exact fun C => {c | ∃ (R H : MetricOneCurrent (TorusOrbit G basis)) (U W : PlanarIntegerSheetFilling),
+  exact fun a C => {c | ∃ (R H : MetricOneCurrent (TorusOrbit G basis)) (U W : PlanarIntegerSheetFilling),
     R ∈ C ∧ H ∈ C ∧ A.IsRegularPlanarFilling U ∧ A.IsRegularPlanarFilling W ∧
     (∀ (f : {f : LipschitzTest (TorusOrbit G basis) // A.IsRelativeCoefficientTest f}) π,
-      A.relativeProjectedMixedAction T f π -
+      a f π -
         2 * (H.action f.val π + A.quotientPlanarDensityBoundary W.sheet W.density f.val π) =
       R.action f.val π + A.quotientPlanarDensityBoundary U.sheet U.density f.val π) ∧
     c = (R.control : Measure (TorusOrbit G basis)).real univ + ‖U.density‖}
+
+/-- Intrinsic flat costs of the action of a projected mixed presentation. -/
+def relativeIntrinsicMixedFlatCosts (T : TorusIntegerFlatPresentation basis) :
+    letI := A.torusMulAction
+    letI := A.orbitMetric
+    Set (MetricOneCurrent (TorusOrbit G basis)) → Set ℝ :=
+  A.relativeIntrinsicMixedActionCosts (A.relativeProjectedMixedAction T)
 
 /-- Sharp action-preserving lifts of the intrinsic one-current remainders
 transport any intrinsic mixed cost to a projected cost of no greater size. -/

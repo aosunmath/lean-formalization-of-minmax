@@ -30,9 +30,9 @@ end MinMax.MetricCurrent.MetricOneCurrent
 
 namespace MinMax.FlatTorus.AffineTorusAction
 
-open MeasureTheory Set
+open Filter Function MeasureTheory Set unitInterval
 open MinMax.MetricCurrent
-open scoped NNReal
+open scoped ENNReal NNReal
 
 variable {G : Type*} [Group G] [Fintype G] {basis : LatticeBasis} (A : AffineTorusAction G basis)
 
@@ -146,5 +146,41 @@ theorem exists_intrinsic_integerRectifiable_of_formal_relative_cycle
   obtain ⟨T, hT, _, hTE, hAction⟩ := A.exists_intrinsic_integerRectifiable_with_projected_endpoint hEffective R d hEnd
   refine ⟨T, R, _, hT, hTE, ?_, hR, hAction⟩
   exact (A.completedRelativeCycle_iff_even_intrinsic_endpoint R T _ hTE hAction).mp (hR.symm ▸ hx)
+
+/-- A regular carrier class has an independently integer-rectifiable
+representative with control equal to its full Hausdorff length measure. -/
+theorem HasQuotientRegularCarrierClass.exists_intrinsic_rectifiable_representative
+    {x : UniformSpace.Completion A.RelativePolyhedralOneChains} :
+    letI := A.torusMulAction
+    letI := A.orbitMetric
+    ∀ {S : Set (TorusOrbit G basis)}, MeasurableSet S → A.HasQuotientRegularCarrierClass S x →
+    ∃ R : TorusIntegerRectifiableOne basis,
+      (A.quotientRectifiableMetricOneCurrent R).IsIntegerRectifiable ∧
+      A.projectRelativePolyhedralOneCompletion R.modTwoClass = x ∧
+      ((A.quotientRectifiableMetricOneCurrent R).control : Measure (TorusOrbit G basis)) =
+        (μH[1] : Measure (TorusOrbit G basis)).restrict S := by
+  let _ := A.torusMulAction
+  let _ := A.orbitMetric
+  intro S hS hClass
+  obtain ⟨R, hR, hControl⟩ := hClass.exists_rectifiableMetricRepresentative A hS
+  obtain ⟨_, _, γ, K, hLip, hNull⟩ := hClass.exists_lipschitz_cover A
+  refine ⟨R, ⟨?_, A.quotientRectifiableMetricOneCurrent_hasIntegerIntervalCoordinates R⟩, hR, hControl⟩
+  rw [MetricOneCurrent.HasRectifiableControl, hControl]
+  let η (n : ℕ) : ℝ → TorusOrbit G basis := γ n ∘ projIcc 0 1 zero_le_one
+  have hη (n : ℕ) : LipschitzWith (K n) (η n) := by
+    simpa only [η, mul_one] using (hLip n).comp (LipschitzWith.projIcc zero_le_one)
+  refine ⟨Measure.absolutelyContinuous_of_le Measure.restrict_le_self,
+    η, fun _ => Icc 0 1, K, fun n => (hη n).lipschitzOnWith, ?_⟩
+  have hImage (n : ℕ) : η n '' Icc 0 1 = range (γ n) := by
+    ext z
+    constructor
+    · rintro ⟨t, _, rfl⟩
+      exact mem_range_self (projIcc 0 1 zero_le_one t)
+    · rintro ⟨t, rfl⟩
+      exact ⟨t, t.property, congrArg (γ n) (projIcc_of_mem zero_le_one t.property)⟩
+  simp only [hImage]
+  apply ae_iff.mpr
+  change ((μH[1] : Measure (TorusOrbit G basis)).restrict S) (⋃ n, range (γ n))ᶜ = 0
+  rwa [Measure.restrict_apply' hS, inter_comm]
 
 end MinMax.FlatTorus.AffineTorusAction
