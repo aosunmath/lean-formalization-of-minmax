@@ -631,6 +631,7 @@ import MinMax.FlatTorus.QuotientIntrinsicAreaCurrentRepresentation
 import MinMax.FlatTorus.QuotientMetricCurrentFlatCosts
 import MinMax.FlatTorus.QuotientIntrinsicMetricFlatComparison
 import MinMax.FlatTorus.TorusDeRhamFlatAreaContinuity
+import MinMax.FlatTorus.TorusManuscriptVarifoldObstruction
 import MinMax.FlatTorus.QuotientIntrinsicBoundarySpectrum
 import MinMax.FlatTorus.QuotientIntrinsicSimplicialSpectrum
 import MinMax.FlatTorus.RectangularHalfTurnStabilizers
