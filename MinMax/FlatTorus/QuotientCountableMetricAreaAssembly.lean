@@ -52,9 +52,9 @@ variable {G : Type*} [Group G] [Finite G] (A : AffineTorusAction G basis)
 /-- Summable integer densities supported on pairwise disjoint torus pieces
 assemble to one integer filling, with the sum of the component masses and
 the sum of their projected actions on each quotient test triple. -/
-theorem exists_quotientMetricAreaAction_of_disjoint_densities
-    (D : ℕ → Set (Torus basis)) (hDis : Pairwise (Disjoint on D))
-    (u : ℕ → Lp ℝ 1 (latticeArea basis))
+theorem exists_quotientMetricAreaAction_of_disjoint_densities {ι : Type*} [Countable ι]
+    (D : ι → Set (Torus basis)) (hDis : Pairwise (Disjoint on D))
+    (u : ι → Lp ℝ 1 (latticeArea basis))
     (hSupport : ∀ n, ∀ᵐ q ∂latticeArea basis, q ∉ D n → u n q = 0)
     (hInteger : ∀ n, ∀ᵐ q ∂latticeArea basis, ∃ k : ℤ, u n q = k)
     (hFinite : (∑' n, ‖u n‖ₑ) < ∞) :
@@ -78,7 +78,7 @@ theorem exists_quotientMetricAreaAction_of_disjoint_densities
     · rw [hq, tsum_eq_single n]
       exact fun m hmn => hOff m (fun hm => disjoint_left.mp (hDis hmn) hm hn)
     · rw [hq]
-      have hZero (n : ℕ) : u n q = 0 := hOff n (fun hn => h (mem_iUnion.mpr ⟨n, hn⟩))
+      have hZero (n : ι) : u n q = 0 := hOff n (fun hn => h (mem_iUnion.mpr ⟨n, hn⟩))
       simp only [hZero, tsum_zero]
   have hInt : ∀ᵐ q ∂μ, ∃ k : ℤ, v q = k := by
     filter_upwards [hRead, ae_all_iff.mpr hInteger] with q hq hI
@@ -93,7 +93,7 @@ theorem exists_quotientMetricAreaAction_of_disjoint_densities
       rw [hq.1 n hn, tsum_eq_single n]
       intro m hmn
       rw [hOff m (fun hm => disjoint_left.mp (hDis hmn) hm hn), enorm_zero]
-    · have hZero (n : ℕ) : u n q = 0 := hOff n (fun hn => hMem (mem_iUnion.mpr ⟨n, hn⟩))
+    · have hZero (n : ι) : u n q = 0 := hOff n (fun hn => hMem (mem_iUnion.mpr ⟨n, hn⟩))
       simp only [hq.2 hMem, hZero, enorm_zero, tsum_zero]
   refine ⟨⟨v, hInt⟩, ?_, ?_⟩
   · change ‖v‖ₑ = _

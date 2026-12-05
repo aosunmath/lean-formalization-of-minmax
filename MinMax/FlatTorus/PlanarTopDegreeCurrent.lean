@@ -81,13 +81,15 @@ noncomputable def planeAffineTest (a₀ a₁ c : ℝ) : LipschitzTest Plane :=
 
 This is only the open-chart criterion: it specifies an integrable real
 multiplicity which is integer-valued almost everywhere and represents the
-oriented identity-coordinate evaluations.  It does not assume a representation
-of the current on arbitrary coordinate pairs. -/
+oriented identity-coordinate evaluations for coefficients integrable against
+the control and after multiplication by the density.  It does not assume a
+representation of the current on arbitrary coordinate pairs. -/
 structure IntegralPlanarIdentityChart (T : MetricTwoCurrent Plane) where
   multiplicity : Plane → ℝ
   integrable_multiplicity : Integrable multiplicity
   integer_valued : ∀ᵐ x ∂(volume : Measure Plane), ∃ z : ℤ, multiplicity x = z
   identity_action : ∀ f,
+    Integrable (fun x => |f x|) (T.control : Measure Plane) →
     Integrable (fun x => multiplicity x * f x) →
     T.action f (planeCoordinate 0) (planeCoordinate 1) =
       ∫ x, multiplicity x * f x

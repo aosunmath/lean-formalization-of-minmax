@@ -609,6 +609,12 @@ import MinMax.FlatTorus.QuotientIntrinsicMetricCycleEquivalence
 import MinMax.FlatTorus.QuotientIntrinsicMetricZeroComponent
 import MinMax.FlatTorus.QuotientIntrinsicMetricSpectrum
 import MinMax.FlatTorus.PlanarTopDegreeCurrent
+import MinMax.FlatTorus.PlanarTopDegreeMass
+import MinMax.FlatTorus.PlanarLipschitzJacobianPartition
+import MinMax.FlatTorus.QuotientHausdorffAreaControl
+import MinMax.FlatTorus.QuotientRegularPlanarCoordinates
+import MinMax.FlatTorus.QuotientMetricTwoCurrentTransport
+import MinMax.FlatTorus.QuotientTopDegreeSheetAssembly
 import MinMax.FlatTorus.QuotientIntrinsicBoundarySpectrum
 import MinMax.FlatTorus.QuotientIntrinsicSimplicialSpectrum
 import MinMax.FlatTorus.RectangularHalfTurnStabilizers
