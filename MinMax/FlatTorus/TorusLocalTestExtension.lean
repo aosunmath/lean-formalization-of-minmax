@@ -15,12 +15,12 @@ open Filter Function MeasureTheory Metric Set Topology
 variable {basis : LatticeBasis}
 
 /-- A compactly supported scalar test inside an injective covering sheet
-extends by zero to a smooth torus test with the same pointwise bound. -/
-theorem exists_differentiableTorusTest_extending_planar (V : Set Plane) (hV : IsOpen V)
+extends by zero while preserving its differentiability class and bound. -/
+theorem exists_contDiffTorusTest_extending_planar {n : WithTop ℕ∞} (V : Set Plane) (hV : IsOpen V)
     (hInj : InjOn (fun p : Plane => (p : Torus basis)) V)
-    (ψ : Plane → ℝ) (hψ : ContDiff ℝ 1 ψ) (hψC : HasCompactSupport ψ)
+    (ψ : Plane → ℝ) (hψ : ContDiff ℝ n ψ) (hψC : HasCompactSupport ψ)
     (hSupp : tsupport ψ ⊆ V) (B : ℝ) (hB : 0 ≤ B) (hBound : ∀ p, ‖ψ p‖ ≤ B) :
-    ∃ η : C(Torus basis, ℝ), η ∈ differentiableTestAlgebra basis ∧
+    ∃ η : C(Torus basis, ℝ), ContDiff ℝ n (fun p : Plane => η (p : Torus basis)) ∧
       (∀ p ∈ V, η (p : Torus basis) = ψ p) ∧
       tsupport (fun q => η q) ⊆ (fun p : Plane => (p : Torus basis)) '' tsupport ψ ∧
       (∀ q, ‖η q‖ ≤ B) := by
@@ -44,7 +44,7 @@ theorem exists_differentiableTorusTest_extending_planar (V : Set Plane) (hV : Is
       rw [dite_eq_left h]
       exact notMem_support.mp (fun he => hOff (subset_tsupport ψ he))
     · exact dite_eq_right h
-  have hη : ContDiff ℝ 1 (η ∘ π) := by
+  have hη : ContDiff ℝ n (η ∘ π) := by
     apply contDiff_iff_contDiffAt.mpr
     intro x
     by_cases hx : π x ∈ K
@@ -58,7 +58,7 @@ theorem exists_differentiableTorusTest_extending_planar (V : Set Plane) (hV : Is
       have hπd (p : Plane) : π (p + d) = π p := by
         change ((p + d : Plane) : Torus basis) = (p : Torus basis)
         rw [QuotientAddGroup.mk_add, show (d : Torus basis) = 0 from hz, add_zero]
-      have hL : ContDiff ℝ 1 (fun p => ψ (p + d)) := hψ.comp (contDiff_id.add contDiff_const)
+      have hL : ContDiff ℝ n (fun p => ψ (p + d)) := hψ.comp (contDiff_id.add contDiff_const)
       apply hL.contDiffAt.congr_of_eventuallyEq
       have hNear := (continuous_id.add continuous_const).continuousAt (x := x).eventually
         (hV.mem_nhds (hDiag.symm ▸ hSupp hy))
@@ -83,6 +83,18 @@ theorem exists_differentiableTorusTest_extending_planar (V : Set Plane) (hV : Is
       exact hBound p
     · rw [hOut q (fun hK => h ((image_mono (f := π) hSupp) hK)), norm_zero]
       exact hB
+
+/-- A compactly supported differentiable test inside an injective covering
+sheet extends by zero to a differentiable torus test. -/
+theorem exists_differentiableTorusTest_extending_planar (V : Set Plane) (hV : IsOpen V)
+    (hInj : InjOn (fun p : Plane => (p : Torus basis)) V)
+    (ψ : Plane → ℝ) (hψ : ContDiff ℝ 1 ψ) (hψC : HasCompactSupport ψ)
+    (hSupp : tsupport ψ ⊆ V) (B : ℝ) (hB : 0 ≤ B) (hBound : ∀ p, ‖ψ p‖ ≤ B) :
+    ∃ η : C(Torus basis, ℝ), η ∈ differentiableTestAlgebra basis ∧
+      (∀ p ∈ V, η (p : Torus basis) = ψ p) ∧
+      tsupport (fun q => η q) ⊆ (fun p : Plane => (p : Torus basis)) '' tsupport ψ ∧
+      (∀ q, ‖η q‖ ≤ B) :=
+  exists_contDiffTorusTest_extending_planar V hV hInj ψ hψ hψC hSupp B hB hBound
 
 /-- A compactly supported test inside an injective covering sheet extends by
 zero to a smooth torus test with the same pointwise bound. -/

@@ -32,6 +32,85 @@ private theorem integrable_interval_testPair {w : ℝ → ℝ} (hw : Integrable 
     (measurable_deriv (π : ℝ → ℝ)).aestronglyMeasurable
     (Eventually.of_forall fun _ => norm_deriv_le_of_lipschitz π.lipschitzWith)
 
+/-- A real test-pair action is represented by an integrable integer weight
+on the unit interval. -/
+def HasIntegerIntervalWeight (P : LipschitzTest ℝ → LipschitzTest ℝ → ℝ) : Prop :=
+  ∃ (w : ℝ → ℝ) (hw : Integrable w intervalMeasure),
+    Measurable w ∧ (∀ᵐ t ∂intervalMeasure, ∃ k : ℤ, w t = k) ∧
+    P = (weightedIntervalMetricOneCurrent zero_le_one w hw).action
+
+theorem hasIntegerIntervalWeight_zero :
+    HasIntegerIntervalWeight (0 : LipschitzTest ℝ → LipschitzTest ℝ → ℝ) := by
+  refine ⟨0, integrable_zero _ _ _, measurable_const, Eventually.of_forall (fun _ => ⟨0, by simp⟩), ?_⟩
+  funext f π
+  change 0 = ∫ t, (0 : ℝ) * f t * deriv π t ∂intervalMeasure
+  simp
+
+theorem HasIntegerIntervalWeight.add {P Q : LipschitzTest ℝ → LipschitzTest ℝ → ℝ}
+    (hP : HasIntegerIntervalWeight P) (hQ : HasIntegerIntervalWeight Q) : HasIntegerIntervalWeight (P + Q) := by
+  obtain ⟨u, hu, huM, huZ, rfl⟩ := hP
+  obtain ⟨v, hv, hvM, hvZ, rfl⟩ := hQ
+  refine ⟨u + v, hu.add hv, huM.add hvM, ?_, ?_⟩
+  · filter_upwards [huZ, hvZ] with t ht hs
+    obtain ⟨k, hk⟩ := ht
+    obtain ⟨l, hl⟩ := hs
+    exact ⟨k + l, by simp [hk, hl]⟩
+  · funext f π
+    change (∫ t, u t * f t * deriv π t ∂intervalMeasure) +
+      (∫ t, v t * f t * deriv π t ∂intervalMeasure) =
+        ∫ t, (u t + v t) * f t * deriv π t ∂intervalMeasure
+    simp only [add_mul]
+    exact (integral_add (integrable_interval_testPair hu f π) (integrable_interval_testPair hv f π)).symm
+
+theorem HasIntegerIntervalWeight.neg {P : LipschitzTest ℝ → LipschitzTest ℝ → ℝ}
+    (hP : HasIntegerIntervalWeight P) : HasIntegerIntervalWeight (-P) := by
+  obtain ⟨w, hw, hwM, hwZ, rfl⟩ := hP
+  refine ⟨-w, hw.neg, hwM.neg, ?_, ?_⟩
+  · filter_upwards [hwZ] with t ht
+    obtain ⟨k, hk⟩ := ht
+    exact ⟨-k, by simp [hk]⟩
+  · funext f π
+    change -(∫ t, w t * f t * deriv π t ∂intervalMeasure) =
+      ∫ t, -(w t) * f t * deriv π t ∂intervalMeasure
+    simp only [neg_mul, integral_neg]
+
+/-- An oriented interval with both endpoints in the unit interval is
+represented by the difference of its two ordered interval indicators. -/
+theorem hasIntegerIntervalWeight_intervalCurrentAction
+    {a b : ℝ} (ha : a ∈ Icc (0 : ℝ) 1) (hb : b ∈ Icc (0 : ℝ) 1) :
+    HasIntegerIntervalWeight (intervalCurrentAction a b) := by
+  let w (c d : ℝ) := (Ioc c d).indicator (fun _ => (1 : ℝ))
+  have hw (c d : ℝ) : Integrable (w c d) intervalMeasure :=
+    (integrable_const _).indicator measurableSet_Ioc
+  have hM (c d : ℝ) : Measurable (w c d) := measurable_const.indicator measurableSet_Ioc
+  have hZ (c d t : ℝ) : ∃ k : ℤ, w c d t = k := by
+    by_cases ht : t ∈ Ioc c d
+    · exact ⟨1, by simp [w, ht]⟩
+    · exact ⟨0, by simp [w, ht]⟩
+  refine ⟨w a b - w b a, (hw a b).sub (hw b a), (hM a b).sub (hM b a),
+    Eventually.of_forall (fun t => ?_), ?_⟩
+  · obtain ⟨k, hk⟩ := hZ a b t
+    obtain ⟨l, hl⟩ := hZ b a t
+    exact ⟨k - l, by simp [hk, hl]⟩
+  · funext f π
+    have hIntegral (c d : ℝ) (hc : 0 ≤ c) (hd : d ≤ 1) :
+        (∫ t, w c d t * f t * deriv π t ∂intervalMeasure) =
+        ∫ t in Ioc c d, f t * deriv π t := by
+      have hCD : Ioc c d ⊆ Ioc (0 : ℝ) 1 := fun _ ht => ⟨hc.trans_lt ht.1, ht.2.trans hd⟩
+      calc
+        _ = ∫ t, (Ioc c d).indicator (fun s => f s * deriv π s) t ∂intervalMeasure := by
+          apply integral_congr_ae
+          filter_upwards [] with t
+          by_cases ht : t ∈ Ioc c d <;> simp [w, ht]
+        _ = _ := by
+          rw [integral_indicator measurableSet_Ioc, Measure.restrict_restrict measurableSet_Ioc,
+            inter_eq_left.mpr hCD]
+    change (∫ t in Ioc a b, f t * deriv π t) - (∫ t in Ioc b a, f t * deriv π t) =
+      ∫ t, (w a b t - w b a t) * f t * deriv π t ∂intervalMeasure
+    rw [← hIntegral a b ha.1 hb.2, ← hIntegral b a hb.1 ha.2, ← integral_sub
+      (integrable_interval_testPair (hw a b) f π) (integrable_interval_testPair (hw b a) f π)]
+    simp only [sub_mul]
+
 private theorem weightedInterval_action_sub {w v : ℝ → ℝ}
     (hw : Integrable w intervalMeasure) (hv : Integrable v intervalMeasure) (f π : LipschitzTest ℝ) :
     (weightedIntervalMetricOneCurrent zero_le_one (w - v) (hw.sub hv)).action f π =

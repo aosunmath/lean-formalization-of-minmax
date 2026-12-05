@@ -1,5 +1,6 @@
 import MinMax.FlatTorus.AffineRectifiableCurrentPush
 import MinMax.FlatTorus.QuotientIntrinsicRegularPart
+import MinMax.FlatTorus.QuotientPerimeterPlanarSheets
 import MinMax.FlatTorus.QuotientRectifiableMetricClasses
 import MinMax.FlatTorus.QuotientRectifiableMetricSingleSheet
 
@@ -262,5 +263,41 @@ theorem exists_rectifiable_on_regular_partial_sheet_with_same_action
   rw [A.quotientRectifiableToMetricAction_of_presentation,
     A.quotientRectifiableToMetricAction_of_presentation] at hR
   exact ⟨W, hW, hMass, hAction.trans hR⟩
+
+/-- A current carried over a subset of a regular quotient ball has a
+representative in a single torus ball, with the same action on all tests. -/
+theorem exists_rectifiable_lift_on_regular_ball
+    (R : TorusIntegerRectifiableOne basis) (x : Torus basis) (r : ℝ) :
+    letI := A.torusMulAction
+    letI := A.orbitMetric
+    Isometry (fun z : Metric.ball x r => torusOrbitProjection G basis z.val) →
+    Metric.ball (torusOrbitProjection G basis x) r ⊆ A.regularOrbitLocus →
+    ∀ D : Set (TorusOrbit G basis), MeasurableSet D →
+    D ⊆ Metric.ball (torusOrbitProjection G basis x) r →
+    R.carrier ⊆ torusOrbitProjection G basis ⁻¹' D →
+    ∃ W : TorusIntegerRectifiableOne basis,
+      W.carrier ⊆ Metric.ball x r ∩ torusOrbitProjection G basis ⁻¹' D ∧
+      W.toVectorMeasure.variation univ ≤ R.toVectorMeasure.variation univ ∧
+      (A.quotientRectifiableMetricOneCurrent W).action = (A.quotientRectifiableMetricOneCurrent R).action := by
+  let _ := A.torusMulAction
+  let _ := A.orbitMetric
+  intro hIso hRegular D hD hDSub hCarrier
+  let q := torusOrbitProjection G basis
+  let B := Metric.ball x r
+  let F := B ∩ q ⁻¹' D
+  have hF : MeasurableSet F := Metric.isOpen_ball.measurableSet.inter
+    (hD.preimage (continuous_torusOrbitProjection G basis).measurable)
+  have hImage : q '' F = D := by
+    rw [show F = B ∩ q ⁻¹' D from rfl, image_inter_preimage,
+      show q '' B = Metric.ball (q x) r from
+        image_ball_orbitQuotientProjection G (Torus basis) A.isometry_smul x r,
+      inter_eq_right.mpr hDSub]
+  have hInj : InjOn q F := by
+    intro z hz w hw he
+    let z' : Metric.ball x r := ⟨z, hz.1⟩
+    let w' : Metric.ball x r := ⟨w, hw.1⟩
+    exact congrArg Subtype.val (hIso.injective (a₁ := z') (a₂ := w') he)
+  have hSub : q '' F ⊆ A.regularOrbitLocus := hImage.symm ▸ (hDSub.trans hRegular)
+  exact A.exists_rectifiable_on_regular_partial_sheet_with_same_action R F hF hInj hSub (hImage.symm ▸ hCarrier)
 
 end MinMax.FlatTorus.AffineTorusAction

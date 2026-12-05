@@ -25,6 +25,41 @@ noncomputable def quotientPlanarDensityBoundary
     planeWedge (fderiv ℝ (f.toFun ∘ p) x) (fderiv ℝ (π.toFun ∘ p) x)
     ∂((volume : Measure Plane).restrict V)
 
+/-- An integer planar density on an injective quotient sheet has an exact
+lift of its area and boundary action. -/
+theorem exists_projectedDensity_of_planarSheet
+    (V : Set Plane) (a : Lp ℝ 1 ((volume : Measure Plane).restrict V))
+    (hV : MeasurableSet V) (hFinite : (volume : Measure Plane) V ≠ ∞)
+    (hInt : ∀ᵐ x ∂((volume : Measure Plane).restrict V), ∃ k : ℤ, a x = k) :
+    letI := A.torusMulAction
+    letI := A.orbitMetric
+    InjOn (fun x : Plane => torusOrbitProjection G basis (x : Torus basis)) V →
+    ∃ u : torusIntegerAreaDensities basis, ‖u.val‖ = ‖a‖ ∧
+      ∀ f π : LipschitzTest (TorusOrbit G basis),
+        A.quotientMetricAreaAction u.val (LipschitzTest.const 1) f π =
+          A.quotientPlanarDensityBoundary V a f π := by
+  let _ := A.torusMulAction
+  let _ := A.orbitMetric
+  intro hInj
+  let q := torusOrbitProjection G basis
+  have hRInj : InjOn (fun x : Plane => (x : Torus basis)) V :=
+    fun x hx y hy hxy => hInj hx hy (congrArg q hxy)
+  obtain ⟨u, hAgree, hSupport, hNorm, hUInt⟩ :=
+    exists_torusDensity_lift_planarSheet V hV hFinite hRInj a hInt
+  refine ⟨⟨u, hUInt⟩, hNorm, fun f π => ?_⟩
+  have he := torusDensityCurrentAction_eq_planar_of_supported_lift V hV hFinite hRInj
+    a u hAgree hSupport ((LipschitzTest.const 1).comp q A.lipschitzWith_orbitProjection)
+    (f.comp q A.lipschitzWith_orbitProjection) (π.comp q A.lipschitzWith_orbitProjection)
+  calc
+    _ = _ := he
+    _ = _ := by
+      unfold quotientPlanarDensityBoundary
+      apply integral_congr_ae
+      filter_upwards [] with x
+      change a x * 1 * _ = _
+      rw [mul_one]
+      rfl
+
 /-- Flat costs with the area filling specified by an integer planar density
 on a Borel sheet. Remainders and witnesses for doubling are projected
 presentations, and the identity is imposed on relative quotient tests. -/
@@ -55,37 +90,18 @@ theorem relativePlanarMixedFlatCosts_subset_projected (T : TorusIntegerFlatPrese
   let _ := A.torusMulAction
   let _ := A.orbitMetric
   rintro c ⟨R, H, V, a, hV, hFinite, hInj, _, hInt, hEq, rfl⟩
-  let q := torusOrbitProjection G basis
-  have hRInj : InjOn (fun x : Plane => (x : Torus basis)) V :=
-    fun x hx y hy hxy => hInj hx hy (congrArg q hxy)
-  obtain ⟨u, hAgree, hSupport, hNorm, hUInt⟩ :=
-    exists_torusDensity_lift_planarSheet V hV hFinite hRInj a hInt
-  let U : torusIntegerAreaDensities basis := ⟨u, hUInt⟩
+  obtain ⟨U, hNorm, hArea⟩ := A.exists_projectedDensity_of_planarSheet V a hV hFinite hInt hInj
   refine ⟨(R.toRectifiableMeasure, U), H, ?_, ?_⟩
   swap
   · change R.toVectorMeasure.variation.real univ + ‖a‖ =
-      R.toVectorMeasure.variation.real univ + ‖u‖
+      R.toVectorMeasure.variation.real univ + ‖U.val‖
     rw [hNorm]
   rw [map_sub]
   funext f π
   change A.relativeProjectedMixedAction T f π -
       A.relativeProjectedMixedAction (R.toRectifiableMeasure, U) f π =
     A.relativeProjectedMixedAction (2 • H) f π
-  have hArea : A.quotientMetricAreaAction u (LipschitzTest.const 1) f.val π =
-      A.quotientPlanarDensityBoundary V a f.val π := by
-    have he := torusDensityCurrentAction_eq_planar_of_supported_lift V hV hFinite hRInj
-      a u hAgree hSupport ((LipschitzTest.const 1).comp q A.lipschitzWith_orbitProjection)
-      (f.val.comp q A.lipschitzWith_orbitProjection) (π.comp q A.lipschitzWith_orbitProjection)
-    calc
-      _ = _ := he
-      _ = _ := by
-        unfold quotientPlanarDensityBoundary
-        apply integral_congr_ae
-        filter_upwards [] with x
-        change a x * 1 * _ = _
-        rw [mul_one]
-        rfl
-  rw [A.relativeProjectedMixedAction_apply, show U.val = u from rfl, hArea]
+  rw [A.relativeProjectedMixedAction_apply, hArea]
   linarith only [hEq f π]
 
 /-- A projected filling admits a planar-sheet representative of no greater
