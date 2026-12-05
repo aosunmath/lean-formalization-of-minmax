@@ -26,21 +26,22 @@ variable {G : Type*} [Group G] [Finite G] {basis : LatticeBasis}
 injective Lipschitz quotient paths in the matching quotient ball, and their
 Hausdorff-null cover remainder remains null. -/
 theorem exists_quotient_embeddedArc_cover_of_torus_arcs_in_ball
+    {ι : Type*} [Countable ι]
     (x : Torus basis) {r : ℝ} (hr : 0 < r)
     (hIso : letI := A.torusMulAction
       letI := A.orbitMetric
       Isometry (fun z : ball x r => torusOrbitProjection G basis z.val))
     (S : Set (Torus basis)) (_hS : S ⊆ ball x r)
-    (α : ℕ → EmbeddedTorusArc basis)
-    (hα : ∀ n, range (α n).path ⊆ ball x r)
+    (α : ι → EmbeddedTorusArc basis)
+    (hα : ∀ i, range (α i).path ⊆ ball x r)
     (hNull : (μH[1] : Measure (Torus basis))
       (S \ ⋃ n, range (α n).path) = 0) :
     letI := A.torusMulAction
     letI := A.orbitMetric
-    ∃ γ : ℕ → C(I, TorusOrbit G basis),
-      (∀ n, LipschitzWith (α n).lipConstant (γ n)) ∧
-      (∀ n, Injective (γ n)) ∧
-      (∀ n, range (γ n) ⊆ ball (torusOrbitProjection G basis x) r) ∧
+    ∃ γ : ι → C(I, TorusOrbit G basis),
+      (∀ i, LipschitzWith (α i).lipConstant (γ i)) ∧
+      (∀ i, Injective (γ i)) ∧
+      (∀ i, range (γ i) ⊆ ball (torusOrbitProjection G basis x) r) ∧
       (μH[1] : Measure (TorusOrbit G basis))
         (torusOrbitProjection G basis '' S \ ⋃ n, range (γ n)) = 0 := by
   let _ := A.torusMulAction
@@ -49,25 +50,25 @@ theorem exists_quotient_embeddedArc_cover_of_torus_arcs_in_ball
   have hqLip : LipschitzWith 1 q := by
     change LipschitzWith 1 (orbitQuotientProjection G (Torus basis))
     exact A.lipschitzWith_orbitProjection
-  let γ (n : ℕ) : C(I, TorusOrbit G basis) :=
-    ⟨fun t => q ((α n).path t),
-      hqLip.continuous.comp (α n).path.continuous⟩
-  have hγLip (n : ℕ) : LipschitzWith (α n).lipConstant (γ n) := by
-    change LipschitzWith (α n).lipConstant (q ∘ (α n).path)
-    simpa only [one_mul] using hqLip.comp (α n).lipschitz
-  have hγInj (n : ℕ) : Injective (γ n) := by
+  let γ (i : ι) : C(I, TorusOrbit G basis) :=
+    ⟨fun t => q ((α i).path t),
+      hqLip.continuous.comp (α i).path.continuous⟩
+  have hγLip (i : ι) : LipschitzWith (α i).lipConstant (γ i) := by
+    change LipschitzWith (α i).lipConstant (q ∘ (α i).path)
+    simpa only [one_mul] using hqLip.comp (α i).lipschitz
+  have hγInj (i : ι) : Injective (γ i) := by
     intro u v huv
-    let u' : ball x r := ⟨(α n).path u, hα n (mem_range_self u)⟩
-    let v' : ball x r := ⟨(α n).path v, hα n (mem_range_self v)⟩
+    let u' : ball x r := ⟨(α i).path u, hα i (mem_range_self u)⟩
+    let v' : ball x r := ⟨(α i).path v, hα i (mem_range_self v)⟩
     have huv' : (fun z : ball x r => q z.val) u' =
         (fun z : ball x r => q z.val) v' := huv
-    exact (α n).injective (congrArg Subtype.val (hIso.injective huv'))
-  have hγBall (n : ℕ) : range (γ n) ⊆ ball (q x) r := by
+    exact (α i).injective (congrArg Subtype.val (hIso.injective huv'))
+  have hγBall (i : ι) : range (γ i) ⊆ ball (q x) r := by
     rintro _ ⟨t, rfl⟩
-    let u : ball x r := ⟨(α n).path t, hα n (mem_range_self t)⟩
+    let u : ball x r := ⟨(α i).path t, hα i (mem_range_self t)⟩
     let v : ball x r := ⟨x, mem_ball_self hr⟩
-    change dist (q ((α n).path t)) (q x) < r
-    rw [show dist (q ((α n).path t)) (q x) = dist u v from hIso.dist_eq u v]
+    change dist (q ((α i).path t)) (q x) < r
+    rw [show dist (q ((α i).path t)) (q x) = dist u v from hIso.dist_eq u v]
     exact u.property
   let D := S \ ⋃ n, range (α n).path
   have hqD : (μH[1] : Measure (TorusOrbit G basis)) (q '' D) = 0 := by
