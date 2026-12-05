@@ -551,6 +551,7 @@ import MinMax.FlatTorus.QuotientWeightedRegularArcLift
 import MinMax.FlatTorus.TorusRectifiableDisjointAssembly
 import MinMax.FlatTorus.MetricCurrentL1CoordinateContinuity
 import MinMax.FlatTorus.MetricOneCurrentBorelRestriction
+import MinMax.FlatTorus.MetricCurrentBorelPushforward
 import MinMax.FlatTorus.QuotientBorelSubarcMass
 import MinMax.FlatTorus.TorusRectifiableMetricCountableAction
 import MinMax.FlatTorus.QuotientRectifiableCountableAssembly
@@ -576,6 +577,8 @@ import MinMax.FlatTorus.QuotientIntrinsicArcCoordinateLift
 import MinMax.FlatTorus.QuotientIntrinsicCoordinateAtlas
 import MinMax.FlatTorus.QuotientRelativeSignedEndpointDual
 import MinMax.FlatTorus.QuotientIntrinsicPlanarFlatCost
+import MinMax.FlatTorus.QuotientPlanarFillingRepresentation
+import MinMax.FlatTorus.QuotientPlanarMixedFlatCosts
 import MinMax.FlatTorus.VectorMeasureDirectionalControl
 import MinMax.FlatTorus.QuotientIntrinsicBoundarySpectrum
 import MinMax.FlatTorus.QuotientIntrinsicSimplicialSpectrum

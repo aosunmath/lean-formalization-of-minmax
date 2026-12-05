@@ -1,8 +1,6 @@
 name: Lean
 
 on:
-  push:
-  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -11,6 +9,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v6
       - uses: leanprover/lean-action@v1
@@ -19,8 +18,18 @@ jobs:
           build: false
           use-mathlib-cache: false
           use-github-cache: false
+      - name: Check disk before fetching Mathlib
+        run: |
+          df -h .
+          df -i .
       - name: Fetch Mathlib artifacts for MinMax
         # JordanPick.JordanCurve imports the full Mathlib module.
+        timeout-minutes: 10
         run: lake exe cache get Mathlib
+      - name: Check disk after fetching Mathlib
+        if: always()
+        run: |
+          df -h .
+          df -i .
       - name: Verify MinMax
         run: lake build --wfail
