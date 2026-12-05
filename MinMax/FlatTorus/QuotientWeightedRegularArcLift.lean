@@ -1,4 +1,5 @@
 import MinMax.FlatTorus.QuotientRegularArcLength
+import MinMax.FlatTorus.QuotientRectifiableMetricCurrent
 import MinMax.FlatTorus.TorusWeightedArcMetricCurrent
 
 /-!
@@ -95,40 +96,27 @@ theorem exists_integerRectifiableOne_restrict_embeddedArc
   · symm
     exact restrictedTorusArcMetricOneCurrent_action_eq_rectifiable P B hB R hVector
 
-/-- If an embedded torus arc projects to a quotient arc, then every measurable
-indicator-weight restriction of the quotient arc is exactly the pushforward
-action of an integer-rectifiable torus current.  Equality is extensional on
-all Lipschitz coefficient-coordinate pairs. -/
-theorem exists_integerRectifiableOne_pushforward_restrict_regularOrbitArc
+/-- Measurable parameter restrictions commute with projection on metric-current tests. -/
+theorem integerRectifiableOne_pushforward_restrict_regularOrbitArc_action
     {G : Type*} [Group G] [Finite G] (A : AffineTorusAction G basis) : letI := A.torusMulAction
     letI := A.orbitMetric
     ∀ (P : EmbeddedTorusArc basis) (γ : C(I, TorusOrbit G basis)) (K : ℝ≥0)
       (hγ : LipschitzWith K γ),
     (∀ t, torusOrbitProjection G basis (P.path t) = γ t) →
-    ∀ (S : Set I) (hS : MeasurableSet S),
-    ∃ R : TorusIntegerRectifiableOne basis,
-      R.toVectorMeasure.variation.real univ =
-        (torusArcParameterVariation P.initialLift P.path P.projects).real S ∧
-      (R.metricOneCurrent.pushforward (torusOrbitProjection G basis)
-        (show LipschitzWith 1 (torusOrbitProjection G basis) from by
-          apply LipschitzWith.of_dist_le_mul
-          intro x y
-          change orbitRepresentativeDist G (Torus basis) x y ≤ (1 : ℝ) * dist x y
-          simpa only [one_smul, one_mul] using
-            orbitRepresentativeDist_le G (Torus basis) x y 1)).action =
+    ∀ (S : Set I) (hS : MeasurableSet S) (R : TorusIntegerRectifiableOne basis),
+    R.toVectorMeasure =
+      (torusPathVectorMeasure P.initialLift P.path P.projects).restrict (P.path '' S) →
+    (A.quotientRectifiableMetricOneCurrent R).action =
       (restrictedArcMetricOneCurrent γ hγ (Subtype.val '' S)
         (unitInterval.measurableEmbedding_coe.measurableSet_image' hS)).action := by
   let _ := A.torusMulAction
   let _ := A.orbitMetric
-  intro P γ K hγ hProj S hS
+  intro P γ K hγ hProj S hS R hR
   let q := torusOrbitProjection G basis
-  let hq : LipschitzWith 1 q := by
-    apply LipschitzWith.of_dist_le_mul
-    intro x y
-    change orbitRepresentativeDist G (Torus basis) x y ≤ (1 : ℝ) * dist x y
-    simpa only [one_smul, one_mul] using orbitRepresentativeDist_le G (Torus basis) x y 1
-  obtain ⟨R, _, hMass, hAction⟩ := exists_integerRectifiableOne_restrict_embeddedArc P S hS
-  refine ⟨R, hMass, ?_⟩
+  let hq : LipschitzWith 1 q := A.lipschitzWith_orbitProjection
+  have hImage : MeasurableSet (P.path '' S) :=
+    (P.path.continuous.isClosedEmbedding P.injective).measurableEmbedding.measurableSet_image' hS
+  have hAction := (restrictedTorusArcMetricOneCurrent_action_eq_rectifiable P _ hImage R hR).symm
   rw [restrictedTorusArcMetricOneCurrent_action_eq_parameterImage P S hS] at hAction
   funext f π
   change R.metricOneCurrent.action (f.comp q hq) (π.comp q hq) = _
@@ -151,6 +139,30 @@ theorem exists_integerRectifiableOne_pushforward_restrict_regularOrbitArc
       (f.comp q hq).toFun (extendUnitIntervalCurve P.path t) =
         f.toFun (extendUnitIntervalCurve γ t) := congrArg f (hExtend t)
   rw [hfExtend, hCoordinate]
+
+/-- If an embedded torus arc projects to a quotient arc, then every measurable
+indicator-weight restriction of the quotient arc is exactly the pushforward
+action of an integer-rectifiable torus current.  Equality is extensional on
+all Lipschitz coefficient-coordinate pairs. -/
+theorem exists_integerRectifiableOne_pushforward_restrict_regularOrbitArc
+    {G : Type*} [Group G] [Finite G] (A : AffineTorusAction G basis) : letI := A.torusMulAction
+    letI := A.orbitMetric
+    ∀ (P : EmbeddedTorusArc basis) (γ : C(I, TorusOrbit G basis)) (K : ℝ≥0)
+      (hγ : LipschitzWith K γ),
+    (∀ t, torusOrbitProjection G basis (P.path t) = γ t) →
+    ∀ (S : Set I) (hS : MeasurableSet S),
+    ∃ R : TorusIntegerRectifiableOne basis,
+      R.toVectorMeasure.variation.real univ =
+        (torusArcParameterVariation P.initialLift P.path P.projects).real S ∧
+      (A.quotientRectifiableMetricOneCurrent R).action =
+      (restrictedArcMetricOneCurrent γ hγ (Subtype.val '' S)
+        (unitInterval.measurableEmbedding_coe.measurableSet_image' hS)).action := by
+  let _ := A.torusMulAction
+  let _ := A.orbitMetric
+  intro P γ K hγ hProj S hS
+  obtain ⟨R, hR, hMass, _⟩ := exists_integerRectifiableOne_restrict_embeddedArc P S hS
+  exact ⟨R, hMass,
+    integerRectifiableOne_pushforward_restrict_regularOrbitArc_action A P γ K hγ hProj S hS R hR⟩
 
 /-- A simple Lipschitz quotient arc that is regular on its interior admits an
 embedded Lipschitz torus lift, and every measurable indicator weight on its
@@ -207,5 +219,41 @@ theorem exists_embeddedLift_integerRectifiableOne_pushforward_restrict
           (liftTorusPath basis P.initialLift P.path P.projects) t‖ₑ).toReal := by
     exact hMass.trans hSpeed
   exact ⟨P, R, hProj, hMass, hSpeed', hAction⟩
+
+/-- For the full indicator weight, the rectifiable lift mass is the intrinsic
+Hausdorff length of the quotient arc. -/
+theorem exists_embeddedLift_integerRectifiableOne_full_mass_eq_quotient_length
+    {G : Type*} [Group G] [Finite G] (A : AffineTorusAction G basis) : letI := A.torusMulAction
+    letI := A.orbitMetric
+    ∀ (γ : C(I, TorusOrbit G basis)) (K : ℝ≥0) (_hγ : LipschitzWith K γ),
+    Injective γ →
+    (∀ t ∈ Ioo (0 : I) 1, γ t ∈ A.regularOrbitLocus) →
+    ∃ (P : EmbeddedTorusArc basis) (R : TorusIntegerRectifiableOne basis),
+      (∀ t, torusOrbitProjection G basis (P.path t) = γ t) ∧
+      R.toVectorMeasure.variation.real univ =
+        (μH[1] : Measure (TorusOrbit G basis)).real (range γ) := by
+  let _ := A.torusMulAction
+  let _ := A.orbitMetric
+  intro γ K hγ hγInj hRegular
+  obtain ⟨P, R, hProj, hMass, _, _⟩ :=
+    exists_embeddedLift_integerRectifiableOne_pushforward_restrict A
+      γ K hγ hγInj hRegular univ MeasurableSet.univ
+  have hRange : MeasurableSet (range P.path) :=
+    (isCompact_range P.path.continuous).isClosed.measurableSet
+  have hParameter :
+      torusArcParameterVariation P.initialLift P.path P.projects univ =
+        (μH[1] : Measure (Torus basis)) (range P.path) := by
+    rw [torusArcParameterVariation_apply P.initialLift P.path P.projects P.injective,
+      image_univ,
+      variation_torusPathVectorMeasure_eq_hausdorffMeasure
+        P.initialLift P.path P.projects P.lipschitz P.injective.injOn,
+      Measure.restrict_apply hRange, inter_self]
+  have hLength := A.hausdorffMeasure_range_eq_of_regularOrbitArcLift
+    P.path.toContinuousMap γ P.lipschitz hγ hProj hRegular hγInj.injOn
+  have hReal :
+      (torusArcParameterVariation P.initialLift P.path P.projects).real univ =
+        (μH[1] : Measure (TorusOrbit G basis)).real (range γ) := by
+    exact congrArg ENNReal.toReal (hParameter.trans hLength)
+  exact ⟨P, R, hProj, hMass.trans hReal⟩
 
 end MinMax.FlatTorus

@@ -1,6 +1,7 @@
 import MinMax.FlatTorus.QuotientRelativeMetricCurrentContinuity
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.MeasureTheory.Function.LpSpace.Indicator
+import Mathlib.MeasureTheory.Integral.Bochner.Set
 
 /-!
 # Borel coefficients for metric one-currents
@@ -9,7 +10,9 @@ The mass inequality makes the coefficient action of a metric one-current a
 bounded linear functional for the `L¹` norm of its chosen control measure.
 This module first packages that functional on the subspace represented by
 Lipschitz coefficients.  Hahn--Banach then extends it, with the same norm, to
-all `L¹` coefficients; measurable indicators give restriction to Borel pieces.
+all `L¹` coefficients.  Multiplication by measurable indicators then gives
+weighted evaluation and finite splitting on disjoint Borel pieces, for each
+fixed coordinate test.
 -/
 
 namespace MinMax.MetricCurrent
@@ -210,6 +213,91 @@ theorem abs_l1CoefficientAction_le (T : MetricOneCurrent X)
       (T.l1CoefficientAction π).le_opNorm u
     _ ≤ (π.lipschitzConstant : ℝ) * ‖u‖ :=
       mul_le_mul_of_nonneg_right (T.norm_l1CoefficientAction_le π) (norm_nonneg u)
+
+omit [PseudoMetricSpace X] [CompactSpace X] [BorelSpace X] in
+private theorem memLp_indicator_l1 (μ : Measure X) (A : Set X)
+    (hA : MeasurableSet A) (u : X →₁[μ] ℝ) :
+    MemLp (A.indicator fun x => u x) 1 μ := by
+  exact (Lp.memLp u).indicator hA
+
+/-- Restriction of an `L¹` coefficient to a measurable set, represented in the
+same ambient `L¹` space by multiplication with its indicator. -/
+noncomputable def l1Restriction (μ : Measure X) (A : Set X)
+    (hA : MeasurableSet A) (u : X →₁[μ] ℝ) : X →₁[μ] ℝ :=
+  (memLp_indicator_l1 μ A hA u).toLp (A.indicator fun x => u x)
+
+omit [PseudoMetricSpace X] [CompactSpace X] [BorelSpace X] in
+theorem l1Restriction_coeFn (μ : Measure X) (A : Set X)
+    (hA : MeasurableSet A) (u : X →₁[μ] ℝ) :
+    (fun x => l1Restriction μ A hA u x) =ᵐ[μ]
+      A.indicator fun x => u x := by
+  unfold l1Restriction
+  exact MemLp.coeFn_toLp (memLp_indicator_l1 μ A hA u)
+
+omit [PseudoMetricSpace X] [CompactSpace X] [BorelSpace X] in
+/-- The norm of a restricted coefficient is exactly its `L¹` mass on the
+measurable piece. -/
+theorem norm_l1Restriction (μ : Measure X) (A : Set X)
+    (hA : MeasurableSet A) (u : X →₁[μ] ℝ) :
+    ‖l1Restriction μ A hA u‖ = ∫ x in A, ‖u x‖ ∂μ := by
+  rw [L1.norm_eq_integral_norm]
+  rw [integral_congr_ae ((l1Restriction_coeFn μ A hA u).mono
+    (fun _ hx => congrArg norm hx))]
+  simp only [norm_indicator_eq_indicator_norm]
+  exact integral_indicator hA
+
+omit [PseudoMetricSpace X] [CompactSpace X] [BorelSpace X] in
+/-- Restricting an `L¹` coefficient to a disjoint union is the sum of its
+restrictions to the two pieces. -/
+theorem l1Restriction_disjoint_union (μ : Measure X) (A B : Set X)
+    (hA : MeasurableSet A) (hB : MeasurableSet B) (hAB : Disjoint A B)
+    (u : X →₁[μ] ℝ) :
+    l1Restriction μ (A ∪ B) (hA.union hB) u =
+      l1Restriction μ A hA u + l1Restriction μ B hB u := by
+  apply Lp.ext
+  filter_upwards [
+    l1Restriction_coeFn μ (A ∪ B) (hA.union hB) u,
+    l1Restriction_coeFn μ A hA u,
+    l1Restriction_coeFn μ B hB u,
+    Lp.coeFn_add (l1Restriction μ A hA u) (l1Restriction μ B hB u)]
+      with x hUnion hLeft hRight hAdd
+  rw [hUnion, hAdd, Pi.add_apply, hLeft, hRight]
+  by_cases hxA : x ∈ A
+  · have hxB : x ∉ B := fun hx => Set.disjoint_left.1 hAB hxA hx
+    simp [hxA, hxB]
+  · by_cases hxB : x ∈ B <;> simp [hxA, hxB]
+
+/-- Evaluation of an arbitrary `L¹` coefficient after restriction to a Borel
+piece.  This is the weighted form needed for chart restrictions. -/
+noncomputable def restrictedCoefficientAction (T : MetricOneCurrent X)
+    (π : LipschitzTest X) (u : X →₁[(T.control : Measure X)] ℝ)
+    (A : Set X) (hA : MeasurableSet A) : ℝ :=
+  T.l1CoefficientAction π
+    (l1Restriction (T.control : Measure X) A hA u)
+
+/-- Weighted restriction has the original coordinate Lipschitz factor and
+exactly the control mass of the coefficient on the chosen piece. -/
+theorem abs_restrictedCoefficientAction_le (T : MetricOneCurrent X)
+    (π : LipschitzTest X) (u : X →₁[(T.control : Measure X)] ℝ)
+    (A : Set X) (hA : MeasurableSet A) :
+    |T.restrictedCoefficientAction π u A hA| ≤
+      (π.lipschitzConstant : ℝ) *
+        ∫ x in A, ‖u x‖ ∂(T.control : Measure X) := by
+  simpa only [restrictedCoefficientAction, norm_l1Restriction] using
+    T.abs_l1CoefficientAction_le π
+      (l1Restriction (T.control : Measure X) A hA u)
+
+/-- Weighted evaluation splits exactly over two disjoint Borel pieces. -/
+theorem restrictedCoefficientAction_disjoint_union (T : MetricOneCurrent X)
+    (π : LipschitzTest X) (u : X →₁[(T.control : Measure X)] ℝ)
+    (A B : Set X) (hA : MeasurableSet A) (hB : MeasurableSet B)
+    (hAB : Disjoint A B) :
+    T.restrictedCoefficientAction π u (A ∪ B) (hA.union hB) =
+      T.restrictedCoefficientAction π u A hA +
+        T.restrictedCoefficientAction π u B hB := by
+  rw [restrictedCoefficientAction, restrictedCoefficientAction,
+    restrictedCoefficientAction, l1Restriction_disjoint_union _ A B hA hB hAB,
+    map_add]
 
 /-- Evaluation of the extended coefficient action on the indicator of a
 Borel set. -/

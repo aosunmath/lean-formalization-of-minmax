@@ -12,27 +12,36 @@ open scoped ENNReal NNReal
 
 variable {X : Type*} [PseudoMetricSpace X] [CompactSpace X] [MeasurableSpace X] [BorelSpace X]
 
-/-- Evaluating a metric one-current against a fixed coordinate and the
-indicator of a Borel set is a signed measure. -/
-noncomputable def borelCoefficientMeasure (T : MetricOneCurrent X) (π : LipschitzTest X) :
+omit [PseudoMetricSpace X] [CompactSpace X] [BorelSpace X] in
+private noncomputable def boundedCoefficientMeasure
+    (μ : Measure X) [IsFiniteMeasure μ] (c : ℝ≥0)
+    (eval : ∀ S : Set X, MeasurableSet S → ℝ)
+    (hBound : ∀ S (hS : MeasurableSet S), |eval S hS| ≤ (c : ℝ) * μ.real S)
+    (hAdd : ∀ S U (hS : MeasurableSet S) (hU : MeasurableSet U), Disjoint S U →
+      eval (S ∪ U) (hS.union hU) = eval S hS + eval U hU) :
     SignedMeasure X := by
   classical
-  let μ := (T.control : Measure X)
-  let c : ℝ≥0 := π.lipschitzConstant
-  let m (S : Set X) : ℝ := if hS : MeasurableSet S then T.borelCoefficientAction π S hS else 0
+  let m (S : Set X) : ℝ := if hS : MeasurableSet S then eval S hS else 0
   refine VectorMeasure.of_additive_of_le_measure (μ := c • μ) m ?_ ?_ ?_
   · intro S
     by_cases hS : MeasurableSet S
     · simp only [m, dite_eq_left hS, Measure.smul_apply, ENNReal.smul_def, smul_eq_mul]
       apply (ENNReal.toReal_le_toReal (by simp) (ENNReal.mul_ne_top ENNReal.coe_ne_top (measure_ne_top _ _))).mp
       rw [toReal_enorm, Real.norm_eq_abs, ENNReal.toReal_mul, ENNReal.coe_toReal]
-      exact T.abs_borelCoefficientAction_le π S hS
+      exact hBound S hS
     · simp only [m, dite_eq_right hS, enorm_zero, zero_le]
   · intro S U hS hU hDis
     simpa only [m, dite_eq_left hS, dite_eq_left hU, dite_eq_left (hS.union hU)] using
-      T.borelCoefficientAction_disjoint_union π S U hS hU hDis
+      hAdd S U hS hU hDis
   · intro S hS
     exact dite_eq_right hS
+
+/-- Evaluating a metric one-current against a fixed coordinate and the
+indicator of a Borel set is a signed measure. -/
+noncomputable def borelCoefficientMeasure (T : MetricOneCurrent X) (π : LipschitzTest X) :
+    SignedMeasure X :=
+  boundedCoefficientMeasure (T.control : Measure X) π.lipschitzConstant (T.borelCoefficientAction π)
+    (T.abs_borelCoefficientAction_le π) (T.borelCoefficientAction_disjoint_union π)
 
 @[simp] theorem borelCoefficientMeasure_apply (T : MetricOneCurrent X) (π : LipschitzTest X)
     (S : Set X) (hS : MeasurableSet S) :
@@ -50,6 +59,40 @@ theorem hasSum_borelCoefficientAction_iUnion (T : MetricOneCurrent X) (π : Lips
   simpa only [T.borelCoefficientMeasure_apply π _ (hS _),
     T.borelCoefficientMeasure_apply π _ (MeasurableSet.iUnion hS)] using
       (T.borelCoefficientMeasure π).hasSum_of_disjoint_iUnion hS hDis
+
+/-- For a fixed `L¹` weight, evaluating its restriction against a coordinate
+test is a signed measure in the Borel restricting set. -/
+noncomputable def weightedBorelCoefficientMeasure (T : MetricOneCurrent X) (π : LipschitzTest X)
+    (u : Lp ℝ 1 (T.control : Measure X)) : SignedMeasure X := by
+  let μ := (T.control : Measure X)
+  let ν := μ.withDensity (fun x => ‖u x‖ₑ)
+  let _ : IsFiniteMeasure ν := isFiniteMeasure_withDensity (L1.integrable_coeFn u).2.ne
+  refine boundedCoefficientMeasure ν π.lipschitzConstant (T.restrictedCoefficientAction π u) ?_
+    (T.restrictedCoefficientAction_disjoint_union π u)
+  intro S hS
+  have hν : ν.real S = ∫ x in S, ‖u x‖ ∂μ := by
+    rw [measureReal_def, withDensity_apply _ hS,
+      integral_norm_eq_lintegral_enorm (L1.integrable_coeFn u).integrableOn.aestronglyMeasurable]
+  rw [hν]
+  exact T.abs_restrictedCoefficientAction_le π u S hS
+
+@[simp] theorem weightedBorelCoefficientMeasure_apply (T : MetricOneCurrent X) (π : LipschitzTest X)
+    (u : Lp ℝ 1 (T.control : Measure X)) (S : Set X) (hS : MeasurableSet S) :
+    T.weightedBorelCoefficientMeasure π u S = T.restrictedCoefficientAction π u S hS := by
+  classical
+  change (if h : MeasurableSet S then T.restrictedCoefficientAction π u S h else 0) = _
+  exact dite_eq_left hS
+
+/-- Evaluation of a weighted coefficient over a countable disjoint union
+is the sum of its evaluations over the pieces. -/
+theorem hasSum_restrictedCoefficientAction_iUnion (T : MetricOneCurrent X) (π : LipschitzTest X)
+    (u : Lp ℝ 1 (T.control : Measure X)) (S : ℕ → Set X) (hS : ∀ n, MeasurableSet (S n))
+    (hDis : Pairwise (Disjoint on S)) :
+    HasSum (fun n => T.restrictedCoefficientAction π u (S n) (hS n))
+      (T.restrictedCoefficientAction π u (⋃ n, S n) (MeasurableSet.iUnion hS)) := by
+  simpa only [T.weightedBorelCoefficientMeasure_apply π u _ (hS _),
+    T.weightedBorelCoefficientMeasure_apply π u _ (MeasurableSet.iUnion hS)] using
+      (T.weightedBorelCoefficientMeasure π u).hasSum_of_disjoint_iUnion hS hDis
 
 /-- The Borel coefficient tests determine the entire continuous coefficient
 functional, and hence determine the original action on Lipschitz tests. -/
