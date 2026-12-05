@@ -13,14 +13,14 @@ variable {G : Type*} [Group G] [Fintype G] {basis : LatticeBasis} (A : AffineTor
 /-- Every projected integer torus filling has an independently described
 planar determinant representative on an injective Borel section of the
 regular quotient, with no larger area cost. -/
-theorem exists_planarFilling_representation_of_projectedDensity
+theorem exists_bounded_planarFilling_representation_of_projectedDensity
     (hEffective : ∀ g : G, A.linear g = 1 → A.translation g = 0 → g = 1)
     (u : torusIntegerAreaDensities basis) :
     letI := A.torusMulAction
     letI := A.orbitMetric
     let p := fun x : Plane => torusOrbitProjection G basis (x : Torus basis)
     ∃ (V : Set Plane) (a : Lp ℝ 1 ((volume : Measure Plane).restrict V)),
-      MeasurableSet V ∧ (volume : Measure Plane) V ≠ ∞ ∧
+      Bornology.IsBounded V ∧ MeasurableSet V ∧ (volume : Measure Plane) V ≠ ∞ ∧
       InjOn p V ∧ p '' V = A.regularOrbitLocus ∧
       (∀ᵐ x ∂((volume : Measure Plane).restrict V), ∃ k : ℤ, a x = k) ∧ ‖a‖ ≤ ‖u.val‖ ∧
       ∀ (f π ρ : LipschitzTest (TorusOrbit G basis)),
@@ -82,7 +82,8 @@ theorem exists_planarFilling_representation_of_projectedDensity
       integral_congr_ae (hAgree.symm.mono fun _ hx => congrArg norm hx),
       hIntegral, ← norm_densityRestrict F hF,
       densityRestrict_eq_self_of_ae_zero_compl F hF v hVSupport]
-  refine ⟨V, a, hV, hVFin, ?_, ?_, hInt, hCost.trans_le hVNorm, ?_⟩
+  refine ⟨V, a, (ZSpan.fundamentalDomain_isBounded basis).subset inter_subset_left,
+    hV, hVFin, ?_, ?_, hInt, hCost.trans_le hVNorm, ?_⟩
   · intro x hx y hy hxy
     exact hRInj hx hy (hFInj hx.2 hy.2 hxy)
   · change (q ∘ r) '' V = _
@@ -92,5 +93,28 @@ theorem exists_planarFilling_representation_of_projectedDensity
     apply torusDensityCurrentAction_eq_planar_of_supported_lift V hV hVFin hRInj a v hAgree
     change ∀ᵐ y ∂latticeArea basis, y ∉ r '' V → v y = 0
     rwa [hRImage]
+
+
+/-- Every projected integer filling admits a regular planar determinant
+representation of no greater area cost. -/
+theorem exists_planarFilling_representation_of_projectedDensity
+    (hEffective : ∀ g : G, A.linear g = 1 → A.translation g = 0 → g = 1)
+    (u : torusIntegerAreaDensities basis) :
+    letI := A.torusMulAction
+    letI := A.orbitMetric
+    let p := fun x : Plane => torusOrbitProjection G basis (x : Torus basis)
+    ∃ (V : Set Plane) (a : Lp ℝ 1 ((volume : Measure Plane).restrict V)),
+      MeasurableSet V ∧ (volume : Measure Plane) V ≠ ∞ ∧
+      InjOn p V ∧ p '' V = A.regularOrbitLocus ∧
+      (∀ᵐ x ∂((volume : Measure Plane).restrict V), ∃ k : ℤ, a x = k) ∧ ‖a‖ ≤ ‖u.val‖ ∧
+      ∀ (f π ρ : LipschitzTest (TorusOrbit G basis)),
+        A.quotientMetricAreaAction u.val f π ρ = ∫ x : Plane,
+          a x * f (p x) * planeWedge (fderiv ℝ (π.toFun ∘ p) x) (fderiv ℝ (ρ.toFun ∘ p) x)
+          ∂((volume : Measure Plane).restrict V) := by
+  let _ := A.torusMulAction
+  let _ := A.orbitMetric
+  obtain ⟨V, a, _, hV, hFin, hInj, hImage, hInt, hNorm, hAction⟩ :=
+    A.exists_bounded_planarFilling_representation_of_projectedDensity hEffective u
+  exact ⟨V, a, hV, hFin, hInj, hImage, hInt, hNorm, hAction⟩
 
 end MinMax.FlatTorus.AffineTorusAction

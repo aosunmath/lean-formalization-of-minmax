@@ -1,4 +1,5 @@
 import MinMax.FlatTorus.QuotientRegularSheetArea
+import MinMax.FlatTorus.QuotientRegularPlanarIsometricCover
 import MinMax.FlatTorus.TorusDensityProjection
 import Mathlib.Geometry.Euclidean.Volume.Measure
 
@@ -6,7 +7,7 @@ import Mathlib.Geometry.Euclidean.Volume.Measure
 
 namespace MinMax.FlatTorus.AffineTorusAction
 
-open MeasureTheory Set
+open Function MeasureTheory Metric Set Topology
 open scoped ENNReal
 
 variable {G : Type*} [Group G] [Finite G] {basis : LatticeBasis} (A : AffineTorusAction G basis)
@@ -75,5 +76,62 @@ theorem measure_regularOrbitLocus_compl_eq_zero_of_absolutelyContinuous_hausdorf
   rw [torusOrbitArea, Measure.smul_apply, Measure.map_apply
     (continuous_torusOrbitProjection G basis).measurable A.isOpen_regularOrbitLocus.measurableSet.compl,
     preimage_compl, A.latticeArea_preimage_regularOrbitLocus_compl hEffective, smul_eq_mul, mul_zero]
+
+/-- Plane area supported over regular orbits pushes forward to a measure
+absolutely continuous with respect to intrinsic Hausdorff area. -/
+theorem map_planarArea_restrict_regular_absolutelyContinuous_hausdorffArea (D : Set Plane) :
+    letI := A.torusMulAction
+    letI := A.orbitMetric
+    let p (x : Plane) := torusOrbitProjection G basis (x : Torus basis)
+    p '' D ⊆ A.regularOrbitLocus →
+    ((volume : Measure Plane).restrict D).map p ≪ (μH[2] : Measure (TorusOrbit G basis)) := by
+  let _ := A.torusMulAction
+  let _ := A.orbitMetric
+  intro p hRegular
+  let R := p ⁻¹' A.regularOrbitLocus
+  have hLocal (x : R) : ∃ r, 0 < r ∧ Isometry (fun z : ball x.val r => p z.val) := by
+    obtain ⟨r, hr, e, he, _, _⟩ :=
+      A.exists_isometryEquiv_lifted_projection_ball_subset_regularOrbit x.val x.property
+    refine ⟨r, hr, Isometry.of_dist_eq fun a b => ?_⟩
+    have he' (z : ball x.val r) : (e z).val = p z.val := he z
+    rw [← he' a, ← he' b]
+    exact e.isometry.dist_eq a b
+  choose r hr hIso using hLocal
+  let U (x : R) := ball x.val (r x)
+  have hCover : R ⊆ ⋃ x : R, U x := fun x hx =>
+    mem_iUnion.mpr ⟨⟨x, hx⟩, mem_ball_self (hr ⟨x, hx⟩)⟩
+  obtain ⟨J, hJ, hJC⟩ := (HereditarilyLindelofSpace.isLindelof R).elim_countable_subcover
+    U (fun _ => isOpen_ball) hCover
+  let I := {x : R // x ∈ J}
+  let _ : Countable I := hJ.to_subtype
+  have hPlane : (μHE[2] : Measure Plane) = volume := EuclideanSpace.euclideanHausdorffMeasure_eq_volume 2
+  have hp : Measurable p := ((continuous_torusOrbitProjection G basis).comp QuotientAddGroup.continuous_mk).measurable
+  intro S hS
+  let B := toMeasurable (μH[2] : Measure (TorusOrbit G basis)) S
+  have hB := measurableSet_toMeasurable (μH[2] : Measure (TorusOrbit G basis)) S
+  have hBNull : (μH[2] : Measure (TorusOrbit G basis)) B = 0 := (measure_toMeasurable S).trans hS
+  apply measure_mono_null (subset_toMeasurable _ S)
+  rw [Measure.map_apply hp hB, Measure.restrict_apply (hB.preimage hp)]
+  have hPiece (i : I) : (volume : Measure Plane) (p ⁻¹' B ∩ U i.val) = 0 := by
+    let C : Set (ball i.val.val (r i.val)) := {z | p z.val ∈ B}
+    have hSub : (fun z : ball i.val.val (r i.val) => p z.val) '' C ⊆ B := by
+      rintro _ ⟨z, hz, rfl⟩
+      exact hz
+    have hC : (μH[2] : Measure (ball i.val.val (r i.val))) C = 0 := by
+      rw [← (hIso i.val).hausdorffMeasure_image (Or.inl (by norm_num : 0 ≤ (2 : ℝ))) C]
+      exact measure_mono_null hSub hBNull
+    have hImage : Subtype.val '' C = p ⁻¹' B ∩ U i.val := by
+      ext z
+      exact ⟨fun ⟨w, hw, hwz⟩ => hwz ▸ ⟨hw, w.property⟩, fun ⟨hz, hzU⟩ => ⟨⟨z, hzU⟩, hz, rfl⟩⟩
+    have hIncl : Isometry (Subtype.val : ball i.val.val (r i.val) → Plane) := isometry_subtype_coe
+    have hC' : (μH[(2 : ℕ)] : Measure (ball i.val.val (r i.val))) C = 0 := by
+      simpa only [Nat.cast_ofNat] using hC
+    rw [← hPlane, Measure.euclideanHausdorffMeasure_def, Measure.smul_apply, ← hImage,
+      hIncl.hausdorffMeasure_image (d := (2 : ℕ)) (Or.inl (by positivity)) C, hC', smul_zero]
+  apply measure_mono_null _ (measure_iUnion_null hPiece)
+  rintro z ⟨hzB, hzD⟩
+  have hzR : z ∈ R := hRegular (mem_image_of_mem p hzD)
+  obtain ⟨i, hi, hz⟩ := mem_iUnion₂.mp (hJC hzR)
+  exact mem_iUnion.mpr ⟨⟨i, hi⟩, hzB, hz⟩
 
 end MinMax.FlatTorus.AffineTorusAction

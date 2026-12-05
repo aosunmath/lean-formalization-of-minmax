@@ -28,8 +28,8 @@ theorem exists_regularPlanarFilling_of_chart_actions {ι : Type*} [Countable ι]
             ∂(volume.restrict (U i).sheet)) (T.action f π ρ)) →
       ∃ W : PlanarIntegerSheetFilling, A.IsRegularPlanarFilling W ∧
         ‖W.density‖ ≤ (T.control : Measure (TorusOrbit G basis)).real univ ∧
-        ∀ f π : LipschitzTest (TorusOrbit G basis),
-          T.action (LipschitzTest.const 1) f π = A.quotientPlanarDensityBoundary W.sheet W.density f π := by
+        ∀ f π ρ : LipschitzTest (TorusOrbit G basis),
+          T.action f π ρ = A.quotientPlanarDensityAction W.sheet W.density f π ρ := by
   let _ := A.torusMulAction
   let _ := A.orbitMetric
   intro p T U hSheet hDis hMass hAction
@@ -43,9 +43,7 @@ theorem exists_regularPlanarFilling_of_chart_actions {ι : Type*} [Countable ι]
   · exact hNorm.trans (by
       simpa only [← ofReal_norm, ENNReal.toReal_ofReal (norm_nonneg _), measureReal_def] using
         ENNReal.toReal_mono (measure_ne_top _ _) (hU.trans_le hMass))
-  · intro f π
-    have hEval := (hAction (LipschitzTest.const 1) f π).unique (hActions (LipschitzTest.const 1) f π)
-    rw [hEval]
-    simpa only [quotientPlanarDensityBoundary, LipschitzTest.const, mul_one] using hAct (LipschitzTest.const 1) f π
+  · intro f π ρ
+    exact ((hAction f π ρ).unique (hActions f π ρ)).trans (hAct f π ρ)
 
 end MinMax.FlatTorus.AffineTorusAction

@@ -8,15 +8,19 @@ namespace MinMax.MetricCurrent
 open Filter FlatTorus MeasureTheory Set
 open scoped ENNReal
 
+@[simp] theorem planeWedge_fderiv_identity_coordinates (x : Plane) :
+    planeWedge (fderiv ℝ (planeCoordinate 0) x) (fderiv ℝ (planeCoordinate 1) x) = 1 := by
+  have hD (i : Fin 2) (x : Plane) :
+      fderiv ℝ (planeCoordinate i) x = EuclideanSpace.proj (𝕜 := ℝ) i :=
+    (EuclideanSpace.proj (𝕜 := ℝ) i).fderiv
+  simp only [hD, planeWedge]
+  simp [coordinateVector]
+
 /-- Evaluating a planar area density on the ordered identity coordinates
 recovers its signed coefficient integral. -/
 theorem planeDensityCurrentAction_identity_coordinates (u : Plane → ℝ) (f : LipschitzTest Plane) :
     planeDensityCurrentAction u f (planeCoordinate 0) (planeCoordinate 1) = ∫ x, u x * f x := by
-  have hD (i : Fin 2) (x : Plane) :
-      fderiv ℝ (planeCoordinate i) x = EuclideanSpace.proj (𝕜 := ℝ) i :=
-    (EuclideanSpace.proj (𝕜 := ℝ) i).fderiv
-  simp only [planeDensityCurrentAction, hD, planeWedge]
-  simp [coordinateVector]
+  simp only [planeDensityCurrentAction, planeWedge_fderiv_identity_coordinates, mul_one]
 
 /-- A bound on every Borel identity-coordinate evaluation controls the
 entire area measure of an integrable planar multiplicity. -/
